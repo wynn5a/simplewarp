@@ -24,32 +24,29 @@ No account. No cloud. No telemetry. Just a fast, beautiful terminal and an agent
 
 </div>
 
-> **🚀 New in v0.6.0 — a rebuilt local agent.** SimpleWarp's agent loop has been reimplemented from
-> the ground up to run entirely on your machine, modeled on [pi](https://github.com/badlogic/pi-mono):
-> it now remembers every tool result, caches its prompt, tracks its context window, compacts long
-> conversations on its own, takes your steering mid-task and retries flaky providers.
-> [See what changed ↓](#a-rebuilt-local-agent)
+> **🚀 New in v0.6.0 — a rebuilt local agent.** The agent loop now runs entirely on your machine,
+> redesigned after [pi](https://github.com/badlogic/pi-mono): it remembers every tool result, caches
+> its prompt, tracks its context window, compacts long conversations on its own, takes your steering
+> mid-task and retries flaky providers. [See what changed ↓](#a-rebuilt-local-agent)
 
 ---
 
 ## Standing on Warp's shoulders
 
-SimpleWarp is a fork of [Warp](https://www.warp.dev), and every good thing you will find in it was
-built by the team at [warpdotdev/warp](https://github.com/warpdotdev/warp).
+SimpleWarp is a fork of [Warp](https://www.warp.dev), and nearly everything good in it was built by
+the team at [warpdotdev/warp](https://github.com/warpdotdev/warp).
 
-They reimagined what a terminal could be. They wrote it in Rust and drew it on the GPU. They built
-their own UI framework, WarpUI, just to get it right. They turned scrollback into **blocks** you can
-select, copy and share; gave the prompt an input editor that behaves like a real text editor; and
-shipped completions, workflows, notebooks, themes and an agent mode that works inside your shell.
-Then they opened the client's source to the world, which is the only reason a project like this one
-can exist.
+They reimagined what a terminal could be: written in Rust, drawn on the GPU with their own UI
+framework, with scrollback turned into **blocks** you can select, copy and share; a prompt editor
+that behaves like a real text editor; and completions, workflows, notebooks, themes and agent mode.
+Opening the client's source is the only reason a project like this one can exist.
 
-SimpleWarp adds nothing to that work. It only takes things away: every feature that needs a
-Warp-hosted service is removed, so the app runs entirely on one machine. That makes it a narrower
-product, not a better one. If you want accounts, Warp Drive, team sharing, cloud agents or a
-polished, supported, auto-updating app, **[go use Warp](https://www.warp.dev)** — it is wonderful.
+SimpleWarp keeps that work and removes everything that needs a Warp-hosted service, so the app runs
+entirely on one machine. That makes it a narrower product, not a better one: for accounts, Warp
+Drive, team sharing, cloud agents or a polished, supported, auto-updating app,
+**[Warp](https://www.warp.dev) is the right choice** — it is a wonderful product.
 
-To the Warp team: thank you for building it, and thank you for sharing it. 💜
+To the Warp team: thank you for building it, and for sharing it. 💜
 
 ## Why SimpleWarp
 
@@ -59,14 +56,14 @@ To the Warp team: thank you for building it, and thank you for sharing it. 💜
 
 ### 🔒 Local-first, for real
 No sign-in screen, ever. Notebooks, workflows, agent conversations and settings live in a local
-SQLite store. The only place your prompts go is the AI provider **you** chose.
+SQLite store, and your prompts go only to the AI provider **you** chose.
 
 </td>
 <td width="50%" valign="top">
 
-### ⚡ Fast by inheritance
-Warp's Rust core and GPU (WGSL) renderer, minus roughly 940,000 lines of cloud plumbing. Less code
-to build, less code to run.
+### ⚡ Smaller and still fast
+Warp's Rust core and GPU (WGSL) renderer, with roughly 940,000 lines of cloud-only code removed.
+Less to build, less to run.
 
 </td>
 </tr>
@@ -74,9 +71,9 @@ to build, less code to run.
 <td width="50%" valign="top">
 
 ### 🤖 Bring your own model
-Agent mode talks straight to Anthropic, OpenAI or Google with your key — or to any
-OpenAI-compatible endpoint, such as an aggregator or a model server on your own box. A native agent
-loop, rebuilt for v0.6, runs on your machine; replies stream in and tools run locally.
+Agent mode talks directly to Anthropic, OpenAI or Google with your key — or to any
+OpenAI-compatible endpoint, including one on your own machine. The native agent loop streams
+replies and runs every tool locally.
 
 </td>
 <td width="50%" valign="top">
@@ -93,33 +90,33 @@ and the typography — everything Warp does locally works the way Warp made it.
 
 <img src=".github/assets/simplewarp-agent.png" alt="SimpleWarp with the agent exploring the repo, next to the tab list and file tree" width="100%">
 
-- **A modern terminal** — GPU-rendered tabs, panes and windows; command blocks with metadata; shell
-  detection and launch configs; searchable history.
-- **Input that helps** — completions, autosuggestions, command corrections and a command palette
-  for everything, settings included.
-- **An agent in your shell** — conversations with streamed replies; the model calls tools (shell
-  commands, file reads and edits, grep, glob) that run on your machine. Add your own **MCP servers**
-  and they show up as tools and resources.
+- **A modern terminal** — GPU-rendered tabs, panes and windows, command blocks with metadata,
+  shell detection, launch configs and searchable history.
+- **Input that helps** — completions, autosuggestions, next-command suggestions learned from your
+  own history (no AI involved), command corrections and a command palette for everything, settings
+  included.
+- **An agent in your shell** — streamed replies; the model calls tools (shell, file edits, grep,
+  glob) that run on your machine. Your own **MCP servers** show up as tools and resources.
 - **Workflows and notebooks** — reusable commands and runnable docs, with `.ipynb` rendering and
-  editable Mermaid diagrams, all stored locally.
+  editable Mermaid diagrams, stored locally.
 - **Workspaces and sessions** — pick up where you left off.
 
 ## A rebuilt local agent
 
-When the Warp server went away, so did the brain behind agent mode: what was left could call a model,
-but it forgot tool output between turns, had no idea how full its context was, and gave up at the
-first rate limit. In v0.6.0 the whole agent loop is **reimplemented natively in SimpleWarp**, porting
-the design of [pi](https://github.com/badlogic/pi-mono) to Rust while keeping what only a terminal can
-do — commands run as blocks in your own shell, file edits go through diff review.
+With the Warp server gone, agent mode could still call a model, but it forgot tool output between
+turns, couldn't see how full its context was, and stopped at the first rate limit. v0.6.0
+**reimplements the agent loop natively in Rust**, porting the design of
+[pi](https://github.com/badlogic/pi-mono) while keeping what only a terminal can do: commands run as
+blocks in your own shell, and file edits go through diff review.
 
 | | Before | Now |
 |---|---|---|
 | **Memory of the task** | Earlier tool results replaced by a placeholder | Every result kept in history (head and tail of long output), and restored with the conversation |
-| **Cost and speed** | The whole conversation resent at full price every turn | Prompt caching (Anthropic cache breakpoints, a stable prefix for OpenAI); cache reads and writes shown in usage |
+| **Cost and speed** | The whole conversation resent every turn | Prompt caching (Anthropic cache breakpoints, a stable prefix for OpenAI); cache reads and writes shown in usage |
 | **Context awareness** | No token counting | Per-model context windows and a live usage meter in the input footer |
 | **Long conversations** | Overflow was a hard error; only a manual `/compact` that dropped all history | Automatic compaction before the window fills, keeping recent turns verbatim; an overflow compacts and retries once |
 | **Project memory** | `AGENTS.md` / `WARP.md` only | Also `CLAUDE.md`, `~/.agents/APPEND_SYSTEM.md`, and a `remember` tool that saves facts to Knowledge after you approve them |
-| **Talking to a busy agent** | Wait for the whole task to finish | Steer it: a prompt sent mid-task reaches the model at the next step, without interrupting running tools |
+| **Steering** | Wait for the whole task to finish | A prompt sent mid-task reaches the model at the next step, without interrupting running tools |
 | **Flaky providers** | A 429 ended the task | Rate limits, overloads and dropped connections retried with backoff (2/4/8 s or `retry-after`) |
 | **Your shell** | Agent commands ran in your session, so a stray `set -e` could close the tab | Each agent command runs in its own subshell, like a fresh `bash -c` |
 
@@ -141,9 +138,7 @@ Gone entirely: login and accounts, Warp Drive sync, teams and sharing, cloud and
 session sharing, the server-side AI harness, telemetry, crash reporting, auto-update and computer
 use. Remote images in markdown and notebooks are never fetched. [FAQ.md](FAQ.md) has the details.
 
-## Get it
-
-### Download
+## Download
 
 Grab the latest build from [**Releases**](https://github.com/wynn5a/simplewarp/releases/latest):
 
@@ -155,7 +150,7 @@ Grab the latest build from [**Releases**](https://github.com/wynn5a/simplewarp/r
 
 There is no auto-update; check Releases for new versions.
 
-#### First launch on macOS
+### First launch on macOS
 
 The macOS app is ad-hoc signed but not notarized by Apple, so Gatekeeper blocks the first
 launch of a downloaded copy ("Apple could not verify…"). Since macOS 15 the old right-click →
@@ -175,16 +170,6 @@ launch of a downloaded copy ("Apple could not verify…"). Since macOS 15 the ol
 Either way you only do this once per downloaded version. A build you make yourself (below)
 isn't quarantined and opens directly.
 
-### Build from source
-
-```bash
-./script/bootstrap   # one-time, platform-specific setup
-cargo run            # build and launch
-```
-
-`script/bundle_simplewarp` builds a standalone macOS `.app`; it needs `cargo about`
-(`script/install_cargo_release_deps`), or set `NO_LICENSES=1` to skip the licence file.
-
 Then open **Settings → SimpleWarp Agent**, add your provider API key, and start a conversation.
 
 ## Warp or SimpleWarp?
@@ -198,8 +183,18 @@ Then open **Settings → SimpleWarp Agent**, add your provider API key, and star
 | Auto-update, notarized builds, support | ✅ | — |
 | Works with no account and no Warp servers | — | ✅ |
 
-If the left column is what you need, use [Warp](https://www.warp.dev). If you want the right one,
-welcome.
+If the left column is what you need, use [Warp](https://www.warp.dev). If the right one suits you
+better, welcome.
+
+## Build from source
+
+```bash
+./script/bootstrap   # one-time, platform-specific setup
+cargo run            # build and launch
+```
+
+`script/bundle_simplewarp` builds a standalone macOS `.app`; it needs `cargo about`
+(`script/install_cargo_release_deps`), or set `NO_LICENSES=1` to skip the licence file.
 
 ## Hack on it
 
