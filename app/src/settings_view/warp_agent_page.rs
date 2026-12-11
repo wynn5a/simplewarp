@@ -81,7 +81,6 @@ const AI_SETTINGS_DROPDOWN_WIDTH: f32 = 250.;
 const TOKEN_COUNT_INPUT_WIDTH: f32 = 100.;
 const AI_SETTINGS_DROPDOWN_MAX_HEIGHT: f32 = 250.;
 
-const NEXT_COMMAND_DESCRIPTION: &str = "Let AI suggest the next command to run based on your command history, outputs, and common workflows.";
 const PROMPT_SUGGESTIONS_DESCRIPTION: &str = "Let AI suggest natural language prompts, as inline banners in the input, based on recent commands and their outputs.";
 const CUSTOM_INFERENCE_INFO_TOOLTIP_MAX_WIDTH: f32 = 320.;
 const CUSTOM_ENDPOINT_MODAL_MAX_HEIGHT_PERCENTAGE: f32 = 0.8;
@@ -144,20 +143,6 @@ pub fn init_actions_from_parent_view<T: Action + Clone>(
                 )),
                 &(context.clone() & id!(flags::IS_ANY_AI_ENABLED)),
                 flags::NLD_IN_TERMINAL_FLAG,
-            )
-            .with_group(bindings::BindingGroup::WarpAi),
-        ],
-        app,
-    );
-    ToggleSettingActionPair::add_toggle_setting_action_pairs_as_bindings(
-        vec![
-            ToggleSettingActionPair::new(
-                "Next Command",
-                builder(SettingsAction::WarpAgent(
-                    WarpAgentPageAction::ToggleIntelligentAutosuggestions,
-                )),
-                &(context.clone() & id!(flags::IS_ACTIVE_AI_ENABLED)),
-                flags::INTELLIGENT_AUTOSUGGESTIONS_FLAG,
             )
             .with_group(bindings::BindingGroup::WarpAi),
         ],
@@ -1118,11 +1103,8 @@ impl WarpAgentPageView {
 
         widgets.push(Box::new(GlobalAIWidget::default()));
         if ai_settings
-            .intelligent_autosuggestions_enabled_internal
+            .prompt_suggestions_enabled_internal
             .is_supported_on_current_platform()
-            || ai_settings
-                .prompt_suggestions_enabled_internal
-                .is_supported_on_current_platform()
         {
             widgets.push(Box::new(ActiveAIWidget::new(ctx)));
         }
@@ -1187,7 +1169,6 @@ impl Entity for WarpAgentPageView {
 pub enum WarpAgentPageAction {
     ToggleGlobalAI,
     ToggleActiveAI,
-    ToggleIntelligentAutosuggestions,
     TogglePromptSuggestions,
     ToggleAIInputAutoDetection,
     ToggleNLDInTerminal,
@@ -1235,19 +1216,6 @@ impl TypedActionView for WarpAgentPageView {
                     Ok(_new_value) => {}
                     Err(e) => {
                         log::warn!("Failed to set value for Active AI setting: {e:?}");
-                    }
-                }
-                ctx.notify();
-            }
-            WarpAgentPageAction::ToggleIntelligentAutosuggestions => {
-                match AISettings::handle(ctx).update(ctx, |settings, ctx| {
-                    settings
-                        .intelligent_autosuggestions_enabled_internal
-                        .toggle_and_save_value(ctx)
-                }) {
-                    Ok(_new_value) => {}
-                    Err(e) => {
-                        log::warn!("Failed to set value for Next Command setting: {e:?}");
                     }
                 }
                 ctx.notify();
@@ -1495,7 +1463,6 @@ impl SettingsWidget for GlobalAIWidget {
 
 struct ActiveAIWidget {
     active_ai_toggle: SwitchStateHandle,
-    intelligent_autosuggestions_toggle: SwitchStateHandle,
     prompt_suggestions_toggle: SwitchStateHandle,
 }
 
@@ -1503,45 +1470,13 @@ impl ActiveAIWidget {
     fn new(_ctx: &ViewContext<WarpAgentPageView>) -> Self {
         Self {
             active_ai_toggle: Default::default(),
-            intelligent_autosuggestions_toggle: Default::default(),
             prompt_suggestions_toggle: Default::default(),
         }
     }
-    fn is_next_command_toggleable(&self, app: &AppContext) -> bool {
-        AISettings::as_ref(app)
-            .intelligent_autosuggestions_enabled_internal
-            .is_supported_on_current_platform()
-    }
-
     fn is_prompt_suggestions_toggleable(&self, app: &AppContext) -> bool {
         AISettings::as_ref(app)
             .prompt_suggestions_enabled_internal
             .is_supported_on_current_platform()
-    }
-
-    fn render_next_command_section(
-        &self,
-        _view: &WarpAgentPageView,
-        app: &warpui::AppContext,
-    ) -> Box<dyn warpui::Element> {
-        let ai_settings = AISettings::as_ref(app);
-        let is_toggleable = ai_settings.is_active_ai_enabled(app);
-
-        Flex::column()
-            .with_child(render_ai_setting_toggle(
-                "Next Command",
-                WarpAgentPageAction::ToggleIntelligentAutosuggestions,
-                *ai_settings.intelligent_autosuggestions_enabled_internal,
-                is_toggleable,
-                self.intelligent_autosuggestions_toggle.clone(),
-                app,
-            ))
-            .with_child(render_ai_setting_description(
-                NEXT_COMMAND_DESCRIPTION,
-                is_toggleable,
-                app,
-            ))
-            .finish()
     }
 
     fn render_prompt_suggestions_section(
@@ -1573,11 +1508,11 @@ impl SettingsWidget for ActiveAIWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "active ai a.i. next command prompt suggestions"
+        "active ai a.i. prompt suggestions"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
-        self.is_next_command_toggleable(app) || self.is_prompt_suggestions_toggleable(app)
+        self.is_prompt_suggestions_toggleable(app)
     }
 
     fn render(
@@ -1619,10 +1554,6 @@ impl SettingsWidget for ActiveAIWidget {
                 .with_padding_bottom(HEADER_PADDING)
                 .finish(),
             );
-
-        if self.is_next_command_toggleable(app) {
-            column.add_child(self.render_next_command_section(view, app));
-        }
 
         if self.is_prompt_suggestions_toggleable(app) {
             column.add_child(self.render_prompt_suggestions_section(view, app));

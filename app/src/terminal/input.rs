@@ -171,7 +171,6 @@ use crate::env_vars::EnvVarCollectionExt;
 use crate::input_suggestions::{
     Event as InputSuggestionsEvent, InputSuggestions, TabCompletionsPreselectOption,
 };
-use crate::network::NetworkStatus;
 use crate::pane_group::PaneGroupAction;
 use crate::pane_group::focus_state::PaneFocusHandle;
 use crate::persistence::{database_file_path, establish_ro_connection};
@@ -4411,15 +4410,14 @@ impl Input {
         });
     }
 
-    /// Predicts the next action using an AI model and past context on blocks within Warp.
-    /// Populates the autosuggestion with the predicted action, if any. Otherwise, falls back to
-    /// existing autosuggestion logic.
+    /// Predicts the next command from the commands that followed `block_completed`'s command in
+    /// history, and populates the autosuggestion with it, if any.
     fn maybe_predict_next_action_ai(
         &mut self,
         block_completed: UserBlockCompleted,
         ctx: &mut ViewContext<Self>,
     ) {
-        if !is_next_command_enabled(ctx) {
+        if !is_next_command_enabled(ctx) || !self.enable_autosuggestions_setting {
             return;
         }
 
@@ -4437,12 +4435,6 @@ impl Input {
 
         // We only have intelligent autosuggestions on empty buffer for now.
         if !self.buffer_text(ctx).is_empty() {
-            return;
-        }
-
-        // Don't generate any next command suggestions if there is no internet.
-        // This is needed to prevent generating history-based suggestions.
-        if !NetworkStatus::as_ref(ctx).is_online() {
             return;
         }
 
@@ -4574,6 +4566,7 @@ impl Input {
     ) {
         match event {
             AISettingsChangedEvent::AgentModeQuerySuggestionsEnabled
+            | AISettingsChangedEvent::IntelligentAutosuggestionsEnabled
             | AISettingsChangedEvent::IsAnyAIEnabled
             | AISettingsChangedEvent::IsActiveAIEnabled => {
                 let ai_settings = AISettings::handle(ctx);

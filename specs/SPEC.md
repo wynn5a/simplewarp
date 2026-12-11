@@ -32,7 +32,7 @@ What the product does today:
 
 - GPU-rendered GUI terminal: tabs, panes, windows, splits; blocks with command metadata.
 - Shell management: shell selection and launch configs, available-shell detection, command history.
-- Input help: completions/suggestions, autosuggestions, command corrections, command palette.
+- Input help: completions/suggestions, autosuggestions, history-based next-command suggestions, command corrections, command palette.
 - BYOK AI (agent mode): conversations with streamed model replies from the user's configured
   provider; the client runs the tools (shell commands, file reads/edits, grep, glob) locally.
 - MCP servers the user adds themselves, as agent tools and resources.

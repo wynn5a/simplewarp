@@ -2159,17 +2159,7 @@ impl From<StartedCommandMetadata> for model::NewCommand {
             shell: metadata.shell,
             username: metadata.username,
             hostname: metadata.hostname,
-            session_id: metadata.session_id.and_then(|id| {
-                // The `SessionID` is a wrapper around a `u64`. However diesel only allows
-                // writing signed values for sqlite, which means we must convert it into an `i64`.
-                // This is a shortcoming of how we represent the `SessionID`: we aren't guaranteed
-                // (from a type safety perspective) that we can write it into SQLite. This is
-                // another reason why the `SessionID` should be created within Rust and then passed
-                // to our bootstrap scripts instead of the other way around: it would allow us to
-                // create a random ID that could either be a `u16` or a `u32`.
-                let id: u64 = id.into();
-                id.try_into().ok()
-            }),
+            session_id: metadata.session_id.map(|id| id.to_sqlite()),
             git_branch: metadata.git_branch,
             cloud_workflow_id: metadata.cloud_workflow_id.map(|id| id.sqlite_uid_hash()),
             workflow_command: metadata.workflow_command,
@@ -2206,8 +2196,7 @@ fn update_finished_command(
 ) -> Result<(), Error> {
     use schema::commands::dsl::*;
 
-    let completed_command_session_id: Option<i64> =
-        completed_command.session_id.as_u64().try_into().ok();
+    let completed_command_session_id = Some(completed_command.session_id.to_sqlite());
 
     conn.transaction::<(), Error, _>(|conn| {
         diesel::update(commands)

@@ -444,7 +444,7 @@ define_settings_group!(AISettings, settings: [
         surface: settings::SettingSurfaces::GUI,
         private: false,
         toml_path: "agents.warp_agent.active_ai.intelligent_autosuggestions_enabled",
-        description: "Controls whether AI-powered intelligent autosuggestions are enabled.",
+        description: "Controls whether the next command is suggested from your command history after a command finishes.",
     }
     // This field should not be referenced directly to lookup Prompt Suggestions
     // enablement -- use the `is_prompt_suggestions_enabled()` getter.
@@ -874,8 +874,11 @@ impl AISettings {
         self.is_active_ai_enabled(app) && *self.prompt_suggestions_enabled_internal
     }
 
+    /// Next-command suggestions come from local command history alone, so they do not depend on
+    /// any AI setting.
     pub fn is_intelligent_autosuggestions_enabled(&self, app: &warpui::AppContext) -> bool {
-        self.is_active_ai_enabled(app) && *self.intelligent_autosuggestions_enabled_internal
+        *self.intelligent_autosuggestions_enabled_internal
+            && AppExecutionMode::as_ref(app).allows_active_ai()
     }
 
     /// Returns `true` if input autodetection is enabled in the agent view.

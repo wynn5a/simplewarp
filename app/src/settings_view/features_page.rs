@@ -303,6 +303,14 @@ pub fn init_actions_from_parent_view<T: Action + Clone>(
             flags::AUTOSUGGESTIONS_ENABLED_FLAG,
         ),
         ToggleSettingActionPair::new(
+            "next command suggestions",
+            builder(SettingsAction::FeaturesPageToggle(
+                FeaturesPageAction::ToggleNextCommandSuggestions,
+            )),
+            context,
+            flags::INTELLIGENT_AUTOSUGGESTIONS_FLAG,
+        ),
+        ToggleSettingActionPair::new(
             "autosuggestion keybinding hint",
             builder(SettingsAction::FeaturesPageToggle(
                 FeaturesPageAction::ToggleAutosuggestionKeybindingHint,
@@ -786,6 +794,7 @@ pub enum FeaturesPageAction {
     SetDefaultTabConfig(String),
     SearchForKeybinding(String),
     ToggleAutosuggestions,
+    ToggleNextCommandSuggestions,
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     ToggleForceX11,
     ToggleAutosuggestionKeybindingHint,
@@ -1468,6 +1477,16 @@ impl TypedActionView for FeaturesPageView {
                         .enable_autosuggestions
                         .toggle_and_save_value(ctx)
                         .expect("failed to serialize EnableAutosuggestions");
+                    ctx.notify();
+                })
+            }
+            ToggleNextCommandSuggestions => {
+                AISettings::handle(ctx).update(ctx, |ai_settings, ctx| {
+                    report_if_error!(
+                        ai_settings
+                            .intelligent_autosuggestions_enabled_internal
+                            .toggle_and_save_value(ctx)
+                    );
                     ctx.notify();
                 })
             }
@@ -2285,6 +2304,8 @@ impl FeaturesPageView {
         {
             editor_widgets.push(Box::new(MiddleClickPasteWidget::default()));
         }
+
+        editor_widgets.push(Box::new(NextCommandSuggestionsWidget::default()));
 
         editor_widgets.push(Box::new(AutosuggestionKeybindingHintWidget::default()));
 
@@ -5396,6 +5417,50 @@ impl SettingsWidget for PreserveInputFocusOnBlockSelectionWidget {
                 })
                 .finish(),
             None,
+        )
+    }
+}
+
+#[derive(Default)]
+struct NextCommandSuggestionsWidget {
+    enabled_switch_state: SwitchStateHandle,
+}
+
+impl SettingsWidget for NextCommandSuggestionsWidget {
+    type View = FeaturesPageView;
+
+    fn search_terms(&self) -> &str {
+        "next command suggestions prediction predict autosuggestion history"
+    }
+
+    fn render(
+        &self,
+        _view: &Self::View,
+        appearance: &Appearance,
+        app: &AppContext,
+    ) -> Box<dyn Element> {
+        let next_command_enabled = *AISettings::as_ref(app)
+            .intelligent_autosuggestions_enabled_internal
+            .value();
+        render_body_item::<FeaturesPageAction>(
+            "Suggest the next command".into(),
+            None,
+            ToggleState::Enabled,
+            appearance,
+            appearance
+                .ui_builder()
+                .switch(self.enabled_switch_state.clone())
+                .check(next_command_enabled)
+                .build()
+                .on_click(move |ctx, _, _| {
+                    ctx.dispatch_typed_action(FeaturesPageAction::ToggleNextCommandSuggestions);
+                })
+                .finish(),
+            Some(
+                "After a command finishes, suggest the command you usually run next, learned \
+                 from your command history on this machine."
+                    .into(),
+            ),
         )
     }
 }

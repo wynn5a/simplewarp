@@ -873,3 +873,65 @@ fn test_sqlite_drops_too_small_bounds_on_read() {
         "tiny persisted bounds must be discarded on read so users recover from a corrupt DB"
     );
 }
+
+#[test]
+fn test_commands_keep_session_ids_above_the_signed_range() {
+    use diesel::{QueryDsl, RunQueryDsl};
+
+    use super::{insert_command, update_finished_command};
+    use crate::persistence::commands::get_next_command;
+    use crate::persistence::{FinishedCommandMetadata, StartedCommandMetadata};
+    use crate::terminal::model::session::SessionId;
+
+    let tempdir = tempfile::tempdir().expect("tempdir should be created");
+    let mut conn =
+        setup_database(&tempdir.path().join("warp.sqlite")).expect("database should initialize");
+
+    let session_id = SessionId::from(u64::MAX - 7);
+    let start_ts = chrono::Local::now();
+    for (offset, command) in ["npm install", "npm run dev"].into_iter().enumerate() {
+        insert_command(
+            &mut conn,
+            StartedCommandMetadata {
+                command: command.to_owned(),
+                start_ts: Some(start_ts + chrono::Duration::seconds(offset as i64)),
+                pwd: None,
+                shell: None,
+                username: None,
+                hostname: None,
+                session_id: Some(session_id),
+                git_branch: None,
+                cloud_workflow_id: None,
+                workflow_command: None,
+                is_agent_executed: false,
+            },
+        )
+        .expect("command should insert");
+    }
+    update_finished_command(
+        &mut conn,
+        FinishedCommandMetadata {
+            exit_code: 0.into(),
+            start_ts,
+            completed_ts: start_ts,
+            session_id,
+        },
+    )
+    .expect("command should update");
+
+    let commands = super::schema::commands::dsl::commands
+        .order(super::schema::commands::columns::id)
+        .load::<super::model::Command>(&mut conn)
+        .expect("commands should load");
+    assert_eq!(
+        commands[0].session_id.map(SessionId::from_sqlite),
+        Some(session_id)
+    );
+    assert_eq!(commands[0].exit_code, Some(0));
+    assert_eq!(
+        get_next_command(&mut conn, &commands[0])
+            .expect("the session's next command should be found")
+            .command,
+        "npm run dev"
+    );
+}

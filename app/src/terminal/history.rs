@@ -64,11 +64,7 @@ impl From<crate::persistence::model::Command> for PersistedCommand {
                 }
                 _ => None,
             },
-            session_id: command.session_id.and_then(|session_id| {
-                TryInto::<u64>::try_into(session_id)
-                    .ok()
-                    .map(SessionId::from)
-            }),
+            session_id: command.session_id.map(SessionId::from_sqlite),
             git_branch: command.git_branch,
             workflow_id: command
                 .cloud_workflow_id
