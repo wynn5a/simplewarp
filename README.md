@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href=".github/assets/simplewarp-intro.mp4">
-  <img src=".github/assets/simplewarp-intro.webp" alt="SimpleWarp, a 53-second introduction filmed from the real app" width="100%">
+  <img src=".github/assets/simplewarp-intro.webp" alt="SimpleWarp, a 57-second introduction filmed from the real app" width="100%">
 </a>
 
 <sub>▶ Click the preview to watch the full intro with sound.</sub>
