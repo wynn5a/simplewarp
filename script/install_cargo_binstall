@@ -58,12 +58,15 @@ sha256_of() {
 }
 
 # bsdtar reads zip archives, which is what keeps unzip optional on macOS and
-# Windows. GNU tar cannot, but Linux downloads a .tgz.
+# Windows. GNU tar cannot, but Linux downloads a .tgz. Git Bash puts its own GNU
+# tar first on PATH, so on Windows the system bsdtar is called by path.
 extract() {
     case "$1" in
         *.zip)
             if [ -n "$(command -v unzip || true)" ]; then
                 unzip -o "$1"
+            elif [ "${OS-}" = "Windows_NT" ]; then
+                "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$1"
             else
                 tar -xf "$1"
             fi
