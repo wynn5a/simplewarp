@@ -45,6 +45,7 @@ fn main() -> Result<()> {
         println!("cargo:rerun-if-changed=DockTilePlugin/WarpDockTilePlugin.h");
         println!("cargo:rerun-if-changed=DockTilePlugin/Info.plist");
         println!("cargo:rerun-if-changed=DockTilePlugin/Makefile");
+        println!("cargo:rerun-if-changed=DockTilePlugin/Resources");
 
         let min_macos_version = env::var("MACOSX_DEPLOYMENT_TARGET")
             .expect("MACOSX_DEPLOYMENT_TARGET must be set for macos builds");

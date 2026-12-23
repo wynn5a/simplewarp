@@ -5,7 +5,7 @@ The plugin is used to update the dock tile icon when the app icon changes and al
 The plugin is implemented in Objective-C and is built using the `clang` compiler
 with the `-bundle` flag.  See the Makefile for more details.
 
-The plugin is installed into the app bundle at `Contents/PlugIns/WarpDockTilePlugin.docktileplugin` and is bundled using the script/mac/bundle script.  It is built as a universal binary for both arm64 and x86_64.
+The plugin is installed into the app bundle at `Contents/PlugIns/WarpDockTilePlugin.docktileplugin` by `script/bundle_simplewarp`, which does not register it as the app's `NSDockTilePlugIn`: the app reads the icon images from the plugin's resources and applies the chosen one itself.  It is built as a universal binary for both arm64 and x86_64.
 
 The plugin is a simple Objective-C program that listens for notifications from the main application when the app icon changes. When it receives a notification, it updates the dock tile icon.
 

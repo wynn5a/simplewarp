@@ -28,64 +28,27 @@ pub enum AppIcon {
     #[default]
     #[schemars(description = "Default")]
     Default,
-    #[schemars(description = "Aurora")]
-    Aurora,
-    #[schemars(description = "Classic 1")]
-    Classic1,
-    #[schemars(description = "Classic 2")]
-    Classic2,
-    #[schemars(description = "Classic 3")]
-    Classic3,
-    #[schemars(description = "Comets")]
-    Comets,
-    /// Cow icon, for Code on Warp launch.
-    #[schemars(description = "Cow")]
-    Cow,
-    #[schemars(description = "Glass Sky")]
-    GlassSky,
-    #[schemars(description = "Glitch")]
-    Glitch,
-    /// White glyph on black background with blue/green glow on the side, set in Oct 2024 brand refresh.
-    #[schemars(description = "Glow")]
-    Glow,
-    #[schemars(description = "Holographic")]
-    Holographic,
-    #[schemars(description = "Mono")]
-    Mono,
-    #[schemars(description = "Neon")]
-    Neon,
-    /// Blue/green glyph on black background.
-    #[schemars(description = "Original")]
-    Original,
-    #[schemars(description = "Starburst")]
-    Starburst,
-    #[schemars(description = "Sticker")]
-    Sticker,
-    /// Previous default icon with solid blue background.
-    #[schemars(description = "SimpleWarp 1")]
-    WarpOne,
+    #[schemars(description = "Paper")]
+    Paper,
+    #[schemars(description = "Ink")]
+    Ink,
+    #[schemars(description = "Verdigris")]
+    Verdigris,
+    #[schemars(description = "Phosphor")]
+    Phosphor,
+    #[schemars(description = "Molten")]
+    Molten,
 }
 
 impl std::fmt::Display for AppIcon {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let value = match &self {
             AppIcon::Default => "Default",
-            AppIcon::Aurora => "Aurora",
-            AppIcon::Classic1 => "Classic 1",
-            AppIcon::Classic2 => "Classic 2",
-            AppIcon::Classic3 => "Classic 3",
-            AppIcon::Comets => "Comets",
-            AppIcon::GlassSky => "Glass Sky",
-            AppIcon::Glitch => "Glitch",
-            AppIcon::Cow => "Cow",
-            AppIcon::Glow => "Glow",
-            AppIcon::Holographic => "Holographic",
-            AppIcon::Mono => "Mono",
-            AppIcon::Neon => "Neon",
-            AppIcon::Original => "Original",
-            AppIcon::Starburst => "Starburst",
-            AppIcon::Sticker => "Sticker",
-            AppIcon::WarpOne => "SimpleWarp 1",
+            AppIcon::Paper => "Paper",
+            AppIcon::Ink => "Ink",
+            AppIcon::Verdigris => "Verdigris",
+            AppIcon::Phosphor => "Phosphor",
+            AppIcon::Molten => "Molten",
         };
         write!(f, "{value}")
     }
@@ -94,23 +57,12 @@ impl std::fmt::Display for AppIcon {
 impl AppIconSettings {
     pub fn get_base_icon_file_name(icon: AppIcon) -> &'static str {
         match icon {
-            AppIcon::Aurora => "aurora",
             AppIcon::Default => "warp_2",
-            AppIcon::Classic1 => "classic_1",
-            AppIcon::Classic2 => "classic_2",
-            AppIcon::Classic3 => "classic_3",
-            AppIcon::Comets => "comets",
-            AppIcon::GlassSky => "glass_sky",
-            AppIcon::Glitch => "glitch",
-            AppIcon::Cow => "cow",
-            AppIcon::Glow => "glow",
-            AppIcon::Holographic => "holographic",
-            AppIcon::Mono => "mono",
-            AppIcon::Neon => "neon",
-            AppIcon::Original => "original",
-            AppIcon::Starburst => "starburst",
-            AppIcon::Sticker => "sticker",
-            AppIcon::WarpOne => "blue",
+            AppIcon::Paper => "paper",
+            AppIcon::Ink => "ink",
+            AppIcon::Verdigris => "verdigris",
+            AppIcon::Phosphor => "phosphor",
+            AppIcon::Molten => "molten",
         }
     }
 }
@@ -137,3 +89,7 @@ define_settings_group!(AppIconSettings, settings: [
         description: "Whether SimpleWarp is shown in the macOS Dock and Cmd-Tab switcher.",
     },
 ]);
+
+#[cfg(test)]
+#[path = "app_icon_tests.rs"]
+mod tests;

@@ -2,8 +2,8 @@
 #
 # Build and bundle the SimpleWarp app: builds the `simplewarp` bin, wraps it in a
 # minimal .app (so it gets a Dock icon and can be Finder-launched), installs the
-# bundled resources (skills, settings schema, third-party licences) and compiles
-# in the SimpleWarp icon.
+# bundled resources (skills, settings schema, third-party licences) and the
+# alternate app icons, and compiles in the SimpleWarp icon.
 #
 # Usage: script/bundle_simplewarp [--debug]
 #
@@ -73,6 +73,12 @@ cat > "$APP/Contents/Info.plist" <<EOF
 </dict>
 </plist>
 EOF
+
+# The alternate app icons live in the dock tile plugin's resources. The plugin is not
+# registered as NSDockTilePlugIn: it reads the choice from user defaults, but the
+# setting is stored in settings.toml, so the app applies the icon itself.
+mkdir -p "$APP/Contents/PlugIns"
+cp -R "target/$PROFILE/WarpDockTilePlugin.docktileplugin" "$APP/Contents/PlugIns/"
 
 script/prepare_bundled_resources "$APP/Contents/Resources" "$CARGO_PROFILE"
 script/compile_icon stable "$APP"
