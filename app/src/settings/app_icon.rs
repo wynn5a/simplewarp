@@ -24,7 +24,7 @@ use warp_core::settings::macros::define_settings_group;
     rename_all = "snake_case"
 )]
 pub enum AppIcon {
-    /// Current default: White glyph on blue/black gradient blackground, set in Dec 2024.
+    /// White and rust-orange SimpleWarp mark on a dark iron tile.
     #[default]
     #[schemars(description = "Default")]
     Default,

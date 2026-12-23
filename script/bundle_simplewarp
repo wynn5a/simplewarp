@@ -3,7 +3,7 @@
 # Build and bundle the SimpleWarp app: builds the `simplewarp` bin, wraps it in a
 # minimal .app (so it gets a Dock icon and can be Finder-launched), installs the
 # bundled resources (skills, settings schema, third-party licences) and compiles
-# in the real Warp icon.
+# in the SimpleWarp icon.
 #
 # Usage: script/bundle_simplewarp [--debug]
 #

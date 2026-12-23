@@ -275,7 +275,7 @@ pub enum Icon {
     AntigravityLogo,
     NLD,
     Oz,
-    /// The Warp "W" glyph used as the agent brand mark (sourced from
+    /// The SimpleWarp glyph used as the agent brand mark (sourced from
     /// `bundled/svg/warp-drive.svg`). The background and tint color are
     /// the **call site's responsibility** — this variant carries the shape
     /// only. Most surfaces tint it with the surrounding theme color (light
