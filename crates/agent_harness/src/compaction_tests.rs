@@ -49,9 +49,9 @@ fn a_compaction_that_stayed_above_the_threshold_waits_for_new_content() {
 }
 
 #[test]
-fn keep_recent_is_capped_at_half_the_threshold() {
+fn keep_recent_is_capped_in_a_small_window() {
     let settings = CompactionSettings::default();
-    assert_eq!(settings.keep_recent_for(32_768), 8_192);
+    assert_eq!(settings.keep_recent_for(32_768), 6_552);
     assert_eq!(settings.keep_recent_for(200_000), 20_000);
     assert_eq!(settings.keep_recent_for(10_000), 0);
 }
@@ -102,6 +102,20 @@ fn the_cut_never_separates_a_tool_call_from_its_result() {
 }
 
 #[test]
+fn large_newest_results_are_kept_rather_than_almost_nothing() {
+    let entries = [
+        user(100),
+        assistant(1_000),
+        results(1_000),
+        assistant(100),
+        results(6_000),
+        assistant(100),
+    ];
+    assert_eq!(find_cut_point(&entries, 5_000).unwrap().first_kept, 3);
+    assert_eq!(find_cut_point(&entries, 3_000).unwrap().first_kept, 5);
+}
+
+#[test]
 fn a_turn_longer_than_the_budget_is_split_at_an_assistant_entry() {
     let entries = [
         user(100),
@@ -120,7 +134,7 @@ fn a_turn_longer_than_the_budget_is_split_at_an_assistant_entry() {
 }
 
 #[test]
-fn a_conversation_within_the_budget_keeps_only_its_newest_entry() {
+fn a_conversation_within_the_budget_keeps_its_newer_half() {
     let entries = [user(100), assistant(100), results(100), assistant(100)];
     assert_eq!(
         find_cut_point(&entries, 20_000),
@@ -134,11 +148,28 @@ fn a_conversation_within_the_budget_keeps_only_its_newest_entry() {
 #[test]
 fn nothing_before_the_first_entry_is_nothing_to_compact() {
     assert_eq!(find_cut_point(&[user(100)], 20_000), None);
-    // The budget is reached on the first entry, so the cut would keep everything.
-    assert_eq!(find_cut_point(&[user(50_000), assistant(10)], 100), None);
     assert_eq!(find_cut_point(&[user(50_000), results(10)], 100), None);
     assert_eq!(find_cut_point(&[results(100)], 10), None);
     assert_eq!(find_cut_point(&[], 10), None);
+}
+
+#[test]
+fn a_first_entry_over_the_budget_is_summarized_alone() {
+    let entries = [assistant(5_000), results(2_000), assistant(1_000)];
+    assert_eq!(
+        find_cut_point(&entries, 7_808),
+        Some(CutPoint {
+            first_kept: 2,
+            turn_start: None,
+        })
+    );
+    assert_eq!(
+        find_cut_point(&[user(50_000), assistant(10)], 100),
+        Some(CutPoint {
+            first_kept: 1,
+            turn_start: Some(0),
+        })
+    );
 }
 
 #[test]
@@ -174,25 +205,29 @@ fn file_lists_are_formatted_as_tagged_blocks() {
     );
 
     let summary = format!("## Goal\nShip it.{blocks}");
-    assert_eq!(strip_file_lists(&summary), "## Goal\nShip it.");
-    assert_eq!(strip_file_lists("## Goal\nShip it."), "## Goal\nShip it.");
+    assert_eq!(strip_appendix(&summary), "## Goal\nShip it.");
+    assert_eq!(strip_appendix("## Goal\nShip it."), "## Goal\nShip it.");
 }
 
 #[test]
 fn the_transcript_is_labelled_and_tool_results_are_truncated() {
     let long_result = "x".repeat(2_500);
-    let text = serialize(&[
-        TranscriptItem::User("Fix the build"),
-        TranscriptItem::Assistant {
-            text: "Reading it.",
-            reasoning: "Need the manifest.",
-            tool_calls: vec![r#"read_files(files=[{"path":"Cargo.toml"}])"#.to_string()],
-        },
-        TranscriptItem::ToolResult(&long_result),
-    ]);
+    let text = serialize(
+        &[
+            TranscriptItem::User("Fix the build"),
+            TranscriptItem::Assistant {
+                text: "Reading it.",
+                reasoning: "Need the manifest.",
+                tool_calls: vec![r#"read_files(files=[{"path":"Cargo.toml"}])"#.to_string()],
+            },
+            TranscriptItem::ToolResult(&long_result),
+        ],
+        &TRANSCRIPT_LIMITS[0],
+    );
     let expected_result = format!(
-        "[Tool result]: {}\n\n[... 500 more characters truncated]",
-        "x".repeat(2_000)
+        "[Tool result]: {}\n[... 500 characters cut ...]\n{}",
+        "x".repeat(1_334),
+        "x".repeat(666)
     );
     assert_eq!(
         text,
@@ -206,11 +241,70 @@ fn the_transcript_is_labelled_and_tool_results_are_truncated() {
 }
 
 #[test]
-fn truncation_counts_characters_not_bytes() {
-    let result = "日".repeat(2_001);
-    let text = serialize(&[TranscriptItem::ToolResult(&result)]);
-    assert!(text.starts_with(&format!("[Tool result]: {}", "日".repeat(2_000))));
-    assert!(text.ends_with("[... 1 more characters truncated]"));
+fn cutting_counts_characters_and_keeps_both_ends() {
+    let text = format!("{}中{}", "日".repeat(6), "本".repeat(3));
+    assert_eq!(
+        cut_middle(&text, 9, "cut"),
+        format!("{}\n[... 1 cut ...]\n{}", "日".repeat(6), "本".repeat(3))
+    );
+    assert_eq!(cut_middle(&text, 10, "cut"), text);
+}
+
+#[test]
+fn every_part_of_a_transcript_has_a_limit_and_reasoning_goes_first() {
+    let long = "word ".repeat(10_000);
+    let items = [
+        TranscriptItem::User(&long),
+        TranscriptItem::Assistant {
+            text: &long,
+            reasoning: &long,
+            tool_calls: vec![long.clone()],
+        },
+        TranscriptItem::ToolResult(&long),
+    ];
+    let sizes = TRANSCRIPT_LIMITS.map(|limits| serialize(&items, &limits).chars().count());
+    assert!(sizes[0] < 22_000, "{sizes:?}");
+    assert!(sizes[0] > sizes[1] && sizes[1] > sizes[2], "{sizes:?}");
+    assert!(serialize(&items, &TRANSCRIPT_LIMITS[0]).contains("[Assistant thinking]"));
+    assert!(!serialize(&items, &TRANSCRIPT_LIMITS[1]).contains("[Assistant thinking]"));
+}
+
+#[test]
+fn user_messages_keep_the_first_and_the_newest_within_the_budget() {
+    assert_eq!(format_user_messages(&[], 20_000), "");
+
+    let middle = (0..40)
+        .map(|index| format!("step {index} {}", "word ".repeat(200)))
+        .collect::<Vec<_>>();
+    let mut messages = vec!["build the parser"];
+    messages.extend(middle.iter().map(String::as_str));
+    messages.push("use port 8443");
+    let block = format_user_messages(&messages, 8_000);
+    assert!(block.contains("build the parser"));
+    assert!(block.contains("use port 8443"));
+    assert!(block.contains("step 39 "));
+    assert!(!block.contains("step 0 "));
+    assert!(block.contains("messages left out"));
+    assert!(estimate_tokens(&block) < 2_200);
+
+    let huge = "word ".repeat(50_000);
+    let block = format_user_messages(&[&huge, "and then stop"], 8_000);
+    assert!(block.contains("characters cut"));
+    assert!(block.contains("and then stop"));
+    assert!(estimate_tokens(&block) < 2_200);
+}
+
+#[test]
+fn the_appendix_is_stripped_whole() {
+    let appendix = format!(
+        "{}{}",
+        format_user_messages(&["look at this:\n\n<read-files>\nx\n</read-files>"], 20_000),
+        format_file_lists(&["a.rs".to_string()], &[])
+    );
+    assert_eq!(
+        strip_appendix(&format!("## Goal\nShip it.{appendix}")),
+        "## Goal\nShip it."
+    );
 }
 
 #[test]

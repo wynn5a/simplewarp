@@ -25,8 +25,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use agent_harness::budget::estimate_tokens_for_chars;
-use agent_harness::compaction::format_file_lists;
+use agent_harness::budget::TokenEstimate;
 use serde_json::Value;
 use uuid::Uuid;
 use warp_multi_agent_api as api;
@@ -63,8 +62,8 @@ pub struct Emitter {
     summary_message_id: Option<String>,
     /// What a compacting summary records when it finishes. See [`crate::compaction`].
     compaction: Option<Outcome>,
-    /// Characters of summary streamed so far.
-    summary_chars: u64,
+    /// The summary streamed so far.
+    summary_estimate: TokenEstimate,
     /// Whether the streamed summary holds anything but whitespace.
     summary_has_text: bool,
     /// When the reply began, for the duration that a finished summary carries.
@@ -78,8 +77,8 @@ pub struct Emitter {
     usage: TokenUsage,
     /// True when later requests send this reply's reasoning back, so it stays in the context.
     replays_reasoning: bool,
-    /// Characters of reasoning streamed so far, for a provider that does not count it.
-    reasoning_chars: u64,
+    /// The reasoning streamed so far, for a provider that does not count it.
+    reasoning_estimate: TokenEstimate,
 }
 
 struct PendingTool {
@@ -122,7 +121,7 @@ impl Emitter {
             stored_inputs: stored_inputs_from_request(request),
             summary_message_id: is_summarize_request(request).then(new_id),
             compaction: None,
-            summary_chars: 0,
+            summary_estimate: TokenEstimate::default(),
             summary_has_text: false,
             started_at: chrono::Utc::now(),
             pending_tools: BTreeMap::new(),
@@ -135,7 +134,7 @@ impl Emitter {
                 .unwrap_or_default(),
             usage: TokenUsage::default(),
             replays_reasoning: false,
-            reasoning_chars: 0,
+            reasoning_estimate: TokenEstimate::default(),
         }
     }
 
@@ -301,7 +300,7 @@ impl Emitter {
         } else if self.usage.reasoning > 0 {
             u64::from(self.usage.reasoning)
         } else {
-            estimate_tokens_for_chars(self.reasoning_chars)
+            self.reasoning_estimate.tokens()
         };
         let kept_output = u64::from(self.usage.output).saturating_sub(reasoning);
         let segment = |segment_type: SegmentType, tokens: u64| ContextWindowSegment {
@@ -459,17 +458,18 @@ impl Emitter {
             return (finished, paths, None);
         };
 
-        let file_lists = format_file_lists(&outcome.read_files, &outcome.modified_files);
-        if !file_lists.is_empty() {
+        let appendix = outcome.appendix();
+        if !appendix.is_empty() {
             actions.push(append_action(
                 &self.task_id,
                 id,
-                api::message::Message::Summarization(summarization(file_lists.clone(), None)),
+                api::message::Message::Summarization(summarization(appendix.clone(), None)),
                 "summarization.conversation_summary.summary",
             ));
         }
-        let tokens_after =
-            outcome.tokens_after(self.summary_chars + file_lists.chars().count() as u64);
+        let mut estimate = self.summary_estimate;
+        estimate.add(&appendix);
+        let tokens_after = outcome.tokens_after(estimate.tokens());
 
         // The text is already in the message, and the mask leaves it alone.
         finished.summary_type = Some(
@@ -492,7 +492,7 @@ impl Emitter {
 
     fn on_text(&mut self, text: String) -> Vec<Action> {
         if let Some(id) = self.summary_message_id.as_ref() {
-            self.summary_chars += text.chars().count() as u64;
+            self.summary_estimate.add(&text);
             self.summary_has_text |= !text.trim().is_empty();
             return vec![append_action(
                 &self.task_id,
@@ -521,7 +521,7 @@ impl Emitter {
     }
 
     fn on_reasoning(&mut self, reasoning: String) -> Vec<Action> {
-        self.reasoning_chars += reasoning.chars().count() as u64;
+        self.reasoning_estimate.add(&reasoning);
         // A summary's reasoning would replay as an empty reply after the summary.
         if self.summary_message_id.is_some() {
             return Vec::new();

@@ -9,15 +9,17 @@ status: active
 ## Responsibility
 
 The decisions SimpleWarp's agent loop makes about a conversation, as pure functions over plain
-data: today, the context budget (`budget`: a chars/4 token estimate, `ContextUsage` = the newest
+data: today, the context budget (`budget`: a token estimate weighted by character class, `ContextUsage` = the newest
 request's provider-reported input and the part of its reply kept in the context, plus an estimate
 for the request in flight that a resend replaces rather than adds to, the effective
 window = the model's window capped by the execution profile's limit, and the compact `42k` /
-`1.2M` format), and compaction (`compaction`, ported from pi: when to compact — past
+`1.2M` format), and compaction (`compaction`, ported from pi and extended, see
+[P5](../../specs/plans/native-agent-harness/p5-compaction-quality.md): when to compact — past
 `window − reserve_tokens`, waiting for new content when the last compaction stayed above that —
 how much to keep verbatim, the cut that keeps about `keep_recent_tokens` at a user or assistant
 entry and never between a tool call and its results (and marks a turn split inside), the
-read/modified file lists, the labelled transcript with tool results cut to 2,000 characters, and the
+read/modified file lists, the block of the user's own summarized messages, the shortening of older tool results in the kept
+tail, the labelled transcript with every part cut to one of three sets of limits, and the
 fixed-structure summary prompts, initial and incremental), steering (`steering`, pi's `steer`: a
 prompt submitted while the agent works goes ahead of the queued prompts, merged into a steer
 already there unless the user is editing it, and a step whose tool results are all the root task's

@@ -5,7 +5,9 @@ use std::path::PathBuf;
 use clap::{Args, Parser, Subcommand};
 use compaction_eval::case::Case;
 use compaction_eval::report::{self, calibration, calibration_table, compare, table};
-use compaction_eval::retention::{self, DEFAULT_ARMS, LiveModel, Options};
+use compaction_eval::retention::{
+    self, Arm, DEFAULT_ARMS, DEFAULT_CONCURRENCY, LiveModel, Options,
+};
 use compaction_eval::simulate::{self, Report};
 use compaction_eval::tokens::Counter;
 use compaction_eval::{store, synthetic};
@@ -53,14 +55,22 @@ struct Retention {
     /// Only these cases.
     #[arg(long, value_delimiter = ',')]
     cases: Vec<String>,
+    /// Only these arms: `blind`, `full` or `compacted-<times>`.
+    #[arg(long, value_delimiter = ',')]
+    arms: Vec<Arm>,
     #[arg(long, default_value_t = 3)]
     repeats: u32,
+    /// Runs in flight at once. Lower it for an endpoint with a tight rate limit.
+    #[arg(long, default_value_t = DEFAULT_CONCURRENCY)]
+    concurrency: usize,
     /// Where to write every run's result as JSON.
     #[arg(long, requires = "run")]
     save: Option<PathBuf>,
 }
 
 fn main() -> anyhow::Result<()> {
+    // Fails only when a provider is already installed, which is as good.
+    let _ = rustls::crypto::ring::default_provider().install_default();
     match Cli::parse().command {
         Command::Offline(options) => offline(options),
         Command::Retention(options) => retention(options),
@@ -113,7 +123,12 @@ fn retention(options: Retention) -> anyhow::Result<()> {
         .collect::<Vec<Case>>();
     anyhow::ensure!(!cases.is_empty(), "no such case");
 
-    let costs = retention::plan_cost(&cases, &DEFAULT_ARMS, options.repeats, &mut Counter::new()?)?;
+    let arms = if options.arms.is_empty() {
+        DEFAULT_ARMS.to_vec()
+    } else {
+        options.arms
+    };
+    let costs = retention::plan_cost(&cases, &arms, options.repeats, &mut Counter::new()?)?;
     println!("Expected requests, estimated:");
     for cost in &costs {
         println!(
@@ -135,7 +150,9 @@ fn retention(options: Retention) -> anyhow::Result<()> {
     let model = LiveModel::from_env()?;
     println!("Running against {}", model.name());
     let run_options = Options {
+        arms,
         repeats: options.repeats,
+        concurrency: options.concurrency,
         ..Default::default()
     };
     let results =

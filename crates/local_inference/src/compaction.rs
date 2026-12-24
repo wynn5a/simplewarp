@@ -6,10 +6,11 @@
 //! [`crate::convert`] replays it, so the cut always falls on a turn the replay knows. The rules are
 //! [`agent_harness::compaction`]'s; this module maps the proto conversation onto them.
 
-use agent_harness::budget::{estimate_tokens, estimate_tokens_for_chars};
+use agent_harness::budget::estimate_tokens;
 use agent_harness::compaction::{
-    Entry, EntryKind, FileOps, TranscriptItem, estimate_item_tokens, find_cut_point,
-    format_file_lists, serialize, strip_file_lists, summary_request_text,
+    Entry, EntryKind, FileOps, TRANSCRIPT_LIMITS, TranscriptItem, estimate_item_tokens,
+    find_cut_point, format_file_lists, format_user_messages, serialize, strip_appendix,
+    summary_request_budget, summary_request_text,
 };
 use serde_json::Value;
 use warp_multi_agent_api as api;
@@ -34,6 +35,8 @@ pub struct Outcome {
     pub first_kept_message_id: String,
     pub read_files: Vec<String>,
     pub modified_files: Vec<String>,
+    /// The user's messages from the summarized part, as the block that follows the summary.
+    pub user_messages: String,
     /// The context the conversation used before the compaction.
     pub tokens_before: u64,
     /// The estimated tokens that the summary replaces, the previous summary included.
@@ -43,9 +46,8 @@ pub struct Outcome {
 impl Plan {
     /// The stored message that `summary` becomes, as a finished summary stream leaves it.
     pub fn finished_message(&self, id: &str, summary: &str) -> api::Message {
-        let file_lists = format_file_lists(&self.outcome.read_files, &self.outcome.modified_files);
-        let text = format!("{summary}{file_lists}");
-        let tokens_after = self.outcome.tokens_after(text.chars().count() as u64);
+        let text = format!("{summary}{}", self.outcome.appendix());
+        let tokens_after = self.outcome.tokens_after(estimate_tokens(&text));
         api::Message {
             id: id.to_string(),
             message: Some(api::message::Message::Summarization(
@@ -64,12 +66,21 @@ impl Plan {
 }
 
 impl Outcome {
-    /// The estimated context after a summary of `summary_chars` characters, file lists included,
-    /// takes the place of what it covers.
-    pub(crate) fn tokens_after(&self, summary_chars: u64) -> u64 {
-        let wrapper_chars = inputs::summary_turn("").chars().count() as u64;
+    /// What is appended to the summary's text.
+    pub(crate) fn appendix(&self) -> String {
+        format!(
+            "{}{}",
+            self.user_messages,
+            format_file_lists(&self.read_files, &self.modified_files)
+        )
+    }
+
+    /// The estimated context after a summary of `summary_tokens`, appendix included, takes the
+    /// place of what it covers.
+    pub(crate) fn tokens_after(&self, summary_tokens: u64) -> u64 {
         self.tokens_before.saturating_sub(self.summarized_tokens)
-            + estimate_tokens_for_chars(summary_chars + wrapper_chars)
+            + summary_tokens
+            + estimate_tokens(&inputs::summary_turn(""))
     }
 
     pub(crate) fn recorded_summary(
@@ -105,17 +116,25 @@ pub fn plan(request: &api::Request) -> Option<Plan> {
         .iter()
         .map(transcript_items)
         .collect::<Vec<_>>();
-    let entries = history
-        .turns
+    let tokens = |turn: &Turn| {
+        transcript_items(turn)
+            .iter()
+            .map(estimate_item_tokens)
+            .sum::<u64>()
+    };
+    let full_tokens = history.turns.iter().map(tokens).collect::<Vec<_>>();
+    // The cut measures the tail as it will be replayed.
+    let mut kept_turns = history.turns.clone();
+    convert::shorten_older_results(&mut kept_turns);
+    let entries = kept_turns
         .iter()
-        .zip(&items)
-        .map(|(turn, items)| Entry {
+        .map(|turn| Entry {
             kind: match turn {
                 Turn::User(_) => EntryKind::User,
                 Turn::Assistant { .. } => EntryKind::Assistant,
                 Turn::ToolResults(_) => EntryKind::ToolResults,
             },
-            tokens: items.iter().map(estimate_item_tokens).sum(),
+            tokens: tokens(turn),
         })
         .collect::<Vec<_>>();
 
@@ -140,10 +159,44 @@ pub fn plan(request: &api::Request) -> Option<Plan> {
 
     let flatten =
         |range: std::ops::Range<usize>| items[range].iter().flatten().cloned().collect::<Vec<_>>();
-    let history_text = serialize(&flatten(0..history_end));
-    let prefix_text = prefix.clone().map(|range| serialize(&flatten(range)));
-
+    let history_items = flatten(0..history_end);
+    let prefix_items = prefix.map(flatten);
     let previous_summary = history.summary.as_ref();
+    let request_text = |limits| {
+        summary_request_text(
+            &serialize(&history_items, limits),
+            prefix_items
+                .as_ref()
+                .map(|items| serialize(items, limits))
+                .as_deref(),
+            previous_summary.map(|previous| strip_appendix(&previous.text)),
+            Some(summarize.prompt.as_str()),
+        )
+    };
+    let budget = summary_request_budget(summarize.context_tokens);
+    let mut prompt_text = String::new();
+    for limits in &TRANSCRIPT_LIMITS {
+        prompt_text = request_text(limits);
+        if budget.is_none_or(|budget| estimate_tokens(&prompt_text) <= budget) {
+            break;
+        }
+    }
+
+    let user_messages = history
+        .summarized_user_messages
+        .iter()
+        .chain(
+            history.turns[..summarized_end]
+                .iter()
+                .filter_map(|turn| match turn {
+                    Turn::User(text) => Some(text),
+                    Turn::Assistant { .. } | Turn::ToolResults(_) => None,
+                }),
+        )
+        .map(String::as_str)
+        .collect::<Vec<_>>();
+    let user_messages = format_user_messages(&user_messages, summarize.keep_recent_tokens);
+
     let mut file_ops = FileOps::default();
     if let Some(previous) = previous_summary {
         previous
@@ -167,13 +220,12 @@ pub fn plan(request: &api::Request) -> Option<Plan> {
     let previous_summary_tokens = previous_summary.map_or(0, |previous| {
         estimate_tokens(&inputs::summary_turn(&previous.text))
     });
-    let all_tokens =
-        previous_summary_tokens + entries.iter().map(|entry| entry.tokens).sum::<u64>();
-    let summarized_tokens = previous_summary_tokens
-        + entries[..summarized_end]
-            .iter()
-            .map(|entry| entry.tokens)
-            .sum::<u64>();
+    let all_tokens = previous_summary_tokens + full_tokens.iter().sum::<u64>();
+    let kept_tokens = entries[summarized_end..]
+        .iter()
+        .map(|entry| entry.tokens)
+        .sum::<u64>();
+    let summarized_tokens = all_tokens - kept_tokens;
     let tokens_before = if summarize.context_tokens > 0 {
         summarize.context_tokens
     } else {
@@ -182,16 +234,12 @@ pub fn plan(request: &api::Request) -> Option<Plan> {
 
     Some(Plan {
         max_output_tokens: (summarize.max_output_tokens > 0).then_some(summarize.max_output_tokens),
-        prompt_text: summary_request_text(
-            &history_text,
-            prefix_text.as_deref(),
-            previous_summary.map(|previous| strip_file_lists(&previous.text)),
-            Some(summarize.prompt.as_str()),
-        ),
+        prompt_text,
         outcome: Outcome {
             first_kept_message_id,
             read_files,
             modified_files,
+            user_messages,
             tokens_before,
             summarized_tokens,
         },

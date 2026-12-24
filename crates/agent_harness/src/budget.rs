@@ -7,19 +7,45 @@
 /// The share of the window above which the usage is shown as a warning.
 pub const WARNING_FRACTION: f64 = 0.8;
 
-/// Approximate tokens in `text`, rounded up.
-///
-/// One token per four characters, the common rule of thumb for English prose and code with the
-/// BPE tokenizers the supported providers use. A real tokenizer would be exact for one provider and
-/// wrong for the others, and the estimate only bridges the gap until the provider reports the
-/// exact count for the next request.
+/// Approximate tokens in `text`, rounded up. See [`TokenEstimate`].
 pub fn estimate_tokens(text: &str) -> u64 {
-    estimate_tokens_for_chars(text.chars().count() as u64)
+    let mut estimate = TokenEstimate::default();
+    estimate.add(text);
+    estimate.tokens()
 }
 
-/// [`estimate_tokens`] for text of `chars` characters, for text that arrives in pieces.
-pub fn estimate_tokens_for_chars(chars: u64) -> u64 {
-    chars.div_ceil(4)
+/// A running token estimate, for text that arrives in pieces.
+///
+/// Each character counts by its class, because the common four characters per token holds only for
+/// English prose: logs and JSON are denser, and Chinese is close to one token per character. The
+/// weights are a least-squares fit to `o200k_base` over agent conversations, rounded. A real
+/// tokenizer would be exact for one provider and wrong for the others, and the estimate only bridges
+/// the gap until the provider reports the exact count for the next request.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TokenEstimate {
+    hundredths: u64,
+}
+
+impl TokenEstimate {
+    pub fn add(&mut self, text: &str) {
+        self.hundredths += text.chars().map(hundredths_of_a_token).sum::<u64>();
+    }
+
+    pub fn tokens(&self) -> u64 {
+        self.hundredths.div_ceil(100)
+    }
+}
+
+fn hundredths_of_a_token(character: char) -> u64 {
+    match character {
+        'a'..='z' | 'A'..='Z' => 25,
+        '0'..='9' => 70,
+        ' ' | '\t' | '\n' | '\r' => 2,
+        '\0'..='\x7f' => 55,
+        // CJK, kana, hangul and full-width forms.
+        '\u{2e80}'..='\u{ffef}' => 85,
+        _ => 150,
+    }
 }
 
 /// The window to measure usage against: the model's own window, capped by the user's limit.

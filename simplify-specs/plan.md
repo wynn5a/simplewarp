@@ -2253,6 +2253,18 @@ What the baseline shows, to fix in the next phases:
   the larger local ones.
 - At 32k the largest local conversation stays above the threshold after 3 of 7 compactions.
 
+### Round: compaction quality (2026-12-24)
+
+Spec: `specs/plans/native-agent-harness/p5-compaction-quality.md`. pi's trigger, incremental summary
+and prompts stay; the estimator, the cut, the kept tail and the summary request's input changed, and
+the user's summarized messages now follow the summary word for word.
+
+- Offline, seven synthetic cases, 32k / 64k windows: input cost proxy -15% / -7%, compactions
+  93 to 81 / 15 to 13, user messages kept 0-67% to 100%, orphaned results 18 to 0.
+- Live (GLM-5.3, one repeat, five compactions): old and new both answer every probe, so layer 2
+  shows no loss but cannot rank them. A more demanding summary prompt was tried and dropped: same
+  score, 72% more output tokens. The final code was run on three of the seven cases (30/30).
+
 ## Risks
 
 - **The agent loop lives on the client.** The system prompt, tool schemas, and loop control the

@@ -46,7 +46,9 @@ cargo run -p compaction_eval -- retention --run --cases corrections --repeats 1
 Compacts a synthetic conversation 1, 3 or 5 times with a real model, asks for facts planted in it,
 and grades the answers by string matching. `full` never compacts and is the ceiling; `blind` sees
 no conversation and is the floor, since some answers can be guessed. Retention is the correct
-answers as a share of `full`'s. `--run` sends paid requests to the endpoint in `LOCAL_INFERENCE_*`.
+answers as a share of `full`'s. `--arms` and `--concurrency` narrow a run; rate-limited requests are
+retried. GLM-5.3 answers every probe after five compactions, so harder cases or a weaker model are
+needed to rank two algorithms that both work. `--run` sends paid requests to the endpoint in `LOCAL_INFERENCE_*`.
 
 ## Boundary
 

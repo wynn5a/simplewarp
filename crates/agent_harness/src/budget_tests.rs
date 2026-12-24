@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn estimate_is_a_quarter_of_the_characters_rounded_up() {
+fn estimate_is_about_a_quarter_of_the_letters_rounded_up() {
     assert_eq!(estimate_tokens(""), 0);
     assert_eq!(estimate_tokens("abc"), 1);
     assert_eq!(estimate_tokens("abcd"), 1);
@@ -9,9 +9,11 @@ fn estimate_is_a_quarter_of_the_characters_rounded_up() {
 }
 
 #[test]
-fn estimate_counts_characters_not_bytes() {
-    // Four three-byte characters are one token, not three.
-    assert_eq!(estimate_tokens("日本語文"), 1);
+fn dense_text_is_estimated_higher_than_prose() {
+    assert_eq!(estimate_tokens("压缩上下文"), 5);
+    let prose = "the quick brown fox jumps over it";
+    let json = r#"{"a":[1,22,333],"b":{"c":"4:5"}}"#;
+    assert!(estimate_tokens(json) > estimate_tokens(prose));
 }
 
 #[test]
@@ -36,9 +38,13 @@ fn a_new_estimate_replaces_the_last_one() {
 }
 
 #[test]
-fn estimating_from_characters_matches_estimating_from_text() {
-    assert_eq!(estimate_tokens_for_chars(0), 0);
-    assert_eq!(estimate_tokens_for_chars(5), estimate_tokens("abcde"));
+fn text_in_pieces_is_estimated_like_the_whole() {
+    let mut estimate = TokenEstimate::default();
+    assert_eq!(estimate.tokens(), 0);
+    for piece in ["ab", "c压", "", "缩 12"] {
+        estimate.add(piece);
+    }
+    assert_eq!(estimate.tokens(), estimate_tokens("abc压缩 12"));
 }
 
 #[test]

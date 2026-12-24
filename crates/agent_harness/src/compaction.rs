@@ -5,10 +5,13 @@
 //! compact once the context is within `reserve_tokens` of the window, keep roughly the newest
 //! `keep_recent_tokens` verbatim, and summarize everything before that in a fixed Markdown
 //! structure, updating the previous summary instead of starting over.
+//!
+//! Beyond pi: the user's own messages survive word for word next to the summary, older tool results
+//! in the kept tail are shortened, and the summary request is itself kept within the window.
 
 use std::collections::BTreeSet;
 
-use crate::budget::estimate_tokens_for_chars;
+use crate::budget::{TokenEstimate, estimate_tokens};
 
 /// Tokens left free below the window before compaction triggers.
 pub const DEFAULT_RESERVE_TOKENS: u32 = 16_384;
@@ -23,8 +26,8 @@ pub const MAX_TOKEN_SETTING: u32 = 1_000_000;
 /// The smallest output cap a summary request gets.
 const MIN_SUMMARY_OUTPUT_TOKENS: u32 = 1_024;
 
-/// The longest tool result, in characters, that a summary request shows in full.
-pub const TOOL_RESULT_MAX_CHARS: usize = 2_000;
+/// The estimated tokens of the user's messages kept word for word when no tail is kept.
+const MIN_USER_MESSAGE_TOKENS: u64 = 1_000;
 
 /// When and how much to compact.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,13 +67,14 @@ impl CompactionSettings {
 
     /// The tokens to keep verbatim in a window of this size.
     ///
-    /// Capped at half the threshold, so that one compaction brings a small window back under it:
-    /// a 32k window with the default reserve has a threshold of 16,384, below the default keep.
+    /// Capped at two fifths of the threshold, so that one compaction brings a small window well
+    /// under it, with room for the summary and the user's messages: a 32k window with the default
+    /// reserve has a threshold of 16,384, below the default keep.
     /// 0 when the reserve is as large as the window: nothing is kept, and a summary replaces the
     /// whole conversation.
     pub fn keep_recent_for(&self, window: u32) -> u32 {
-        let half_threshold = u32::try_from(self.threshold(window) / 2).unwrap_or(u32::MAX);
-        self.keep_recent_tokens.min(half_threshold)
+        let most = u32::try_from(self.threshold(window) / 5 * 2).unwrap_or(u32::MAX);
+        self.keep_recent_tokens.min(most)
     }
 
     /// The output cap of a summary request: four fifths of the reserve (pi's rule, so the summary
@@ -140,9 +144,10 @@ pub struct CutPoint {
 ///
 /// Walking back from the newest entry, the cut is the first user or assistant entry at or after
 /// the one where the budget is reached. Tool results are never a cut, so a call and its results
-/// stay on the same side. When the whole conversation is within the budget the newest user or
-/// assistant entry is the cut, so that compacting always makes progress. `None` when nothing
-/// would be summarized.
+/// stay on the same side. When large results push the cut so far that less than half the budget
+/// is kept, it goes back to their call instead, if that keeps at most half as much again as the
+/// budget. When the whole conversation is within the budget the newer half of it is kept, so that
+/// compacting always makes progress. `None` when nothing would be summarized.
 pub fn find_cut_point(entries: &[Entry], keep_recent_tokens: u64) -> Option<CutPoint> {
     let is_cut_point = |index: usize| match entries[index].kind {
         EntryKind::User | EntryKind::Assistant => true,
@@ -152,6 +157,8 @@ pub fn find_cut_point(entries: &[Entry], keep_recent_tokens: u64) -> Option<CutP
         .rev()
         .find(|index| is_cut_point(*index))?;
 
+    let total = entries.iter().map(|entry| entry.tokens).sum::<u64>();
+    let keep_recent_tokens = keep_recent_tokens.min(total / 2);
     let mut accumulated = 0_u64;
     let mut cut = newest_cut_point;
     for index in (0..entries.len()).rev() {
@@ -160,12 +167,25 @@ pub fn find_cut_point(entries: &[Entry], keep_recent_tokens: u64) -> Option<CutP
             cut = (index..entries.len())
                 .find(|candidate| is_cut_point(*candidate))
                 .unwrap_or(newest_cut_point);
+            let kept_from = |start: usize| {
+                entries[start..]
+                    .iter()
+                    .map(|entry| entry.tokens)
+                    .sum::<u64>()
+            };
+            if kept_from(cut) < keep_recent_tokens / 2
+                && let Some(call) = (0..=index).rev().find(|index| is_cut_point(*index))
+                && kept_from(call) <= keep_recent_tokens.saturating_add(keep_recent_tokens / 2)
+            {
+                cut = call;
+            }
             break;
         }
     }
 
+    // The first entry alone goes over the budget: summarize just that one, rather than everything.
     if cut == 0 {
-        return None;
+        cut = (1..entries.len()).find(|candidate| is_cut_point(*candidate))?;
     }
     let turn_start = match entries[cut].kind {
         EntryKind::User => None,
@@ -233,12 +253,64 @@ pub fn format_file_lists(read: &[String], modified: &[String]) -> String {
     format!("\n\n{}", sections.join("\n\n"))
 }
 
-/// A summary without the file-list blocks that [`format_file_lists`] appended to it.
-pub fn strip_file_lists(summary: &str) -> &str {
-    let start = [READ_FILES_OPEN, MODIFIED_FILES_OPEN]
-        .iter()
-        .filter_map(|tag| summary.rfind(&format!("\n\n{tag}\n")))
-        .min();
+const USER_MESSAGES_OPEN: &str = "<user-messages>";
+const USER_MESSAGES_CLOSE: &str = "</user-messages>";
+
+/// The user's summarized `messages`, oldest first, as a tagged block to append to the summary, or
+/// nothing when there are none.
+///
+/// Takes up to a quarter of `keep_recent_tokens`, on top of them. The first message, which usually
+/// states the task, goes in first and then the newest ones; a message longer than half the budget
+/// loses its middle.
+pub fn format_user_messages(messages: &[&str], keep_recent_tokens: u32) -> String {
+    let budget = (u64::from(keep_recent_tokens) / 4).max(MIN_USER_MESSAGE_TOKENS);
+    let shorten = |message: &str| {
+        let tokens = estimate_tokens(message).max(1);
+        let chars = message.chars().count() as u64;
+        cut_middle(
+            message,
+            usize::try_from(chars * (budget / 2) / tokens).unwrap_or(usize::MAX),
+            "characters cut",
+        )
+    };
+    let Some((first, rest)) = messages.split_first() else {
+        return String::new();
+    };
+    let first = shorten(first);
+    let mut used = estimate_tokens(&first);
+    let mut newest = Vec::new();
+    for message in rest.iter().rev() {
+        let message = shorten(message);
+        used += estimate_tokens(&message);
+        if used > budget {
+            break;
+        }
+        newest.push(message);
+    }
+    let omitted = rest.len() - newest.len();
+    let mut blocks = vec![first];
+    if omitted > 0 {
+        blocks.push(format!("[... {omitted} messages left out ...]"));
+    }
+    blocks.extend(newest.into_iter().rev());
+    format!(
+        "\n\n{USER_MESSAGES_OPEN}\nThe user's messages from the summarized part, word for word, \
+         oldest first. Later ones override earlier ones, and they may already be done.\n\n{}\n\
+         {USER_MESSAGES_CLOSE}",
+        blocks.join("\n\n---\n\n")
+    )
+}
+
+/// A summary without the blocks that [`format_user_messages`] and [`format_file_lists`] appended to
+/// it, in that order.
+pub fn strip_appendix(summary: &str) -> &str {
+    let block = |tag: &str| format!("\n\n{tag}\n");
+    let start = summary.find(&block(USER_MESSAGES_OPEN)).or_else(|| {
+        [READ_FILES_OPEN, MODIFIED_FILES_OPEN]
+            .iter()
+            .filter_map(|tag| summary.rfind(&block(tag)))
+            .min()
+    });
     match start {
         Some(start) => summary[..start].trim_end(),
         None => summary,
@@ -258,42 +330,83 @@ pub enum TranscriptItem<'a> {
     ToolResult(&'a str),
 }
 
+/// The longest text of each kind, in characters, that a summary request shows in full. Longer text
+/// loses its middle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TranscriptLimits {
+    pub user: usize,
+    pub reply: usize,
+    /// 0 leaves reasoning out.
+    pub reasoning: usize,
+    /// Per tool call, its name included.
+    pub tool_call: usize,
+    pub tool_result: usize,
+}
+
+/// The limits to try in turn until a summary request fits its budget.
+pub const TRANSCRIPT_LIMITS: [TranscriptLimits; 3] = [
+    TranscriptLimits {
+        user: 8_000,
+        reply: 8_000,
+        reasoning: 1_000,
+        tool_call: 1_500,
+        tool_result: 2_000,
+    },
+    TranscriptLimits {
+        user: 4_000,
+        reply: 3_000,
+        reasoning: 0,
+        tool_call: 400,
+        tool_result: 600,
+    },
+    TranscriptLimits {
+        user: 1_500,
+        reply: 800,
+        reasoning: 0,
+        tool_call: 150,
+        tool_result: 150,
+    },
+];
+
+/// The most a summary request should hold, for a conversation of `context_tokens`: it fitted the
+/// window, so three quarters of it leave room for the summary. `None` when the size is unknown.
+pub fn summary_request_budget(context_tokens: u64) -> Option<u64> {
+    (context_tokens > 0).then_some(context_tokens / 4 * 3)
+}
+
 /// The conversation as labelled text.
 ///
 /// The model is asked to summarize text rather than shown the messages themselves, so that it
-/// does not carry on the conversation. Tool results are cut to [`TOOL_RESULT_MAX_CHARS`]: the
-/// summary needs what a result showed, not all of it.
-pub fn serialize(items: &[TranscriptItem]) -> String {
+/// does not carry on the conversation.
+pub fn serialize(items: &[TranscriptItem], limits: &TranscriptLimits) -> String {
     let mut parts = Vec::new();
+    let mut push = |label: &str, text: &str, max_chars: usize| {
+        if !text.is_empty() && max_chars > 0 {
+            parts.push(format!(
+                "[{label}]: {}",
+                cut_middle(text, max_chars, "characters cut")
+            ));
+        }
+    };
     for item in items {
         match item {
-            TranscriptItem::User(text) => {
-                if !text.is_empty() {
-                    parts.push(format!("[User]: {text}"));
-                }
-            }
+            TranscriptItem::User(text) => push("User", text, limits.user),
             TranscriptItem::Assistant {
                 text,
                 reasoning,
                 tool_calls,
             } => {
-                if !reasoning.is_empty() {
-                    parts.push(format!("[Assistant thinking]: {reasoning}"));
-                }
-                if !text.is_empty() {
-                    parts.push(format!("[Assistant]: {text}"));
-                }
-                if !tool_calls.is_empty() {
-                    parts.push(format!("[Assistant tool calls]: {}", tool_calls.join("; ")));
-                }
+                push("Assistant thinking", reasoning, limits.reasoning);
+                push("Assistant", text, limits.reply);
+                let calls = tool_calls
+                    .iter()
+                    .map(|call| cut_middle(call, limits.tool_call, "characters cut"))
+                    .collect::<Vec<_>>()
+                    .join("; ");
+                push("Assistant tool calls", &calls, usize::MAX);
             }
             TranscriptItem::ToolResult(content) => {
-                if !content.is_empty() {
-                    parts.push(format!(
-                        "[Tool result]: {}",
-                        truncate_for_summary(content, TOOL_RESULT_MAX_CHARS)
-                    ));
-                }
+                push("Tool result", content, limits.tool_result);
             }
         }
     }
@@ -302,32 +415,58 @@ pub fn serialize(items: &[TranscriptItem]) -> String {
 
 /// Estimated tokens of a transcript item, as [`find_cut_point`] counts them.
 pub fn estimate_item_tokens(item: &TranscriptItem) -> u64 {
-    let chars = match item {
-        TranscriptItem::User(text) | TranscriptItem::ToolResult(text) => text.chars().count(),
+    let mut estimate = TokenEstimate::default();
+    match item {
+        TranscriptItem::User(text) | TranscriptItem::ToolResult(text) => estimate.add(text),
         TranscriptItem::Assistant {
             text,
             reasoning,
             tool_calls,
         } => {
-            text.chars().count()
-                + reasoning.chars().count()
-                + tool_calls
-                    .iter()
-                    .map(|call| call.chars().count())
-                    .sum::<usize>()
+            estimate.add(text);
+            estimate.add(reasoning);
+            tool_calls.iter().for_each(|call| estimate.add(call));
         }
-    };
-    estimate_tokens_for_chars(chars as u64)
+    }
+    estimate.tokens()
 }
 
-fn truncate_for_summary(text: &str, max_chars: usize) -> String {
-    let Some((cut, _)) = text.char_indices().nth(max_chars) else {
+/// `text`, or its first two thirds and last third of `max_chars` around a note that counts the
+/// characters between them and ends in `note`. The end is kept because output tends to finish with
+/// what matters, such as the error.
+fn cut_middle(text: &str, max_chars: usize, note: &str) -> String {
+    let chars = text.chars().count();
+    if chars <= max_chars {
         return text.to_string();
+    }
+    let tail = max_chars / 3;
+    let head = max_chars - tail;
+    let byte = |index: usize| {
+        text.char_indices()
+            .nth(index)
+            .map_or(text.len(), |(byte, _)| byte)
     };
-    let truncated = text[cut..].chars().count();
     format!(
-        "{}\n\n[... {truncated} more characters truncated]",
-        &text[..cut]
+        "{}\n[... {} {note} ...]\n{}",
+        &text[..byte(head)],
+        chars - max_chars,
+        &text[byte(chars - tail)..]
+    )
+}
+
+/// The newest turns of tool results that a compaction keeps whole in the tail.
+pub const WHOLE_RESULT_TURNS: usize = 2;
+
+/// The longest older tool result, in characters, that a compaction keeps whole in the tail.
+const KEPT_RESULT_MAX_CHARS: usize = 4_000;
+
+/// An older tool result as the kept tail replays it. The compaction rewrites the prompt anyway, so
+/// shortening it then costs no extra cache miss.
+pub fn shorten_kept_result(content: &str) -> String {
+    cut_middle(
+        content,
+        KEPT_RESULT_MAX_CHARS,
+        "characters cut to save context; run the tool again if you need them",
     )
 }
 

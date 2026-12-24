@@ -2143,6 +2143,7 @@ dependencies = [
  "local_inference",
  "persistence",
  "prost",
+ "rustls",
  "serde",
  "serde_json",
  "tiktoken-rs",

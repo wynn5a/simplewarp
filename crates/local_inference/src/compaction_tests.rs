@@ -310,3 +310,92 @@ fn the_output_cap_is_the_one_the_client_asked_for() {
     }
     assert_eq!(plan(&request).unwrap().max_output_tokens, None);
 }
+
+#[test]
+fn user_messages_survive_word_for_word_across_compactions() {
+    let mut messages = three_exchanges();
+    messages.insert(0, user("q0", "Port must be 8443, never 443."));
+    messages.insert(1, agent("a0", "ok"));
+    for round in 0..2 {
+        let plan = plan(&summarize_request(messages.clone(), 1_000, 0)).unwrap();
+        messages.push(plan.finished_message(&format!("s{round}"), "## Goal\nPorts"));
+        messages.push(user(
+            &format!("n{round}"),
+            &format!("next {round} {}", "z".repeat(4_000)),
+        ));
+        messages.push(agent(&format!("m{round}"), "ok"));
+    }
+    let request = summarize_request(messages, 1_000, 0);
+
+    let turns = convert::turns_from_request(&request);
+    let Turn::User(first) = &turns[0] else {
+        panic!("the summary comes first");
+    };
+    assert_eq!(first.matches("Port must be 8443, never 443.").count(), 1);
+    // The summarizer updates the summary alone, not what was appended to it.
+    let again = plan(&request).unwrap();
+    assert!(!again.prompt_text.contains("<user-messages>"));
+}
+
+#[test]
+fn older_results_in_the_kept_tail_are_shortened_once_and_replay_the_same() {
+    let big = "z".repeat(10_000);
+    let mut messages = vec![user("q0", &"w".repeat(80_000)), agent("a0", "ok")];
+    for step in 0..4 {
+        messages.push(read_call(
+            &format!("c{step}"),
+            &format!("call-{step}"),
+            "a.rs",
+        ));
+        messages.push(shell_result(
+            &format!("r{step}"),
+            &format!("call-{step}"),
+            &big,
+        ));
+    }
+    let plan = plan(&summarize_request(messages.clone(), 10_000, 0)).unwrap();
+    assert_eq!(plan.outcome.first_kept_message_id, "a0");
+    messages.push(plan.finished_message("s", "## Goal\nRead"));
+
+    let result_sizes = |messages: Vec<api::Message>| {
+        let mut request = summarize_request(messages, 0, 0);
+        request.input = None;
+        convert::turns_from_request(&request)
+            .iter()
+            .filter_map(|turn| match turn {
+                Turn::ToolResults(results) => Some(results[0].content.len()),
+                Turn::User(_) | Turn::Assistant { .. } => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let sizes = result_sizes(messages.clone());
+    assert!(sizes[..2].iter().all(|size| *size < 4_200), "{sizes:?}");
+    assert!(sizes[2..].iter().all(|size| *size >= 10_000), "{sizes:?}");
+
+    messages.push(read_call("c9", "call-9", "b.rs"));
+    messages.push(shell_result("r9", "call-9", &big));
+    assert_eq!(result_sizes(messages)[..4], sizes);
+}
+
+#[test]
+fn a_summary_request_is_cut_down_to_fit_the_context_it_came_from() {
+    let output = "log line 12345\n".repeat(120);
+    let mut messages = vec![user("q", "watch the logs")];
+    for step in 0..60 {
+        messages.push(read_call(
+            &format!("c{step}"),
+            &format!("call-{step}"),
+            "a.rs",
+        ));
+        messages.push(shell_result(
+            &format!("r{step}"),
+            &format!("call-{step}"),
+            &output,
+        ));
+    }
+    let unbounded = plan(&summarize_request(messages.clone(), 1_000, 0)).unwrap();
+    let bounded = plan(&summarize_request(messages, 1_000, 24_000)).unwrap();
+
+    assert!(estimate_tokens(&unbounded.prompt_text) > 24_000);
+    assert!(estimate_tokens(&bounded.prompt_text) <= 18_000);
+}

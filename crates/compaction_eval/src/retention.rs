@@ -7,11 +7,10 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::str::FromStr;
 use std::time::Duration;
 
-use agent_harness::compaction::{
-    CompactionSettings, SUMMARIZATION_SYSTEM_PROMPT, strip_file_lists,
-};
+use agent_harness::compaction::{CompactionSettings, SUMMARIZATION_SYSTEM_PROMPT, strip_appendix};
 use anyhow::{Context as _, anyhow, bail, ensure};
 use futures::future::LocalBoxFuture;
 use futures::{FutureExt as _, StreamExt as _, stream};
@@ -40,6 +39,13 @@ pub const DEFAULT_CONCURRENCY: usize = 4;
 /// How long one live reply may take, so that a stalled stream fails its run instead of hanging all
 /// of them.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// How long to wait before each retry of a rate-limited request.
+const RATE_LIMIT_WAITS: [Duration; 3] = [
+    Duration::from_secs(15),
+    Duration::from_secs(30),
+    Duration::from_secs(60),
+];
 
 /// The lengths a dry run assumes for what the model writes.
 const ASSUMED_SUMMARY_TOKENS: u64 = 1_500;
@@ -127,16 +133,38 @@ impl LiveModel {
 impl Model for LiveModel {
     fn complete(&self, mut request: api::Request) -> LocalBoxFuture<'_, anyhow::Result<Reply>> {
         request.settings = Some(self.settings());
-        let reply = async move {
-            let mut events = generate_local_output(&request).await?;
-            let mut collector = ReplyCollector::default();
-            while let Some(event) = events.next().await {
-                collector.push(event?);
+        async move {
+            let mut waits = RATE_LIMIT_WAITS.iter();
+            loop {
+                let reply = tokio::time::timeout(REPLY_TIMEOUT, attempt(&request)).await?;
+                match (reply, waits.next()) {
+                    (Err(error), Some(wait)) if is_rate_limit(&error) => {
+                        tokio::time::sleep(*wait).await;
+                    }
+                    (reply, _) => return reply,
+                }
             }
-            collector.finish()
-        };
-        async move { tokio::time::timeout(REPLY_TIMEOUT, reply).await? }.boxed_local()
+        }
+        .boxed_local()
     }
+}
+
+async fn attempt(request: &api::Request) -> anyhow::Result<Reply> {
+    let mut events = generate_local_output(request).await?;
+    let mut collector = ReplyCollector::default();
+    while let Some(event) = events.next().await {
+        collector.push(event?);
+    }
+    collector.finish()
+}
+
+fn is_rate_limit(error: &anyhow::Error) -> bool {
+    matches!(
+        error
+            .downcast_ref::<local_inference::Failure>()
+            .map(|failure| &failure.error),
+        Some(local_inference::Error::ProviderStatus { status: 429, .. })
+    )
 }
 
 /// Puts a reply back together from the events the client would apply.
@@ -198,7 +226,7 @@ impl ReplyCollector {
             Some(Reason::Done(_)) => Ok(Reply {
                 // The stream appends the file lists to a summary, and `Plan::finished_message`
                 // adds them itself.
-                text: strip_file_lists(&self.text).to_string(),
+                text: strip_appendix(&self.text).to_string(),
                 usage: self.usage,
             }),
             reason => bail!("the reply did not finish normally: {reason:?}"),
@@ -222,6 +250,23 @@ pub const DEFAULT_ARMS: [Arm; 5] = [
     Arm::Compacted(3),
     Arm::Compacted(5),
 ];
+
+impl FromStr for Arm {
+    type Err = String;
+
+    fn from_str(arm: &str) -> Result<Self, Self::Err> {
+        match arm {
+            "blind" => Ok(Self::Blind),
+            "full" => Ok(Self::Full),
+            _ => arm
+                .strip_prefix("compacted-")
+                .and_then(|times| times.parse().ok())
+                .filter(|times| *times > 0)
+                .map(Self::Compacted)
+                .ok_or_else(|| "expected blind, full or compacted-<times>".to_string()),
+        }
+    }
+}
 
 impl fmt::Display for Arm {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

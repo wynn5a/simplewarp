@@ -1090,6 +1090,7 @@ fn compacting_emitter() -> Emitter {
         first_kept_message_id: "kept-1".to_string(),
         read_files: vec!["a.rs".to_string()],
         modified_files: vec!["b.rs".to_string()],
+        user_messages: String::new(),
         tokens_before: 180_000,
         summarized_tokens: 160_000,
     })
@@ -1163,6 +1164,7 @@ fn a_plans_finished_message_matches_the_stream() {
         first_kept_message_id: "kept-1".to_string(),
         read_files: vec!["a.rs".to_string()],
         modified_files: vec!["b.rs".to_string()],
+        user_messages: String::new(),
         tokens_before: 180_000,
         summarized_tokens: 160_000,
     };

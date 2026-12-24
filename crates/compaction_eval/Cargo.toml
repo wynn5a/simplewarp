@@ -17,6 +17,7 @@ futures.workspace = true
 local_inference.workspace = true
 persistence.workspace = true
 prost.workspace = true
+rustls.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tiktoken-rs = "0.9.1"

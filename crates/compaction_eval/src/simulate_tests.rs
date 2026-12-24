@@ -114,7 +114,7 @@ fn a_long_conversation_is_compacted_and_stays_in_the_window() {
     assert_eq!(first.trigger, Trigger::Threshold);
     assert!(first.after < first.before);
     assert!(first.summary_fits && !first.failed);
-    assert_eq!(first.user_messages_verbatim, 0.0);
+    assert_eq!(first.user_messages_verbatim, 1.0);
 }
 
 #[test]
@@ -130,14 +130,14 @@ fn a_smaller_window_costs_less_input_than_an_uncompacted_run() {
 }
 
 #[test]
-fn a_question_larger_than_the_window_is_a_failed_compaction_and_a_dead_end() {
+fn a_question_larger_than_the_window_is_shortened() {
     let mut counter = Counter::new().unwrap();
     let huge = "please look at this log line\n".repeat(8_000);
     let metrics = simulate(&case(vec![user(0, &huge)]), 32_000, &mut counter);
 
-    assert_eq!((metrics.overflows, metrics.dead_ends), (1, 1));
+    assert_eq!((metrics.overflows, metrics.dead_ends), (1, 0));
     assert_eq!(metrics.compactions[0].trigger, Trigger::Overflow);
-    assert!(metrics.compactions[0].failed);
+    assert!(!metrics.compactions[0].failed && metrics.compactions[0].summary_fits);
 }
 
 #[test]

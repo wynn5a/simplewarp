@@ -72,8 +72,9 @@ with no tools; the client's output cap is sent to Anthropic only (OpenAI reasoni
 `max_output_tokens`). A summary counts
 only when the model ends it normally with some text; otherwise it is rolled back like an
 overflowed one and the stream ends in an error. The finished summary records the first message it kept, the cumulative read and
-modified files (also appended to its text) and the context before and after, and its stream reports
-the compacted estimate as the context usage. On replay a summary drops only the turns before its
+modified files (also appended to its text, after the user's summarized messages word for word) and the context before and after, and its stream reports
+the compacted estimate as the context usage. On replay a summary shortens the long tool
+results it kept, except the newest two turns of them, and drops only the turns before its
 first kept message (an older summary without one still drops everything before it); the stored
 `/compact` instruction is not replayed, and a tool result whose call was summarized away is sent as
 user text.

@@ -9,6 +9,7 @@
 
 use std::collections::HashSet;
 
+use agent_harness::compaction::{WHOLE_RESULT_TURNS, shorten_kept_result};
 use serde_json::{Value, json};
 use warp_multi_agent_api as api;
 use warp_multi_agent_api::message::{self, tool_call, tool_call_result};
@@ -60,6 +61,8 @@ pub(crate) struct History {
     pub openers: Vec<String>,
     /// The newest finished summary, which stands in for everything before `turns`.
     pub summary: Option<StoredSummary>,
+    /// What the user said in the part that summaries stand in for, oldest first.
+    pub summarized_user_messages: Vec<String>,
 }
 
 /// A finished conversation summary in the history.
@@ -98,14 +101,38 @@ impl History {
             })
             .flatten()
             .unwrap_or(self.turns.len());
-        self.turns.drain(..first_kept);
+        self.summarized_user_messages
+            .extend(
+                self.turns
+                    .drain(..first_kept)
+                    .filter_map(|turn| match turn {
+                        Turn::User(text) => Some(text),
+                        Turn::Assistant { .. } | Turn::ToolResults(_) => None,
+                    }),
+            );
         self.openers.drain(..first_kept);
+        shorten_older_results(&mut self.turns);
         self.summary = Some(StoredSummary {
             text: summary.summary.clone(),
             read_files: summary.read_files.clone(),
             modified_files: summary.modified_files.clone(),
         });
     }
+}
+
+/// Shortens the long tool results of a tail that a compaction keeps, except the newest ones. It
+/// depends on nothing but the turns before the summary, so every later request replays the same.
+pub(crate) fn shorten_older_results(turns: &mut [Turn]) {
+    turns
+        .iter_mut()
+        .rev()
+        .filter_map(|turn| match turn {
+            Turn::ToolResults(results) => Some(results),
+            Turn::User(_) | Turn::Assistant { .. } => None,
+        })
+        .skip(WHOLE_RESULT_TURNS)
+        .flatten()
+        .for_each(|result| result.content = shorten_kept_result(&result.content));
 }
 
 /// Reads the history out of a request.
