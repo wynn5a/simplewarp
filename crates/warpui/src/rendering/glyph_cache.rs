@@ -1,9 +1,8 @@
-use std::collections::HashMap;
-
 use anyhow::Result;
 use ordered_float::OrderedFloat;
 use pathfinder_geometry::rect::{RectF, RectI};
 use pathfinder_geometry::vector::{Vector2F, Vector2I};
+use rustc_hash::FxHashMap;
 
 use crate::fonts::{RasterizedGlyph, SubpixelAlignment, canvas};
 use crate::rendering;
@@ -36,7 +35,7 @@ pub(crate) type RasterizeGlyphFn<'a> = dyn Fn(
 /// A cache that caches glyphs in a texture atlas.  
 pub struct GlyphCache<Texture> {
     textures: Vec<Texture>,
-    cache: HashMap<GlyphCacheKey, GlyphTextureOffset>,
+    cache: FxHashMap<GlyphCacheKey, GlyphTextureOffset>,
     glyph_config: rendering::GlyphConfig,
     atlas_manager: atlas::Manager,
 }
@@ -71,7 +70,7 @@ impl<Texture> GlyphCache<Texture> {
     pub(crate) fn new(glyph_config: rendering::GlyphConfig) -> Self {
         GlyphCache {
             textures: Vec::new(),
-            cache: HashMap::new(),
+            cache: FxHashMap::default(),
             glyph_config,
             atlas_manager: atlas::Manager::new(ATLAS_SIZE),
         }

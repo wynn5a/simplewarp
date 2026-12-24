@@ -13,6 +13,7 @@ use markdown_parser::weight::CustomWeight;
 use ordered_float::OrderedFloat;
 use pathfinder_geometry::rect::{RectF, RectI};
 use pathfinder_geometry::vector::{Vector2F, Vector2I, vec2f};
+use rustc_hash::FxBuildHasher;
 use serde::{Deserialize, Serialize};
 pub use text_layout_system::TextLayoutSystem;
 
@@ -167,18 +168,20 @@ pub struct FontInfo {
 
 type RasterBoundsKey = (GlyphKey, (OrderedFloat<f32>, OrderedFloat<f32>));
 
+type FxDashMap<K, V> = DashMap<K, V, FxBuildHasher>;
+
 pub struct Cache {
-    selections: DashMap<(FamilyId, Properties), FontId>,
+    selections: FxDashMap<(FamilyId, Properties), FontId>,
     /// Note that the properties stored in this map might not exactly match the
     /// font. The font represents a "best match" in the font family given these
     /// properties.
-    font_properties: DashMap<FontId, Properties>,
+    font_properties: FxDashMap<FontId, Properties>,
     platform: Box<dyn platform::FontDB>,
-    font_metrics: DashMap<FontId, Metrics>,
-    glyphs_by_char: DashMap<(FontId, char), Option<(GlyphId, FontId)>>, // Also caching font id here for possible fallback fonts.
-    glyph_advances: DashMap<(FontId, GlyphId), Result<Vector2I, Error>>,
-    glyph_typographic_bounds: DashMap<(FontId, GlyphId), Result<RectI, Error>>,
-    raster_bounds: DashMap<RasterBoundsKey, Result<RectI, Error>>,
+    font_metrics: FxDashMap<FontId, Metrics>,
+    glyphs_by_char: FxDashMap<(FontId, char), Option<(GlyphId, FontId)>>, // Also caching font id here for possible fallback fonts.
+    glyph_advances: FxDashMap<(FontId, GlyphId), Result<Vector2I, Error>>,
+    glyph_typographic_bounds: FxDashMap<(FontId, GlyphId), Result<RectI, Error>>,
+    raster_bounds: FxDashMap<RasterBoundsKey, Result<RectI, Error>>,
     available_system_fonts: Option<Vec<(Option<FamilyId>, FontInfo)>>,
 }
 

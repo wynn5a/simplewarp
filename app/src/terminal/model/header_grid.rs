@@ -844,6 +844,10 @@ impl ansi::Handler for HeaderGrid {
         delegate!(self.input(c));
     }
 
+    fn input_printable_ascii(&mut self, text: &str) {
+        delegate!(self.input_printable_ascii(text));
+    }
+
     fn goto(&mut self, row: VisibleRow, column: usize) {
         delegate!(self.goto(row, column));
     }

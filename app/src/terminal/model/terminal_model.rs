@@ -1968,6 +1968,17 @@ impl ansi::Handler for TerminalModel {
         delegate!(self.input(c))
     }
 
+    fn input_printable_ascii(&mut self, text: &str) {
+        match &self.is_receiving_in_band_command_output {
+            IsReceivingInBandCommandOutput::Yes { .. } => {
+                for c in text.chars() {
+                    self.input(c);
+                }
+            }
+            IsReceivingInBandCommandOutput::No => delegate!(self.input_printable_ascii(text)),
+        }
+    }
+
     fn goto(&mut self, row: VisibleRow, column: usize) {
         if let IsReceivingInBandCommandOutput::Yes { output } =
             &mut self.is_receiving_in_band_command_output

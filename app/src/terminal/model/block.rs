@@ -2762,6 +2762,10 @@ impl ansi::Handler for Block {
         delegate!(self.input(c));
     }
 
+    fn input_printable_ascii(&mut self, text: &str) {
+        delegate!(self.input_printable_ascii(text));
+    }
+
     fn set_hyperlink(&mut self, hyperlink: Option<warp_terminal::model::ansi::Hyperlink>) {
         delegate!(self.set_hyperlink(hyperlink));
     }

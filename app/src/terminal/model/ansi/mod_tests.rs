@@ -3,11 +3,16 @@ use std::io;
 use std::path::PathBuf;
 
 use hex;
+use rand::rngs::StdRng;
+use rand::seq::SliceRandom as _;
+use rand::{Rng as _, SeedableRng as _};
 use warp_core::command::ExitCode;
 use warpui::color::ColorU;
 
 use super::*;
 use crate::terminal::model::ansi::InputBufferValue;
+use crate::terminal::model::grid::Dimensions as _;
+use crate::terminal::model::grid::grid_handler::GridHandler;
 use crate::terminal::model::index::VisibleRow;
 use crate::terminal::model::selection::ScrollDelta;
 use crate::terminal::model::session::SessionId;
@@ -1608,4 +1613,98 @@ fn osc_completions_replacement_span_forwards_out_of_range_pair() {
     let (_, handler) = parse_bytes(payload.as_bytes());
 
     assert_eq!(handler.replacement_spans, vec![(usize::MAX, 1)]);
+}
+
+/// Everything the grid shows, plus the cursor and the bookkeeping that find and rendering rely on.
+fn grid_state(grid: &GridHandler) -> String {
+    let rows: Vec<_> = (0..grid.total_rows()).map(|row| grid.row(row)).collect();
+    format!(
+        "{:?}\n{:?}\n{:?}\n{rows:?}",
+        grid.grid_storage().cursor(),
+        grid.dirty_cells_range(),
+        grid.find_dirty_rows_range(),
+    )
+}
+
+#[test]
+fn printable_runs_match_parsing_byte_by_byte() {
+    const PIECES: &[&str] = &[
+        "a",
+        "hello world",
+        "The quick brown fox jumps over the lazy dog, then wraps around the row twice over.",
+        "~ !@#$%^&*(){}",
+        "你好",
+        "é",
+        "e\u{301}",
+        "☁\u{fe0f}",
+        "\r",
+        "\n",
+        "\r\n",
+        "\x08",
+        "\t",
+        "\x7f",
+        "\x1b[31m",
+        "\x1b[48;5;200;1m",
+        "\x1b[0m",
+        "\x1b[K",
+        "\x1b[2J",
+        "\x1b[H",
+        "\x1b[3;7H",
+        "\x1b[5D",
+        "\x1b[3b",
+        "\x1b[2@",
+        "\x1b[2P",
+        "\x1b[4h",
+        "\x1b[4l",
+        "\x1b[?7l",
+        "\x1b[?7h",
+        "\x1b(0",
+        "\x1b(B",
+        "\x1b]8;;https://example.com\x07",
+        "\x1b]8;;\x07",
+        "\x1b]0;title\x07",
+        "\x1b[",
+        "\x1b",
+        "\x18",
+    ];
+
+    for seed in 0..300 {
+        let mut rng = StdRng::seed_from_u64(seed);
+        let mut bytes = Vec::new();
+        for _ in 0..rng.gen_range(1..120) {
+            bytes.extend_from_slice(PIECES.choose(&mut rng).unwrap().as_bytes());
+            if rng.gen_ratio(1, 40) {
+                bytes.push(0xe4);
+            }
+        }
+
+        let columns = rng.gen_range(2..30);
+        let mut expected = GridHandler::new_for_test(6, columns);
+        let mut actual = GridHandler::new_for_test(6, columns);
+        let (mut byte_processor, mut run_processor) = (Processor::new(), Processor::new());
+
+        let mut remaining = bytes.as_slice();
+        while !remaining.is_empty() {
+            let (chunk, rest) = remaining.split_at(rng.gen_range(1..=remaining.len()));
+            remaining = rest;
+
+            for byte in chunk {
+                byte_processor.parse_byte(&mut expected, &mut io::sink(), *byte);
+            }
+            expected.on_finish_byte_processing(&ProcessorInput::new(chunk));
+            run_processor.parse_bytes(&mut actual, chunk, &mut io::sink());
+
+            let expected_state = grid_state(&expected);
+            assert_eq!(
+                grid_state(&actual),
+                expected_state,
+                "seed {seed}, {columns} columns, input {:?}",
+                String::from_utf8_lossy(&bytes)
+            );
+            assert_eq!(
+                run_processor.state.preceding_char,
+                byte_processor.state.preceding_char
+            );
+        }
+    }
 }

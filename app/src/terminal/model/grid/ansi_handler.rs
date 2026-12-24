@@ -21,7 +21,7 @@ use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 use warp_core::channel::ChannelState;
 use warp_core::features::FeatureFlag;
 use warp_errors::report_error;
-use warp_terminal::model::ansi::CharsetIndex;
+use warp_terminal::model::ansi::{CharsetIndex, StandardCharset};
 use warp_terminal::model::grid::cell;
 use warp_terminal::model::{KeyboardModes, KeyboardModesApplyBehavior};
 use warpui::image_cache::{FitType, resize_dimensions};
@@ -307,6 +307,22 @@ impl ansi::Handler for GridHandler {
         }
 
         self.advance_cursor_by_one_cell();
+    }
+
+    fn input_printable_ascii(&mut self, text: &str) {
+        let mut remaining = text;
+        while !remaining.is_empty() {
+            let written = self.write_printable_ascii_to_row(remaining);
+            if written > 0 {
+                remaining = &remaining[written..];
+            } else {
+                let mut chars = remaining.chars();
+                if let Some(c) = chars.next() {
+                    self.input(c);
+                }
+                remaining = chars.as_str();
+            }
+        }
     }
 
     fn goto(&mut self, row: VisibleRow, column: usize) {
@@ -1532,6 +1548,59 @@ impl GridHandler {
             grid_row[col] = bg.into();
             grid_row[col - 1] = bg.into();
         }
+    }
+
+    /// Writes as much of `text` as fits in the rest of the cursor's row, and returns how many
+    /// characters were written.
+    ///
+    /// Returns 0, having changed nothing, if a character needs the special cases that
+    /// [`ansi::Handler::input`] handles: a pending wrap, insert mode, images, hyperlinks, a
+    /// non-ASCII charset, or overwriting wide characters.
+    fn write_printable_ascii_to_row(&mut self, text: &str) -> usize {
+        let cursor = self.grid.cursor();
+        if cursor.input_needs_wrap
+            || self.ansi_handler_state.mode.contains(TermMode::INSERT)
+            || !self.images.is_empty()
+            || self.active_hyperlink_id.is_some()
+            || cursor.charsets[self.ansi_handler_state.active_charset] != StandardCharset::Ascii
+        {
+            return 0;
+        }
+
+        let num_cols = self.columns();
+        let Point { row, col } = self.grid.cursor_point();
+        if row >= self.grid.total_rows() || col >= num_cols {
+            return 0;
+        }
+
+        let len = text.len().min(num_cols - col);
+        let has_wide_char = self.grid[row][col..col + len].iter().any(|cell| {
+            cell.flags
+                .intersects(Flags::WIDE_CHAR | Flags::WIDE_CHAR_SPACER)
+        });
+        if has_wide_char {
+            return 0;
+        }
+
+        let template = &self.grid.cursor().template;
+        let (fg, bg, flags) = (template.fg, template.bg, template.flags);
+        for (cell, byte) in self.grid[row][col..col + len].iter_mut().zip(text.bytes()) {
+            cell.drop_extra();
+            cell.c = char::from(byte);
+            cell.fg = fg;
+            cell.bg = bg;
+            cell.flags = flags;
+        }
+
+        self.move_cursor_forward(|cursor| {
+            if col + len < num_cols {
+                cursor.point.col = col + len;
+            } else {
+                cursor.point.col = num_cols - 1;
+                cursor.input_needs_wrap = true;
+            }
+        });
+        len
     }
 
     /// Write `c` to the cell at the cursor position.

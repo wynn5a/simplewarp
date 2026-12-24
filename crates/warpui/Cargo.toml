@@ -47,6 +47,7 @@ ordered-float.workspace = true
 parking_lot.workspace = true
 pathfinder_color.workspace = true
 pathfinder_geometry.workspace = true
+rustc-hash.workspace = true
 takecell = "0.1.1"
 thiserror.workspace = true
 url.workspace = true

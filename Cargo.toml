@@ -396,6 +396,8 @@ lto = "thin"
 [profile.release-small]
 inherits = "release-lto"
 strip = "symbols"
+# Optimizing each crate as one unit makes for a slower build and a faster app.
+codegen-units = 1
 
 [patch.crates-io]
 # Pinned to the merge commit of servo/core-foundation-rs#746, which fixes a

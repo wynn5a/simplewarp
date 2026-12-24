@@ -314,10 +314,17 @@ impl FontDB {
     }
 
     pub fn fallback_fonts(&self, font_id: FontId) -> Vec<FontId> {
+        if let Some(fallback_fonts) = self.fallback_fonts.get(&font_id) {
+            return fallback_fonts.to_vec();
+        }
+
+        // Asking CoreText for the cascade list and opening its fonts takes several milliseconds,
+        // so wait until a glyph is missing rather than doing it for every font at startup.
+        let fallback_fonts =
+            self.cascade_list_for_languages(&self.font(font_id).native_font(), &["en"]);
         self.fallback_fonts
-            .get(&font_id)
-            .expect("Font fallback should not be empty")
-            .to_vec()
+            .insert(font_id, Arc::new(fallback_fonts.clone()));
+        fallback_fonts
     }
 
     fn supports_english(descriptor: &ItemRef<CTFontDescriptor>) -> bool {
@@ -446,16 +453,6 @@ impl FontDB {
                     }
                 };
 
-                // Make sure we've loaded fallback fonts for the selected font.
-                if !self.fallback_fonts.contains_key(&font_id) {
-                    self.fallback_fonts.insert(
-                        font_id,
-                        Arc::new(self.cascade_list_for_languages(
-                            &self.font(font_id).native_font(),
-                            &["en"],
-                        )),
-                    );
-                }
                 *entry.insert(font_id)
             }
         }

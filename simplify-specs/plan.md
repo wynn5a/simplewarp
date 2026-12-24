@@ -2418,3 +2418,36 @@ print("export LOCAL_INFERENCE_MODEL=" + shlex.quote(e["models"][0]["alias"]))
    `http://localhost:11434/v1`.
 3. Ask the agent something. Watch `~/Library/Logs/simplewarp.log`, and check with
    `lsof -nP -iTCP -a -p $(pgrep -f simplewarp)` that the only connection is to the provider.
+
+### Round: faster startup, output and rendering (2026-12-24)
+
+Target: 10% faster across the board. Apple M4, bundled `release-small` app, isolated home directory,
+old (`6a8dff96f`) and new alternating, medians of 12 launches and 3 runs per workload:
+
+| | Before | After | |
+|---|---|---|---|
+| Launch to window | 213 ms | 188 ms | −12% |
+| Launch to usable prompt (zsh, no rc files) | 319 ms | 257 ms | −20% |
+| Plain ASCII output, 60 MB | 1,402 ms | 729 ms | −48% |
+| Colored output, 30 MB | 919 ms | 723 ms | −21% |
+| Full-screen redraw at 60 fps for 10 s, CPU | 3,421 ms | 2,871 ms | −16% |
+| Scrolling log at 60 fps for 10 s, CPU | 2,736 ms | 2,264 ms | −17% |
+| CPU in the first 4 s | 550 ms | 520 ms | −5% |
+| Memory after launch | 256 MB | 246 MB | −4% |
+
+- **Printable ASCII runs go to the grid whole** (`Handler::input_printable_ascii`) instead of one
+  character at a time through the parser and four layers of handlers. A randomized test compares the
+  result with byte-by-byte parsing.
+- **Font fallback lists load on the first missing glyph**, not for every font selected at startup.
+- **Glyph and font caches hash with Fx** instead of SipHash.
+- **The zsh bootstrap escapes and hex-encodes short messages in the shell**, where each one used to
+  start two processes. Long values, and zsh older than 5.8 for hex, still use the processes. Bash and
+  fish are unchanged.
+- **`release-small` uses `codegen-units = 1`**: binary 156 → 146 MB, but a clean build now takes
+  15 min of mostly single-threaded work.
+
+Found and left alone: `RowIterator::next` (`flat_storage/row_iterator.rs`) panics on a row in which
+insert or delete sequences cut a wide character in half before it scrolled into history. The old
+parsing path triggers it too.
+
+Verification: format and three clippy runs clean, nextest 6,619/6,619, doc tests clean.

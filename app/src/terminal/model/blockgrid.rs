@@ -724,6 +724,10 @@ impl ansi::Handler for BlockGrid {
         self.ansi_handler().input(c);
     }
 
+    fn input_printable_ascii(&mut self, text: &str) {
+        self.ansi_handler().input_printable_ascii(text);
+    }
+
     fn set_hyperlink(&mut self, hyperlink: Option<warp_terminal::model::ansi::Hyperlink>) {
         self.ansi_handler().set_hyperlink(hyperlink);
     }

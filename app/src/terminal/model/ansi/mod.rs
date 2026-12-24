@@ -365,9 +365,22 @@ impl<'a> ProcessorInput<'a> {
 /// Internal state for VTE processor.
 struct ProcessorState {
     preceding_char: Option<char>,
+    /// Whether the last byte the parser consumed completed a printed character. The parser only
+    /// prints from its ground state and stays there, so while this is set, printable ASCII can go
+    /// straight to the handler.
+    last_byte_printed: bool,
     dcs_data: DcsData,
     apc_data: Vec<u8>,
     sync_output: SyncOutputState,
+}
+
+/// Returns the longest prefix of `bytes` made up of printable ASCII characters (`' '..='~'`).
+fn printable_ascii_prefix(bytes: &[u8]) -> &str {
+    let len = bytes
+        .iter()
+        .position(|byte| !matches!(byte, b' '..=b'~'))
+        .unwrap_or(bytes.len());
+    str::from_utf8(&bytes[..len]).expect("ASCII is valid UTF-8")
 }
 
 /// The processor wraps a [`VteParser`] to ultimately call methods on a Handler.
@@ -381,6 +394,7 @@ impl Default for Processor {
         Processor {
             state: ProcessorState {
                 preceding_char: None,
+                last_byte_printed: false,
                 dcs_data: DcsData::default(),
                 apc_data: vec![],
                 sync_output: SyncOutputState::Inactive,
@@ -426,13 +440,25 @@ impl Processor {
         // pre- and post-toggle bytes are handled in separate `on_finish_byte_processing` calls.
         while !bytes.is_empty() {
             let mut remaining_bytes_index = bytes.len();
-            for (idx, byte) in bytes.iter().enumerate() {
+            let mut idx = 0;
+            while idx < bytes.len() {
                 let was_sync_output = self.state.sync_output.is_active();
-                self.parse_byte(handler, writer, *byte);
+                if self.state.last_byte_printed && !was_sync_output {
+                    let text = printable_ascii_prefix(&bytes[idx..]);
+                    if let Some(last_char) = text.chars().next_back() {
+                        handler.input_printable_ascii(text);
+                        self.state.preceding_char = Some(last_char);
+                        idx += text.len();
+                        continue;
+                    }
+                }
+
+                self.parse_byte(handler, writer, bytes[idx]);
+                idx += 1;
                 let is_sync_output = self.state.sync_output.is_active();
 
                 if was_sync_output != is_sync_output {
-                    remaining_bytes_index = idx + 1;
+                    remaining_bytes_index = idx;
                     break;
                 }
             }
@@ -458,6 +484,7 @@ impl Processor {
             // improve performance: while the performer ctor is cheap, there is still a non-zero cost
             // that adds up if we do this per-byte. Implementing this is a challenge due to the fact
             // that the performer requires a mutable reference to [`ProcessorState`].
+            self.state.last_byte_printed = false;
             let mut performer = Performer::new(&mut self.state, handler, writer);
             self.parser.advance(&mut performer, byte);
             return;
@@ -722,6 +749,7 @@ where
     fn print(&mut self, c: char) {
         self.handler.input(c);
         self.state.preceding_char = Some(c);
+        self.state.last_byte_printed = true;
     }
 
     #[inline]

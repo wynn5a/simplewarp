@@ -11130,6 +11130,7 @@ dependencies = [
  "rand 0.8.6",
  "resvg",
  "rust-embed 8.7.2",
+ "rustc-hash 2.1.1",
  "serde",
  "takecell",
  "tauri-winrt-notification",

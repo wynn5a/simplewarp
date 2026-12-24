@@ -36,6 +36,15 @@ pub trait Handler {
     /// A character to be displayed.
     fn input(&mut self, _c: char);
 
+    /// A run of printable ASCII characters (`' '..='~'`) to be displayed.
+    ///
+    /// Equivalent to calling [`Handler::input`] with each character in turn.
+    fn input_printable_ascii(&mut self, text: &str) {
+        for c in text.chars() {
+            self.input(c);
+        }
+    }
+
     /// Set cursor to position.
     fn goto(&mut self, _: VisibleRow, _: usize);
 

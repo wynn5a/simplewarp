@@ -528,6 +528,22 @@ if [[ -z $WARP_BOOTSTRAPPED ]]; then
 
   # Format a string value according to JSON syntax.
   warp_escape_json () {
+      # Starting the processes below costs more than the escaping itself for the short strings that
+      # make up most messages. Parameter expansion takes quadratic time, so longer ones still use them.
+      if (( ${#${(j: :)@}} <= 4096 )); then
+        emulate -L zsh
+        local __warp_escaped="$*"
+        __warp_escaped=${__warp_escaped//\\/\\\\}
+        __warp_escaped=${__warp_escaped//\"/\\\"}
+        __warp_escaped=${__warp_escaped//$'\b'/\\b}
+        __warp_escaped=${__warp_escaped//$'\t'/\\t}
+        __warp_escaped=${__warp_escaped//$'\f'/\\f}
+        __warp_escaped=${__warp_escaped//$'\r'/\\r}
+        __warp_escaped=${__warp_escaped//$'\n'/\\n}
+        builtin print -rn -- "$__warp_escaped"
+        return
+      fi
+
       # Explanation of the sed replacements (each command is separated by a `;`):
       # s/(["\\])/\\\1/g - Replace all double-quote (") and backslash (\) characters with the escaped versions (\" and \\)
       # s/\b/\\b/g - Replace all backspace characters with \b
@@ -559,7 +575,9 @@ if [[ -z $WARP_BOOTSTRAPPED ]]; then
       # later decodes and sends to the grid to show the prompt.
       # Note: before converting the prompt to a hex string, we remove the multi-line newlines and replace
       # them with a single space (to avoid prompts that span multiple empty lines).
-      command -p tr '\n\n' ' ' <<< "$*" | command -p od -An -v -tx1 | command -p tr -d ' \n'
+      emulate -L zsh
+      local __warp_ps1="$*"$'\n'
+      warp_hex_encode_string "${(pj: :)${(@ps:\n:)__warp_ps1}}"
 
   }
 
@@ -568,6 +586,18 @@ if [[ -z $WARP_BOOTSTRAPPED ]]; then
   # Afterwards it's decoded in rust and parsed as usual.
   # Accepts one argument: DCS JSON string
   warp_hex_encode_string () {
+    # Encoding in the shell avoids starting two processes for every message. Older versions of zsh
+    # are not known to handle bytes above 0x7f here.
+    if [[ $ZSH_VERSION == (5.<8->*|<6->.*) ]] && (( ${#1} <= 16384 )); then
+      emulate -L zsh
+      setopt nomultibyte
+      local LC_ALL=C
+      [[ -n $1 ]] || return 0
+      local -a __warp_hex_chars
+      __warp_hex_chars=("${(@s::)1}")
+      builtin printf '%02x' "${(@)__warp_hex_chars/#/'}"
+      return
+    fi
     printf '%s' "$1" | command -p od -An -v -tx1 | command -p tr -d ' \n'
   }
 

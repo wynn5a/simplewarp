@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::ffi::c_void;
 use std::fs::File;
 use std::io::Write;
@@ -22,6 +21,7 @@ use objc2_quartz_core::CAMetalDrawable;
 use pathfinder_color::{ColorF, ColorU};
 use pathfinder_geometry::rect::{RectF, RectI};
 use pathfinder_geometry::vector::{Vector2F, vec2f};
+use rustc_hash::FxHashMap;
 use warp_errors::report_error;
 use warpui_core::fonts::{self, RasterizedGlyph, SubpixelAlignment, canvas};
 use warpui_core::platform::CapturedFrame;
@@ -712,8 +712,8 @@ impl<'a> Frame<'a> {
 
         let scale_factor = self.scene.scale_factor();
 
-        let mut texture_to_glyph: HashMap<TextureId, Vec<shader::PerGlyphUniforms>> =
-            HashMap::new();
+        let mut texture_to_glyph: FxHashMap<TextureId, Vec<shader::PerGlyphUniforms>> =
+            FxHashMap::default();
         for glyph in &layer.glyphs {
             let glyph_position = glyph.position * scale_factor;
             let subpixel_alignment = SubpixelAlignment::new(glyph_position);
