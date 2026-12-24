@@ -52,7 +52,8 @@ impl AgentIconFields {
                 cli_agent: Some(*agent),
                 status: status.clone(),
             }),
-            IconWithStatusVariant::Neutral { .. }
+            IconWithStatusVariant::Program { .. }
+            | IconWithStatusVariant::Neutral { .. }
             | IconWithStatusVariant::NeutralElement { .. } => None,
         }
     }

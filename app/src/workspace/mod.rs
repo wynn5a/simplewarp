@@ -44,7 +44,7 @@ use crate::search::command_palette::PaletteSource;
 use crate::settings_view::{self, SettingsSection, flags};
 use crate::tab::{NewSessionMenuItem, uses_vertical_tabs};
 use crate::util::bindings::{self, CustomAction, cmd_or_ctrl_shift, is_binding_pty_compliant};
-use crate::{code, modal, notebooks, tab_configs};
+use crate::{code, mission_control, modal, notebooks, tab_configs};
 
 pub fn panel_header_corner_radius() -> warpui::elements::CornerRadius {
     warpui::elements::CornerRadius::with_top(warpui::elements::Radius::Pixels(8.))
@@ -78,6 +78,7 @@ pub fn init(app: &mut AppContext) {
     view::global_search::view::GlobalSearchView::init(app);
     view::right_panel::RightPanelView::init(app);
     header_toolbar_editor::init(app);
+    mission_control::init(app);
     view::conversation_list::view::register_conversation_list_view_bindings(app);
 
     settings_view::init_actions_from_parent_view(app, &id!("Workspace"), |settings_action| {
@@ -950,6 +951,15 @@ pub fn init(app: &mut AppContext) {
     .with_mac_key_binding("cmd-shift-G")
     .with_linux_or_windows_key_binding("ctrl-shift-G")
     .with_group(bindings::BindingGroup::WarpAi.as_str())]);
+
+    app.register_editable_bindings([EditableBinding::new(
+        "workspace:toggle_mission_control",
+        "Toggle Mission Control",
+        WorkspaceAction::ToggleMissionControl,
+    )
+    .with_context_predicate(id!("Workspace"))
+    .with_mac_key_binding("cmd-shift-U")
+    .with_linux_or_windows_key_binding("ctrl-shift-U")]);
 
     add_open_setting_pages_as_editable_binding(app);
     add_overflow_menu_items_as_editable_binding(app);

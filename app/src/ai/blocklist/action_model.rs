@@ -382,6 +382,28 @@ impl BlocklistAIActionModel {
         self.blocked_action_for_conversation(&conversation_id)
     }
 
+    /// Returns the action of `conversation_id` that is waiting for the user, whether or not that
+    /// conversation is the active one.
+    pub fn pending_action_for_conversation(
+        &self,
+        conversation_id: &AIConversationId,
+    ) -> Option<&AIAgentAction> {
+        self.blocked_action_for_conversation(conversation_id)
+    }
+
+    /// Makes `action` wait for the user without preprocessing it.
+    #[cfg(test)]
+    pub fn push_pending_action_for_test(
+        &mut self,
+        conversation_id: AIConversationId,
+        action: AIAgentAction,
+    ) {
+        self.pending_actions
+            .entry(conversation_id)
+            .or_default()
+            .push_back(action);
+    }
+
     /// Returns the next pending or running action ID, for the active conversation, if any.
     pub fn get_pending_or_running_action_id<'a>(
         &'a self,

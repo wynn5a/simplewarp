@@ -24,6 +24,7 @@ use crate::ai::block_context::BlockContext;
 use crate::global_resource_handles::GlobalResourceHandlesProvider;
 pub(crate) mod docker_sandbox;
 mod link_detection;
+mod mission_control;
 mod open_in_warp;
 mod pane_impl;
 mod passive_suggestions;
@@ -599,6 +600,13 @@ pub struct NotificationsErrorBanner {
 pub struct BlockNotification {
     pub title: String,
     pub body: String,
+}
+
+/// What a desktop notification is about, which decides where clicking it leads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NotificationSource {
+    Block,
+    Agent,
 }
 
 /// The reason for sending/discovering the notification
@@ -1257,7 +1265,10 @@ pub enum Event {
     Escape,
     Exited,
     BlockListCleared,
-    SendNotification(BlockNotification),
+    SendNotification {
+        notification: BlockNotification,
+        source: NotificationSource,
+    },
     BlockCompleted {
         block: Arc<SerializedBlock>,
         is_local: bool,
@@ -8284,7 +8295,10 @@ impl TerminalView {
                         title: notification_title,
                         body: body.clone(),
                     };
-                    ctx.emit(Event::SendNotification(notification));
+                    ctx.emit(Event::SendNotification {
+                        notification,
+                        source: NotificationSource::Block,
+                    });
                 } else {
                     ctx.emit(Event::PluggableNotification {
                         title: title.clone(),
@@ -9569,7 +9583,10 @@ impl TerminalView {
                             .last()
                             .map_or_else(String::new, ToOwned::to_owned),
                     );
-                    ctx.emit(Event::SendNotification(notification_content));
+                    ctx.emit(Event::SendNotification {
+                        notification: notification_content,
+                        source: NotificationSource::Block,
+                    });
                 }
             }
             _ => {}
@@ -9704,7 +9721,10 @@ impl TerminalView {
                     return;
                 }
                 let notification_content = trigger.create_notification_content(title, description);
-                ctx.emit(Event::SendNotification(notification_content));
+                ctx.emit(Event::SendNotification {
+                    notification: notification_content,
+                    source: NotificationSource::Agent,
+                });
             }
             _ => {}
         }
@@ -14210,7 +14230,10 @@ impl TerminalView {
                         active_block.command_to_string(),
                         "Command is waiting for a password".to_string(),
                     );
-                    ctx.emit(Event::SendNotification(notification_content));
+                    ctx.emit(Event::SendNotification {
+                        notification: notification_content,
+                        source: NotificationSource::Block,
+                    });
                 }
                 NotificationsMode::Unset
                     if matches!(

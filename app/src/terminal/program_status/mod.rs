@@ -38,6 +38,16 @@ impl ProgramStatusModel {
         self.stores.get(&terminal_view_id)?.root()
     }
 
+    /// Like [`Self::status`], but `None` while the terminal has only shown progress through the
+    /// OSC 9;4 bridge, which any build tool may do.
+    pub fn self_reported_status(&self, terminal_view_id: EntityId) -> Option<&ProgramStatusRecord> {
+        let store = self.stores.get(&terminal_view_id)?;
+        store
+            .has_seen_program_status()
+            .then(|| store.root())
+            .flatten()
+    }
+
     pub fn apply_report(
         &mut self,
         terminal_view_id: EntityId,

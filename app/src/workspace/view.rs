@@ -161,6 +161,10 @@ use crate::menu::{
     Event as MenuEvent, MENU_VERTICAL_PADDING, Menu, MenuItem, MenuItemFields, MenuSelectionSource,
     MenuVariant,
 };
+use crate::mission_control::{
+    CardState, MissionControlModel, MissionControlView, PendingApproval,
+    render_mission_control_button,
+};
 use crate::modal::{Modal, ModalEvent, ModalViewState};
 use crate::network::{NetworkStatus, NetworkStatusEvent};
 use crate::notebooks::manager::{NotebookManager, NotebookSource};
@@ -251,8 +255,8 @@ use crate::terminal::view::load_ai_conversation::{
 };
 use crate::terminal::view::ssh_file_upload::FileUploadId;
 use crate::terminal::view::{
-    ConversationRestorationInNewPaneType, LeftPanelTargetView, SyncEvent, SyncInputType,
-    TerminalAction,
+    ConversationRestorationInNewPaneType, LeftPanelTargetView, NotificationSource, SyncEvent,
+    SyncInputType, TerminalAction,
 };
 use crate::terminal::warpify::settings::WarpifySettings;
 use crate::terminal::{self, BlockListSettings, SizeInfo, TerminalModel, TerminalView};
@@ -726,6 +730,9 @@ pub struct Workspace {
     tab_config_action_sidecar_item: Option<SidecarItemKind>,
     tab_config_action_sidecar_mouse_states: crate::tab_configs::action_sidecar::SidecarMouseStates,
     remove_tab_config_confirmation_dialog: ViewHandle<RemoveTabConfigConfirmationDialog>,
+    mission_control_view: ViewHandle<MissionControlView>,
+    /// While true, Mission Control covers everything below the tab bar.
+    is_mission_control_open: bool,
 }
 
 impl Workspace {
@@ -1994,6 +2001,8 @@ impl Workspace {
             tab_config_action_sidecar_mouse_states: Default::default(),
             remove_tab_config_confirmation_dialog:
                 Self::build_remove_tab_config_confirmation_dialog(ctx),
+            mission_control_view: Self::build_mission_control_view(ctx),
+            is_mission_control_open: false,
         };
 
         ws.configure_new_workspace(workspace_setting, ctx);
@@ -2046,6 +2055,11 @@ impl Workspace {
             .active_window()
             .is_none_or(|id| id != ctx.window_id())
         {
+            return;
+        }
+
+        // The page already shows what a toast would say.
+        if self.is_mission_control_open {
             return;
         }
 
@@ -2990,11 +3004,36 @@ impl Workspace {
         ActiveAgentViewsModel::handle(ctx).update(ctx, |model, ctx| {
             model.handle_pane_focus_change(window_id, focused_terminal_view_id, ctx);
         });
+        if let Some(terminal_view_id) = focused_terminal_view_id
+            && self.is_active_window(ctx)
+        {
+            MissionControlModel::handle(ctx).update(ctx, |model, ctx| {
+                model.dismiss_finished(terminal_view_id, ctx);
+            });
+        }
+    }
+
+    fn is_active_window(&self, app: &AppContext) -> bool {
+        let state = app.windows().state();
+        state.stage == ApplicationStage::Active && state.active_window == Some(self.window_id)
+    }
+
+    /// The terminal in the focused pane of the active tab, if the user can see it.
+    fn focused_terminal_view_id(&self, app: &AppContext) -> Option<EntityId> {
+        if self.is_mission_control_open {
+            return None;
+        }
+        let pane_group = self.active_tab_pane_group().as_ref(app);
+        pane_group
+            .terminal_view_from_pane_id(pane_group.focused_pane_id(app), app)
+            .map(|terminal_view| terminal_view.id())
     }
 
     /// Change the active tab index. This must be used instead of setting `self.active_tab_index`
     /// directly, as it updates related state.
     pub(crate) fn set_active_tab_index(&mut self, index: usize, ctx: &mut ViewContext<Self>) {
+        self.hide_mission_control(ctx);
+
         let index = if index >= self.tab_count() {
             log::warn!(
                 "Attempted to set active tab index {index} but only {} tabs exist, clamping",
@@ -3043,13 +3082,7 @@ impl Workspace {
             );
         });
 
-        let pane_group = self.active_tab_pane_group();
-        let focused_terminal_view_id = self
-            .active_tab_pane_group()
-            .as_ref(ctx)
-            .terminal_view_from_pane_id(pane_group.as_ref(ctx).focused_pane_id(ctx), ctx)
-            .map(|tv| tv.id());
-        self.notify_terminal_focus_change(focused_terminal_view_id, ctx);
+        self.notify_terminal_focus_change(self.focused_terminal_view_id(ctx), ctx);
 
         self.update_active_session(ctx);
     }
@@ -3393,7 +3426,9 @@ impl Workspace {
             // was focused in the mean time, that pane will be the one that will
             // remain focused (as opposed to the pane with pane_id) since its
             // input would remain focused.
-            tab.pane_group.update(ctx, |view, ctx| {
+            let pane_group = tab.pane_group.clone();
+            self.hide_mission_control(ctx);
+            pane_group.update(ctx, |view, ctx| {
                 view.reveal_and_focus_pane(pane_view_locator.pane_id, ctx);
             });
             self.activate_tab_internal(index, ctx);
@@ -3463,6 +3498,156 @@ impl Workspace {
                     &locator,
                 );
             }
+        }
+    }
+
+    fn build_mission_control_view(ctx: &mut ViewContext<Self>) -> ViewHandle<MissionControlView> {
+        ctx.subscribe_to_model(&MissionControlModel::handle(ctx), |me, model, _, ctx| {
+            // A turn that ends in front of the user needs no card.
+            if me.is_active_window(ctx)
+                && let Some(terminal_view_id) = me.focused_terminal_view_id(ctx)
+                && model.as_ref(ctx).cards().iter().any(|card| {
+                    card.terminal_view_id == terminal_view_id && card.state == CardState::Finished
+                })
+            {
+                model.update(ctx, |model, ctx| {
+                    model.dismiss_finished(terminal_view_id, ctx);
+                });
+            }
+            ctx.notify();
+        });
+        ctx.add_typed_action_view(MissionControlView::new)
+    }
+
+    /// Shows Mission Control in place of the active tab, marking the card of `highlighted` if it
+    /// has one.
+    pub(crate) fn open_mission_control(
+        &mut self,
+        highlighted: Option<EntityId>,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        if self.is_palette_open() {
+            self.close_palette(false, None, ctx);
+        }
+        self.close_all_overlays(ctx);
+
+        self.is_mission_control_open = true;
+        self.mission_control_view.update(ctx, |view, ctx| {
+            view.on_open(highlighted, ctx);
+        });
+        ctx.focus(&self.mission_control_view);
+        self.notify_terminal_focus_change(None, ctx);
+        ctx.notify();
+    }
+
+    #[cfg(feature = "integration_tests")]
+    pub fn is_mission_control_open(&self) -> bool {
+        self.is_mission_control_open
+    }
+
+    fn close_mission_control(&mut self, ctx: &mut ViewContext<Self>) {
+        if self.hide_mission_control(ctx) {
+            self.focus_active_tab(ctx);
+            self.notify_terminal_focus_change(self.focused_terminal_view_id(ctx), ctx);
+        }
+    }
+
+    /// Uncovers the active tab without focusing it. Returns whether Mission Control was open.
+    fn hide_mission_control(&mut self, ctx: &mut ViewContext<Self>) -> bool {
+        if !self.is_mission_control_open {
+            return false;
+        }
+        self.is_mission_control_open = false;
+        self.mission_control_view.update(ctx, |view, ctx| {
+            view.on_close(ctx);
+        });
+        ctx.notify();
+        true
+    }
+
+    /// Whether `view_id` is inside the content that Mission Control covers.
+    fn is_covered_by_mission_control(&self, view_id: EntityId, app: &AppContext) -> bool {
+        let ancestors = app.view_ancestors(self.window_id, view_id);
+        self.is_mission_control_open
+            && (ancestors.contains(&self.left_panel_view.id())
+                || ancestors.contains(&self.right_panel_view.id())
+                || self
+                    .tabs
+                    .iter()
+                    .any(|tab| ancestors.contains(&tab.pane_group.id())))
+    }
+
+    fn terminal_view(
+        &self,
+        terminal_view_id: EntityId,
+        app: &AppContext,
+    ) -> Option<ViewHandle<TerminalView>> {
+        self.tab_views().find_map(|pane_group| {
+            let pane_group = pane_group.as_ref(app);
+            let pane_id = pane_group.find_pane_id_for_terminal_view(terminal_view_id, app)?;
+            pane_group.terminal_view_from_pane_id(pane_id, app)
+        })
+    }
+
+    /// Finds a terminal in this window or, failing that, in any other.
+    fn terminal_view_in_any_window(
+        &self,
+        terminal_view_id: EntityId,
+        ctx: &ViewContext<Self>,
+    ) -> Option<ViewHandle<TerminalView>> {
+        self.terminal_view(terminal_view_id, ctx).or_else(|| {
+            WorkspaceRegistry::as_ref(ctx)
+                .all_workspaces(ctx)
+                .into_iter()
+                .filter(|(window_id, _)| *window_id != self.window_id)
+                .find_map(|(_, workspace)| {
+                    workspace.as_ref(ctx).terminal_view(terminal_view_id, ctx)
+                })
+        })
+    }
+
+    fn approve_agent_action(
+        &mut self,
+        terminal_view_id: EntityId,
+        approval: &PendingApproval,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        if let Some(terminal_view) = self.terminal_view_in_any_window(terminal_view_id, ctx) {
+            let is_settled = terminal_view.update(ctx, |terminal_view, ctx| {
+                terminal_view.approve_agent_action(approval, ctx)
+            });
+            if !is_settled {
+                self.handle_action(
+                    &WorkspaceAction::FocusTerminalViewInWorkspace { terminal_view_id },
+                    ctx,
+                );
+            }
+        }
+    }
+
+    fn deny_agent_action(
+        &self,
+        terminal_view_id: EntityId,
+        approval: &PendingApproval,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        if let Some(terminal_view) = self.terminal_view_in_any_window(terminal_view_id, ctx) {
+            terminal_view.update(ctx, |terminal_view, ctx| {
+                terminal_view.deny_agent_action(approval, ctx);
+            });
+        }
+    }
+
+    fn retry_agent_conversation(
+        &self,
+        terminal_view_id: EntityId,
+        conversation_id: AIConversationId,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        if let Some(terminal_view) = self.terminal_view_in_any_window(terminal_view_id, ctx) {
+            terminal_view.update(ctx, |terminal_view, ctx| {
+                terminal_view.retry_agent_conversation(conversation_id, ctx);
+            });
         }
     }
 
@@ -5116,7 +5301,11 @@ impl Workspace {
             })
     }
 
+    /// The active tab's terminal, or `None` while Mission Control covers it.
     pub fn active_terminal_id(&self, app: &AppContext) -> Option<EntityId> {
+        if self.is_mission_control_open {
+            return None;
+        }
         self.read_from_active_terminal_view(app, |terminal| terminal.id())
     }
 
@@ -10008,33 +10197,38 @@ impl Workspace {
                 accepted_action_type,
             } => self.close_palette(true, *accepted_action_type, ctx),
             CommandPaletteEvent::ExecuteWorkflow { id } => {
-                let Some(workflow) = CloudModel::as_ref(ctx).get_workflow(id) else {
+                let Some(workflow) = CloudModel::as_ref(ctx).get_workflow(id).cloned() else {
                     log::warn!("Tried to execute workflow for id {id:?} but it does not exist");
                     return;
                 };
 
+                self.close_mission_control(ctx);
                 self.run_cloud_workflow_in_active_input(
-                    workflow.clone(),
+                    workflow,
                     TerminalSessionFallbackBehavior::default(),
                     ctx,
                 );
             }
             CommandPaletteEvent::InvokeEnvironmentVariables { id } => {
-                let Some(env_var_collection) = CloudModel::as_ref(ctx).get_env_var_collection(id)
+                let Some(env_var_collection) =
+                    CloudModel::as_ref(ctx).get_env_var_collection(id).cloned()
                 else {
                     log::warn!("Tried to execute EVC for id {id:?} but it does not exist");
                     return;
                 };
 
-                self.invoke_environment_variables(env_var_collection.clone(), false, ctx);
+                self.close_mission_control(ctx);
+                self.invoke_environment_variables(env_var_collection, false, ctx);
             }
             CommandPaletteEvent::OpenNotebook { id } => {
+                self.close_mission_control(ctx);
                 self.open_notebook(&NotebookSource::Existing(*id), ctx, true)
             }
             CommandPaletteEvent::OpenFile {
                 path,
                 line_and_column_arg,
             } => {
+                self.close_mission_control(ctx);
                 {
                     let location = LocalOrRemotePath::Local(PathBuf::from(path));
 
@@ -10051,6 +10245,7 @@ impl Workspace {
                 }
             }
             CommandPaletteEvent::OpenDirectory { path } => {
+                self.close_mission_control(ctx);
                 let active_terminal_view = self
                     .active_tab_pane_group()
                     .as_ref(ctx)
@@ -10238,17 +10433,28 @@ impl Workspace {
             }
             pane_group::Event::SendNotification {
                 notification,
+                source,
                 pane_id,
             } => {
-                // Right now, all notifications are block-specific, but in the future,
-                // we might want to serialize a block-agnostic notification context.
                 let window_id = ctx.window_id();
                 let pane_group_id = pane_group.id();
                 let pane_id = *pane_id;
-                let notification_data = NotificationContext::BlockOrigin {
-                    window_id,
-                    pane_group_id,
-                    pane_id,
+                let agent_terminal_view = match source {
+                    NotificationSource::Agent => pane_group
+                        .as_ref(ctx)
+                        .terminal_view_from_pane_id(pane_id, ctx),
+                    NotificationSource::Block => None,
+                };
+                let notification_data = match agent_terminal_view {
+                    Some(terminal_view) => NotificationContext::Agent {
+                        window_id,
+                        terminal_view_id: terminal_view.id(),
+                    },
+                    None => NotificationContext::BlockOrigin {
+                        window_id,
+                        pane_group_id,
+                        pane_id,
+                    },
                 };
 
                 if let Ok(notification_data_str) = serde_json::to_string(&notification_data) {
@@ -10445,13 +10651,7 @@ impl Workspace {
                 // Re-evaluate which region is focused and update pane dimming accordingly.
                 self.update_pane_dimming_for_current_focus_region(ctx);
 
-                let focused_terminal_view_id = {
-                    let pane_group = self.active_tab_pane_group().as_ref(ctx);
-                    pane_group
-                        .terminal_view_from_pane_id(pane_group.focused_pane_id(ctx), ctx)
-                        .map(|tv| tv.id())
-                };
-                self.notify_terminal_focus_change(focused_terminal_view_id, ctx);
+                self.notify_terminal_focus_change(self.focused_terminal_view_id(ctx), ctx);
             }
             pane_group::Event::RepoChanged => {
                 self.refresh_working_directories_for_pane_group(&pane_group, ctx);
@@ -11968,6 +12168,7 @@ impl Workspace {
                 // On macOS, app activation can beat the deferred key-window update, so
                 // reactivation also verifies the live platform window.
                 if cached_window_is_active
+                    && !self.is_mission_control_open
                     && (did_window_change_focus || (app_became_active && platform_window_is_active))
                     && let Some(terminal_view) = self
                         .active_tab_pane_group()
@@ -12038,7 +12239,12 @@ impl Workspace {
         }
     }
 
+    /// Focuses the active tab, or Mission Control while that covers it.
     pub(crate) fn focus_active_tab(&mut self, ctx: &mut ViewContext<Self>) {
+        if self.is_mission_control_open {
+            ctx.focus(&self.mission_control_view);
+            return;
+        }
         self.active_tab_pane_group().update(ctx, |tab, ctx| {
             tab.focus(ctx);
         })
@@ -13196,7 +13402,7 @@ impl Workspace {
             .finish();
         } else {
             // Copy from our saved tab_bar_state to ensure all tabs get rendered with the same state
-            let active_tab_index = Some(self.active_tab_index);
+            let active_tab_index = (!self.is_mission_control_open).then_some(self.active_tab_index);
 
             let drag_model = CrossWindowTabDrag::as_ref(ctx);
             let is_any_group_dragging = self
@@ -13400,6 +13606,17 @@ impl Workspace {
                 target.add_child(button);
             }
         }
+
+        target.add_child(
+            Container::new(render_mission_control_button(
+                self.mouse_states.mission_control_button.clone(),
+                self.is_mission_control_open,
+                appearance,
+                ctx,
+            ))
+            .with_margin_left(TAB_BAR_ICON_PADDING)
+            .finish(),
+        );
 
         target.add_child(
             Container::new(self.render_avatar_button(appearance))
@@ -15116,6 +15333,13 @@ impl TypedActionView for Workspace {
         use WorkspaceAction::*;
         let window_id = ctx.window_id();
 
+        if self.is_mission_control_open && !action.keeps_mission_control_open() {
+            self.close_mission_control(ctx);
+            if action.closes_what_is_in_front() {
+                return;
+            }
+        }
+
         match action {
             ActivateTab(index) => self.activate_tab(*index, ctx),
             ActivateTabByNumber(num) => self.activate_tab(num.saturating_sub(1), ctx),
@@ -15955,6 +16179,27 @@ impl TypedActionView for Workspace {
             FocusPane(locator) => {
                 self.focus_pane(*locator, ctx);
             }
+            ToggleMissionControl => {
+                if self.is_mission_control_open {
+                    self.close_mission_control(ctx);
+                } else {
+                    self.open_mission_control(None, ctx);
+                }
+            }
+            OpenMissionControl { highlighted } => self.open_mission_control(*highlighted, ctx),
+            CloseMissionControl => self.close_mission_control(ctx),
+            ApproveAgentAction {
+                terminal_view_id,
+                approval,
+            } => self.approve_agent_action(*terminal_view_id, approval, ctx),
+            DenyAgentAction {
+                terminal_view_id,
+                approval,
+            } => self.deny_agent_action(*terminal_view_id, approval, ctx),
+            RetryAgentConversation {
+                terminal_view_id,
+                conversation_id,
+            } => self.retry_agent_conversation(*terminal_view_id, *conversation_id, ctx),
             StartNewConversation { terminal_view_id } => {
                 Self::set_pending_query_state_for_terminal_view(
                     *terminal_view_id,
@@ -16535,9 +16780,17 @@ impl View for Workspace {
             if tab_bar_mode == ShowTabBar::Stacked {
                 outer_column.add_child(self.render_tab_bar(self.tab_fixed_width, appearance, app));
             }
-            let content = self.render_banner_and_active_tab(app, appearance);
-            let panels_row = self.render_panels(app, Shrinkable::new(1.0, content).finish());
-            outer_column.add_child(Shrinkable::new(1.0, panels_row).finish());
+            let main_content = if self.is_mission_control_open {
+                SavePosition::new(
+                    ChildView::new(&self.mission_control_view).finish(),
+                    TAB_CONTENT_POSITION_ID,
+                )
+                .finish()
+            } else {
+                let content = self.render_banner_and_active_tab(app, appearance);
+                self.render_panels(app, Shrinkable::new(1.0, content).finish())
+            };
+            outer_column.add_child(Shrinkable::new(1.0, main_content).finish());
             Container::new(outer_column.finish())
                 .with_background(util::get_terminal_background_fill(self.window_id, app))
                 .finish()
@@ -16552,6 +16805,7 @@ impl View for Workspace {
 
         if *TabSettings::as_ref(app).use_vertical_tabs
             && self.vertical_tabs_panel_open
+            && !self.is_mission_control_open
             && self.vertical_tabs_panel.show_settings_popup
         {
             stack.add_positioned_overlay_child(
@@ -16573,6 +16827,7 @@ impl View for Workspace {
 
         if *TabSettings::as_ref(app).use_vertical_tabs
             && self.vertical_tabs_panel_open
+            && !self.is_mission_control_open
             && let Some(vertical_tabs::DetailSidecarOverlay {
                 anchor_position_id,
                 offset,
@@ -17254,8 +17509,15 @@ impl View for Workspace {
     }
 
     fn on_focus(&mut self, focus_ctx: &FocusContext, ctx: &mut ViewContext<Self>) {
-        if focus_ctx.is_self_focused() {
-            self.focus_active_tab(ctx);
+        match focus_ctx {
+            FocusContext::SelfFocused => self.focus_active_tab(ctx),
+            // Agents and finished blocks move focus on their own, and keys must not reach a pane
+            // that the user cannot see.
+            FocusContext::DescendentFocused(view_id) => {
+                if self.is_covered_by_mission_control(*view_id, ctx) {
+                    self.focus_active_tab(ctx);
+                }
+            }
         }
     }
 

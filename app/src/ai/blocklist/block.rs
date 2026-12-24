@@ -3202,62 +3202,125 @@ impl AIBlock {
     /// Accepts the latest pending (blocked) action, if any.
     /// Includes code diffs, requested commands, and MCP tool calls.
     pub fn accept_pending_action(&mut self, ctx: &mut ViewContext<Self>) {
-        self.accept_pending_requested_edit(ctx);
-        self.accept_pending_requested_command(ctx);
-        self.accept_pending_requested_mcp_tool(ctx);
+        if let Some(action_id) = self.pending_action_id(ctx) {
+            self.accept_action_with_view(&action_id, ctx);
+        }
     }
 
-    /// Accepts the latest pending (blocked) requested code diff, if any.
-    fn accept_pending_requested_edit(&mut self, ctx: &mut ViewContext<Self>) {
-        if let Some(edit) = self.pending_requested_edit(ctx) {
-            edit.view
-                .update(ctx, |view, ctx| view.try_accept_action(ctx));
-            ctx.notify();
+    /// Accepts `action` if this block shows it unchanged. Returns whether it did: an action the
+    /// user has edited here differs from the one they saw elsewhere, so it is left alone.
+    pub fn accept_action(&mut self, action: &AIAgentAction, ctx: &mut ViewContext<Self>) -> bool {
+        if let AIAgentActionType::RequestCommandOutput { command, .. } = &action.action
+            && let Some(requested_command) = self.requested_commands.get(&action.id)
+        {
+            let current_command = requested_command
+                .view
+                .update(ctx, |view, ctx| view.commit_and_get_command_text(ctx));
+            if current_command != *command {
+                return false;
+            }
         }
+        if self.accept_action_with_view(&action.id, ctx) {
+            return true;
+        }
+        if !self.requested_action_ids.contains(&action.id) {
+            return false;
+        }
+        match &action.action {
+            // These only run with the content of their own views.
+            AIAgentActionType::RequestCommandOutput { .. }
+            | AIAgentActionType::RequestFileEdits { .. }
+            | AIAgentActionType::WriteToLongRunningShellCommand { .. }
+            | AIAgentActionType::TransferShellCommandControlToUser { .. } => false,
+            AIAgentActionType::ReadFiles(..)
+            | AIAgentActionType::Grep { .. }
+            | AIAgentActionType::FileGlob { .. }
+            | AIAgentActionType::FileGlobV2 { .. }
+            | AIAgentActionType::ReadMCPResource { .. }
+            | AIAgentActionType::CallMCPTool { .. }
+            | AIAgentActionType::ReadShellCommandOutput { .. }
+            | AIAgentActionType::InsertCodeReviewComments { .. }
+            | AIAgentActionType::Remember { .. } => {
+                self.execute_requested_action(&action.id, ctx);
+                true
+            }
+        }
+    }
+
+    fn pending_action_id(&self, app: &AppContext) -> Option<AIAgentActionId> {
+        self.action_model
+            .as_ref(app)
+            .get_pending_action(app)
+            .map(|action| action.id.clone())
+    }
+
+    fn accept_action_with_view(
+        &mut self,
+        action_id: &AIAgentActionId,
+        ctx: &mut ViewContext<Self>,
+    ) -> bool {
+        self.accept_requested_edit(action_id, ctx)
+            || self.accept_requested_command(action_id, ctx)
+            || self.accept_requested_mcp_tool(action_id, ctx)
+    }
+
+    fn accept_requested_edit(
+        &mut self,
+        action_id: &AIAgentActionId,
+        ctx: &mut ViewContext<Self>,
+    ) -> bool {
+        let Some(edit) = self.requested_edits.get(action_id) else {
+            return false;
+        };
+        edit.view
+            .update(ctx, |view, ctx| view.try_accept_action(ctx));
+        ctx.notify();
+        true
     }
 
     fn has_pending_requested_edit(&self, app: &AppContext) -> bool {
         self.pending_requested_edit(app).is_some()
     }
 
-    /// Accepts the latest pending (blocked) requested command, if any.
-    fn accept_pending_requested_command(&mut self, ctx: &mut ViewContext<Self>) {
-        let pending_action_id = {
-            self.action_model
-                .as_ref(ctx)
-                .get_pending_action(ctx)
-                .map(|a| a.id.clone())
+    fn accept_requested_command(
+        &mut self,
+        action_id: &AIAgentActionId,
+        ctx: &mut ViewContext<Self>,
+    ) -> bool {
+        let Some(requested_command) = self.requested_commands.get(action_id) else {
+            return false;
         };
-
-        if let Some(action_id) = pending_action_id
-            && let Some(requested_command) = self.requested_commands.get(&action_id)
-        {
-            let command_text = requested_command
-                .view
-                .update(ctx, |view, ctx| view.commit_and_get_command_text(ctx));
-            self.action_model.update(ctx, |action_model, ctx| {
-                action_model.handle_requested_command_accepted(&action_id, command_text, ctx);
-            });
-            ctx.notify();
-        }
+        let command_text = requested_command
+            .view
+            .update(ctx, |view, ctx| view.commit_and_get_command_text(ctx));
+        self.action_model.update(ctx, |action_model, ctx| {
+            action_model.handle_requested_command_accepted(action_id, command_text, ctx);
+        });
+        ctx.notify();
+        true
     }
-    /// Accepts the latest pending (blocked) requested MCP tool call, if any.
-    fn accept_pending_requested_mcp_tool(&mut self, ctx: &mut ViewContext<Self>) {
-        let pending_action_id = {
-            self.action_model
-                .as_ref(ctx)
-                .get_pending_action(ctx)
-                .map(|a| a.id.clone())
-        };
 
-        if let Some(action_id) = pending_action_id
-            && self.requested_tool_calls.contains_key(&action_id)
-        {
-            self.action_model.update(ctx, |action_model, ctx| {
-                action_model.execute_action(&action_id, self.client_ids.conversation_id, ctx);
-            });
-            ctx.notify();
+    fn accept_requested_mcp_tool(
+        &mut self,
+        action_id: &AIAgentActionId,
+        ctx: &mut ViewContext<Self>,
+    ) -> bool {
+        if !self.requested_tool_calls.contains_key(action_id) {
+            return false;
         }
+        self.execute_requested_action(action_id, ctx);
+        true
+    }
+
+    fn execute_requested_action(
+        &mut self,
+        action_id: &AIAgentActionId,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        self.action_model.update(ctx, |action_model, ctx| {
+            action_model.execute_action(action_id, self.client_ids.conversation_id, ctx);
+        });
+        ctx.notify();
     }
 
     pub fn saved_position_id(&self) -> String {

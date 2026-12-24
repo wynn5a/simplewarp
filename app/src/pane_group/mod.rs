@@ -82,7 +82,7 @@ use crate::terminal::session_settings::{NewSessionSource, SessionSettings};
 use crate::terminal::view::ssh_file_upload::FileUploadId;
 use crate::terminal::view::{
     BlockNotification, ConversationRestorationInNewPaneType, ExecuteCommandEvent,
-    LeftPanelTargetView, SyncEvent, TerminalViewState,
+    LeftPanelTargetView, NotificationSource, SyncEvent, TerminalViewState,
 };
 use crate::terminal::{
     MockTerminalManager, ShellLaunchData, ShellLaunchState, TerminalManager, TerminalModel,
@@ -398,6 +398,7 @@ pub enum Event {
     PaneTitleUpdated,
     SendNotification {
         notification: BlockNotification,
+        source: NotificationSource,
         pane_id: PaneId,
     },
     OpenSettings(SettingsSection),

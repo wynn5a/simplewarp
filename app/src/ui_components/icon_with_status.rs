@@ -87,6 +87,9 @@ pub(crate) enum IconWithStatusVariant {
         icon_color: WarpThemeFill,
         status: Option<ConversationStatus>,
     },
+    /// A program that reports its own status: a terminal glyph on an overlay background, sized
+    /// like an agent's icon so that the two line up in one list.
+    Program { status: Option<ConversationStatus> },
     /// A pre-built icon element on an overlay background.
     NeutralElement { icon_element: Box<dyn Element> },
     /// A Warp agent conversation: monochrome Warp glyph and circle, using a
@@ -138,6 +141,23 @@ pub(crate) fn render_icon_with_status(
                 ),
                 None => circle,
             }
+        }
+        IconWithStatusVariant::Program { status } => {
+            let circle = render_circle(
+                WarpIcon::Terminal
+                    .to_warpui_icon(theme.main_text_color(theme.background()))
+                    .finish(),
+                internal_colors::fg_overlay_3(theme),
+                total_size,
+            );
+            render_with_optional_status_badge(
+                circle,
+                status.as_ref(),
+                total_size,
+                overlay_extra_overhang_ratio,
+                theme,
+                status_container_background,
+            )
         }
         IconWithStatusVariant::NeutralElement { icon_element } => render_neutral_circle(
             icon_element,

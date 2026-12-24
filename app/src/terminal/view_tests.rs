@@ -6243,7 +6243,12 @@ mod program_status_tests {
             let sent_clone = sent.clone();
             app.update(|ctx| {
                 ctx.subscribe_to_view(&terminal, move |_, event, _| {
-                    if let Event::SendNotification(notification) = event {
+                    if let Event::SendNotification {
+                        notification,
+                        source,
+                    } = event
+                    {
+                        assert_eq!(*source, NotificationSource::Agent);
                         sent_clone.borrow_mut().push(notification.clone());
                     }
                 });

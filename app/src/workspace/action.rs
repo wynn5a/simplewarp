@@ -15,6 +15,7 @@ use super::view::WorkspaceBanner;
 use crate::ai::agent::AIAgentExchangeId;
 use crate::ai::agent::conversation::AIConversationId;
 use crate::ai::blocklist::PendingAttachment;
+use crate::mission_control::PendingApproval;
 use crate::palette::PaletteMode;
 use crate::search;
 use crate::search::command_palette::PaletteSource;
@@ -405,6 +406,24 @@ pub enum WorkspaceAction {
     FocusTerminalViewInWorkspace {
         terminal_view_id: EntityId,
     },
+    ToggleMissionControl,
+    /// Opens Mission Control, marking the card of `highlighted` if it has one.
+    OpenMissionControl {
+        highlighted: Option<EntityId>,
+    },
+    CloseMissionControl,
+    ApproveAgentAction {
+        terminal_view_id: EntityId,
+        approval: PendingApproval,
+    },
+    DenyAgentAction {
+        terminal_view_id: EntityId,
+        approval: PendingApproval,
+    },
+    RetryAgentConversation {
+        terminal_view_id: EntityId,
+        conversation_id: AIConversationId,
+    },
     /// Focus a specific pane by its locator (pane_group_id and pane_id).
     FocusPane(PaneViewLocator),
     /// Start a new AI conversation in a terminal view. This sets the pending query state
@@ -563,6 +582,88 @@ pub enum WorkspaceAction {
 }
 
 impl WorkspaceAction {
+    /// Whether the action can run without first closing an open Mission Control: it leaves the
+    /// hidden tab alone, or shows a tab itself.
+    pub(super) fn keeps_mission_control_open(&self) -> bool {
+        use WorkspaceAction::*;
+        #[cfg(target_os = "macos")]
+        if matches!(self, InstallCli | UninstallCli | SampleProcess) {
+            return true;
+        }
+        matches!(
+            self,
+            ToggleMissionControl
+                | OpenMissionControl { .. }
+                | CloseMissionControl
+                | ApproveAgentAction { .. }
+                | DenyAgentAction { .. }
+                | RetryAgentConversation { .. }
+                | ActivateTab(_)
+                | ActivateTabByNumber(_)
+                | ActivatePrevTab
+                | ActivateNextTab
+                | ActivateLastTab
+                | FocusTerminalViewInWorkspace { .. }
+                | FocusPane(_)
+                | AddDefaultTab
+                | AddTerminalTab { .. }
+                | AddTabWithShell { .. }
+                | AddAgentTab
+                | TabHoverWidthStart { .. }
+                | TabHoverWidthEnd
+                | SyncTrafficLights
+                | OpenPalette { .. }
+                | TogglePalette { .. }
+                | IncreaseFontSize
+                | DecreaseFontSize
+                | ResetFontSize
+                | IncreaseZoom
+                | DecreaseZoom
+                | ResetZoom
+                | ToggleNotifications
+                | SetA11yVerbosityLevel(_)
+                | CopyVersion(_)
+                | CopyTextToClipboard(_)
+                | ViewLogs
+                | OpenLink(_)
+                | OpenInExplorer { .. }
+                | ToggleUserMenu
+                | OpenNewSessionMenu { .. }
+                | ToggleTabConfigsMenu
+                | ToggleNewSessionMenu { .. }
+                | ToggleTabRightClickMenu { .. }
+                | ToggleTabSelectionRightClickMenu { .. }
+                | ToggleTabGroupRightClickMenu { .. }
+                | ToggleTabGroupCollapsed(_)
+                | ShowHeaderToolbarContextMenu { .. }
+                | ClearTabMultiSelection
+                | CancelActiveRename
+                | DismissWorkspaceBanner(_)
+                | FileDeleted { .. }
+                | AddWindow
+                | AddWindowWithShell { .. }
+                | CloseWindow
+                | TerminateApp
+                | DumpHeapProfile
+                | DumpDebugInfo
+                | OpenViewTreeDebugWindow
+                | ToggleRecordingMode
+                | ToggleDebugNetworkStatus
+                | ToggleShowMemoryStats
+                | Panic
+        )
+    }
+
+    /// Whether the action closes whatever the user is looking at, which must not be a tab hidden
+    /// by Mission Control.
+    pub(super) fn closes_what_is_in_front(&self) -> bool {
+        use WorkspaceAction::*;
+        matches!(
+            self,
+            ClosePanel | CloseActiveTab | CloseNonActiveTabs | CloseTabsRightActiveTab
+        )
+    }
+
     /// Matches what actions require the app state to be saved, and which don't. We match all
     /// actions directly, rather than using _, so we're forced to make a conscious decision for each
     /// of them, rather than following some default.
@@ -730,6 +831,12 @@ impl WorkspaceAction {
             | OpenAIFactCollection
             | OpenMCPServerCollection
             | FocusTerminalViewInWorkspace { .. }
+            | ToggleMissionControl
+            | OpenMissionControl { .. }
+            | CloseMissionControl
+            | ApproveAgentAction { .. }
+            | DenyAgentAction { .. }
+            | RetryAgentConversation { .. }
             | FocusPane(..)
             | ShiftSelectTabRange { .. }
             | ToggleTabMultiSelection { .. }

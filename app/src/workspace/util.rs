@@ -28,6 +28,7 @@ pub(super) struct WorkspaceMouseStates {
     pub(super) dismiss_banner_button: MouseStateHandle,
     pub(super) offline_icon: MouseStateHandle,
     pub(super) avatar_icon: MouseStateHandle,
+    pub(super) mission_control_button: MouseStateHandle,
     pub(super) header_dimming: MouseStateHandle,
     pub(super) right_panel_icon: MouseStateHandle,
     pub(super) tools_panel_icon: MouseStateHandle,

@@ -69,6 +69,11 @@ impl ProgramStatusStore {
         self.records.get(&RecordPath::root())
     }
 
+    /// Whether the terminal has produced a real `Osc7501` report.
+    pub fn has_seen_program_status(&self) -> bool {
+        self.saw_program_status
+    }
+
     #[cfg(test)]
     pub fn is_empty(&self) -> bool {
         self.records.is_empty()

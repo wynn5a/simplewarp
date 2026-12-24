@@ -105,6 +105,7 @@ impl ActiveAgentViewsModel {
                 active_session: active_session.downgrade(),
             },
         );
+        ctx.notify();
 
         ctx.subscribe_to_model(controller, move |model, _, event, ctx| match event {
             AgentViewControllerEvent::EnteredAgentView {
@@ -147,6 +148,7 @@ impl ActiveAgentViewsModel {
         ctx: &mut ModelContext<Self>,
     ) {
         if let Some(handles) = self.agent_view_handles.remove(&terminal_pane_id) {
+            ctx.notify();
             let closed_conversation_id = handles
                 .controller
                 .upgrade(ctx)
@@ -174,6 +176,7 @@ impl ActiveAgentViewsModel {
         focused_terminal_view_id: Option<EntityId>,
         ctx: &mut ModelContext<Self>,
     ) {
+        ctx.notify();
         let old_focused = self.get_focused_conversation(window_id);
 
         if let Some(terminal_view_id) = focused_terminal_view_id {

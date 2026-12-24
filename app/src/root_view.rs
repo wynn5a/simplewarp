@@ -181,6 +181,10 @@ pub fn init(app: &mut AppContext) {
         RootView::handle_notification_click,
     );
     app.add_action(
+        "root_view:open_mission_control",
+        RootView::open_mission_control,
+    );
+    app.add_action(
         "root_view:handle_pane_navigation_event",
         RootView::focus_pane,
     );
@@ -1166,22 +1170,36 @@ impl RootView {
         pane_view_locator: &PaneViewLocator,
         ctx: &mut ViewContext<Self>,
     ) -> bool {
+        Self::bring_window_forward(ctx);
+        self.workspace.update(ctx, |view, ctx| {
+            view.focus_pane(*pane_view_locator, ctx);
+        });
+        true
+    }
+
+    fn open_mission_control(
+        &mut self,
+        highlighted_terminal_view_id: &EntityId,
+        ctx: &mut ViewContext<Self>,
+    ) -> bool {
+        Self::bring_window_forward(ctx);
+        self.workspace.update(ctx, |view, ctx| {
+            view.open_mission_control(Some(*highlighted_terminal_view_id), ctx);
+        });
+        true
+    }
+
+    fn bring_window_forward(ctx: &mut ViewContext<Self>) {
         let window_id = ctx.window_id();
 
-        let mut quake_mode_state = QUAKE_STATE.lock();
         // If the window we are focusing is the Quake Mode window, then update the QuakeModeState.
-        if let Some(mode) = quake_mode_state.as_mut()
+        if let Some(mode) = QUAKE_STATE.lock().as_mut()
             && mode.window_id == window_id
         {
             mode.window_state = WindowState::Open;
         }
 
         ctx.windows().show_window_and_focus_app(window_id);
-
-        self.workspace.update(ctx, |view, ctx| {
-            view.focus_pane(*pane_view_locator, ctx);
-        });
-        true
     }
 
     fn activate_tab_by_pane_group_id(

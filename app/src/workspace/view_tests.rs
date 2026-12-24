@@ -50,7 +50,7 @@ use crate::terminal::cli_agent_sessions::CLIAgentSessionsModel;
 use crate::terminal::history::History;
 use crate::terminal::keys::TerminalKeybindings;
 use crate::terminal::local_tty::spawner::PtySpawner;
-use crate::terminal::program_status::ProgramStatusModel;
+use crate::terminal::program_status::{ProgramStatusModel, ReportSource, protocol};
 use crate::test_util::settings::initialize_settings_for_tests;
 use crate::undo_close::UndoCloseSettings;
 use crate::user_config::tab_configs_dir;
@@ -91,6 +91,7 @@ pub(crate) fn initialize_app(app: &mut App) {
     app.add_singleton_model(|_| ProgramStatusModel::new());
     app.add_singleton_model(|_| ActiveAgentViewsModel::new());
     app.add_singleton_model(AgentNotificationsModel::new);
+    app.add_singleton_model(MissionControlModel::new);
     app.add_singleton_model(AgentConversationsModel::new);
     app.add_singleton_model(LLMPreferences::new);
     app.add_singleton_model(HarnessAvailabilityModel::new);
@@ -3534,5 +3535,186 @@ fn test_pin_tab_on_grouped_tab_extracts_then_pins() {
             assert!(workspace.tabs[2].group_id.is_none());
             assert!(!workspace.tabs[2].pinned);
         });
+    });
+}
+
+fn set_active_window_for_test(app: &mut App, window_id: WindowId) {
+    app.update(|ctx| {
+        WindowManager::handle(ctx).update(ctx, |windows, _| {
+            windows.overwrite_for_test(ApplicationStage::Active, Some(window_id));
+        });
+    });
+}
+
+fn workspace_with_two_tabs(app: &mut App) -> ViewHandle<Workspace> {
+    initialize_app(app);
+    let workspace = mock_workspace(app);
+    workspace.update(app, |workspace, ctx| {
+        workspace.add_terminal_tab(false, ctx);
+    });
+    workspace
+}
+
+fn open_mission_control(app: &mut App, workspace: &ViewHandle<Workspace>) {
+    workspace.update(app, |workspace, ctx| {
+        workspace.handle_action(&WorkspaceAction::ToggleMissionControl, ctx);
+        assert!(workspace.is_mission_control_open);
+    });
+}
+
+fn is_page_focused(app: &App, workspace: &ViewHandle<Workspace>) -> bool {
+    workspace.read(app, |workspace, ctx| {
+        ctx.check_view_or_child_focused(workspace.window_id, &workspace.mission_control_view.id())
+    })
+}
+
+#[test]
+fn showing_a_tab_or_pane_closes_mission_control() {
+    App::test((), |mut app| async move {
+        let workspace = workspace_with_two_tabs(&mut app);
+        let active_pane = workspace.read(&app, |workspace, ctx| {
+            let pane_group = workspace.active_tab_pane_group();
+            PaneViewLocator {
+                pane_group_id: pane_group.id(),
+                pane_id: pane_group.as_ref(ctx).focused_pane_id(ctx),
+            }
+        });
+
+        for action in [
+            WorkspaceAction::ActivateTab(1),
+            WorkspaceAction::FocusPane(active_pane),
+            WorkspaceAction::ActivateTab(0),
+            WorkspaceAction::AddTerminalTab {
+                hide_homepage: false,
+            },
+            WorkspaceAction::ToggleMissionControl,
+            WorkspaceAction::CloseMissionControl,
+        ] {
+            open_mission_control(&mut app, &workspace);
+            assert!(is_page_focused(&app, &workspace));
+
+            workspace.update(&mut app, |workspace, ctx| {
+                workspace.handle_action(&action, ctx);
+                assert!(
+                    !workspace.is_mission_control_open,
+                    "{action:?} should close the page"
+                );
+            });
+            assert!(!is_page_focused(&app, &workspace));
+        }
+    });
+}
+
+#[test]
+fn mission_control_leaves_tabs_and_snapshot_alone() {
+    App::test((), |mut app| async move {
+        let workspace = workspace_with_two_tabs(&mut app);
+        let state = |app: &App| {
+            workspace.read(app, |workspace, ctx| {
+                (
+                    workspace.tab_views().map(|tab| tab.id()).collect_vec(),
+                    workspace.active_tab_index,
+                    workspace.snapshot(workspace.window_id, false, ctx),
+                )
+            })
+        };
+        let before = state(&app);
+
+        open_mission_control(&mut app, &workspace);
+        assert!(state(&app) == before);
+
+        workspace.update(&mut app, |workspace, ctx| {
+            workspace.handle_action(&WorkspaceAction::CloseMissionControl, ctx);
+        });
+        assert!(state(&app) == before);
+    });
+}
+
+#[test]
+fn closing_shortcuts_only_close_mission_control() {
+    App::test((), |mut app| async move {
+        let workspace = workspace_with_two_tabs(&mut app);
+        for action in [
+            WorkspaceAction::ClosePanel,
+            WorkspaceAction::CloseActiveTab,
+            WorkspaceAction::CloseNonActiveTabs,
+        ] {
+            open_mission_control(&mut app, &workspace);
+            workspace.update(&mut app, |workspace, ctx| {
+                workspace.handle_action(&action, ctx);
+                assert!(!workspace.is_mission_control_open);
+                assert_eq!(workspace.tab_count(), 2);
+            });
+        }
+    });
+}
+
+#[test]
+fn closing_the_last_tab_from_mission_control_leaves_it_for_the_window_to_close() {
+    App::test((), |mut app| async move {
+        initialize_app(&mut app);
+        let workspace = mock_workspace(&mut app);
+        open_mission_control(&mut app, &workspace);
+
+        // The test platform ignores requests to close a window.
+        workspace.update(&mut app, |workspace, ctx| {
+            workspace.handle_action(&WorkspaceAction::CloseTab(0), ctx);
+            assert!(!workspace.is_mission_control_open);
+            assert_eq!(workspace.tab_count(), 1);
+        });
+    });
+}
+
+#[test]
+fn hidden_panes_cannot_take_focus_from_mission_control() {
+    App::test((), |mut app| async move {
+        let workspace = workspace_with_two_tabs(&mut app);
+        open_mission_control(&mut app, &workspace);
+
+        let pane_group = workspace.read(&app, |workspace, _| {
+            workspace.active_tab_pane_group().clone()
+        });
+        pane_group.update(&mut app, |pane_group, ctx| pane_group.focus(ctx));
+
+        assert!(is_page_focused(&app, &workspace));
+        workspace.read(&app, |workspace, ctx| {
+            assert_eq!(workspace.active_terminal_id(ctx), None);
+        });
+    });
+}
+
+#[test]
+fn passing_through_mission_control_does_not_mark_the_old_tab_seen() {
+    App::test((), |mut app| async move {
+        let workspace = workspace_with_two_tabs(&mut app);
+        let window_id = app.read(|ctx| workspace.window_id(ctx));
+        let terminal_id = workspace
+            .read(&app, |workspace, ctx| workspace.active_terminal_id(ctx))
+            .unwrap();
+        set_active_window_for_test(&mut app, window_id);
+        let finished = |app: &App| {
+            app.read(|ctx| {
+                MissionControlModel::as_ref(ctx).cards().iter().any(|card| {
+                    card.terminal_view_id == terminal_id && card.state == CardState::Finished
+                })
+            })
+        };
+
+        open_mission_control(&mut app, &workspace);
+        let report = protocol::parse(b"state=done").unwrap();
+        ProgramStatusModel::handle(&app).update(&mut app, |model, ctx| {
+            model.apply_report(terminal_id, report, ReportSource::Osc7501, ctx);
+        });
+        assert!(finished(&app));
+
+        workspace.update(&mut app, |workspace, ctx| {
+            workspace.handle_action(&WorkspaceAction::ActivateTab(0), ctx);
+        });
+        assert!(finished(&app));
+
+        workspace.update(&mut app, |workspace, ctx| {
+            workspace.handle_action(&WorkspaceAction::ActivateTab(1), ctx);
+        });
+        assert!(!finished(&app));
     });
 }

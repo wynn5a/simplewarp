@@ -16,4 +16,13 @@ pub enum NotificationContext {
         pane_group_id: EntityId,
         pane_id: PaneId,
     },
+    /// For an agent, or a program that reports its status, in one terminal.
+    Agent {
+        window_id: WindowId,
+        terminal_view_id: EntityId,
+    },
 }
+
+#[cfg(test)]
+#[path = "notification_tests.rs"]
+mod tests;

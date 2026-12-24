@@ -32,6 +32,7 @@ mod linear;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 mod login_item;
 mod menu;
+mod mission_control;
 mod modal;
 mod network;
 mod notebooks;
@@ -178,6 +179,7 @@ use crate::default_terminal::DefaultTerminal;
 use crate::env_vars::manager::EnvVarCollectionManager;
 pub use crate::global_resource_handles::{GlobalResourceHandles, GlobalResourceHandlesProvider};
 use crate::gpu_state::GPUState;
+use crate::mission_control::MissionControlModel;
 use crate::network::NetworkStatus;
 use crate::notebooks::CloudNotebook;
 use crate::notebooks::editor::keys::NotebookKeybindings;
@@ -1080,6 +1082,7 @@ pub(crate) fn initialize_app(
     // ActiveAgentViewsModel is used to track active agent conversations and notify listeners when they change.
     ctx.add_singleton_model(|_| ActiveAgentViewsModel::new());
     ctx.add_singleton_model(AgentNotificationsModel::new);
+    ctx.add_singleton_model(MissionControlModel::new);
     ctx.add_singleton_model(BlocklistAIPermissions::new);
     if launch_mode.supports_indexing() {
         ctx.add_singleton_model(RepoOutlines::new);
@@ -1365,28 +1368,46 @@ pub(crate) fn app_callbacks(is_integration_test: bool) -> warpui::platform::AppC
             if let Some(notification_data) = notification_response.data() {
                 let context: serde_json::Result<NotificationContext> =
                     serde_json::from_str(notification_data);
-                if let Ok(NotificationContext::BlockOrigin {
-                    window_id,
-                    pane_group_id,
-                    pane_id,
-                }) = context
-                {
-                    // Ensure the window ID exists, if so dispatch an action to focus
-                    // the correct pane.
-                    if ctx.window_ids().contains(&window_id)
-                        && let Some(root_view_id) = ctx.root_view_id(window_id)
-                    {
-                        ctx.dispatch_action(
-                            window_id,
-                            &[root_view_id],
-                            "root_view:handle_notification_click",
-                            &PaneViewLocator {
-                                pane_group_id,
-                                pane_id,
-                            },
-                            log::Level::Info,
-                        );
+                match context {
+                    Ok(NotificationContext::BlockOrigin {
+                        window_id,
+                        pane_group_id,
+                        pane_id,
+                    }) => {
+                        // Ensure the window ID exists, if so dispatch an action to focus
+                        // the correct pane.
+                        if ctx.window_ids().contains(&window_id)
+                            && let Some(root_view_id) = ctx.root_view_id(window_id)
+                        {
+                            ctx.dispatch_action(
+                                window_id,
+                                &[root_view_id],
+                                "root_view:handle_notification_click",
+                                &PaneViewLocator {
+                                    pane_group_id,
+                                    pane_id,
+                                },
+                                log::Level::Info,
+                            );
+                        }
                     }
+                    Ok(NotificationContext::Agent {
+                        window_id,
+                        terminal_view_id,
+                    }) => {
+                        if ctx.window_ids().contains(&window_id)
+                            && let Some(root_view_id) = ctx.root_view_id(window_id)
+                        {
+                            ctx.dispatch_action(
+                                window_id,
+                                &[root_view_id],
+                                "root_view:open_mission_control",
+                                &terminal_view_id,
+                                log::Level::Info,
+                            );
+                        }
+                    }
+                    Err(_) => {}
                 }
             }
         })),

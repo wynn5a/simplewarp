@@ -15,6 +15,7 @@ use crate::ai::blocklist::{BlocklistAIHistoryEvent, BlocklistAIHistoryModel};
 use crate::ai::llms::LLMPreferences;
 use crate::app_state::{LeafContents, TerminalPaneSnapshot};
 use crate::code::buffer_location::LocalOrRemotePath;
+use crate::mission_control::MissionControlModel;
 use crate::pane_group::{self, CodeSource, Direction, PaneGroup};
 use crate::persistence::{BlockCompleted, ModelEvent};
 use crate::session_management::SessionNavigationData;
@@ -420,6 +421,14 @@ fn handle_terminal_view_event(
         match event {
             Event::Escape => ctx.emit(pane_group::Event::Escape),
             Event::ExecuteCommand(event) => {
+                if !event.source.is_ai_command()
+                    && let Some(terminal_view) =
+                        group.terminal_view_from_pane_id(terminal_pane_id, ctx)
+                {
+                    MissionControlModel::handle(ctx).update(ctx, |model, ctx| {
+                        model.dismiss_failed(terminal_view.id(), ctx);
+                    });
+                }
                 ctx.emit(pane_group::Event::ExecuteCommand(event.clone()));
             }
             Event::Exited => {
@@ -449,12 +458,14 @@ fn handle_terminal_view_event(
                     terminal_pane.delete_blocks(ctx);
                 }
             }
-            Event::SendNotification(notification) => {
-                ctx.emit(pane_group::Event::SendNotification {
-                    notification: notification.clone(),
-                    pane_id,
-                })
-            }
+            Event::SendNotification {
+                notification,
+                source,
+            } => ctx.emit(pane_group::Event::SendNotification {
+                notification: notification.clone(),
+                source: *source,
+                pane_id,
+            }),
             Event::PluggableNotification { title, body } => {
                 let message = if let Some(t) = title {
                     format!("{t}: {body}")
