@@ -1189,7 +1189,7 @@ fn validate_url(url: &str) -> Result<(), &'static str> {
 }
 
 /// Reads a context window such as `200000`, `200,000`, `200k` or `1M`. `None` when left empty.
-fn parse_context_window(text: &str) -> Result<Option<u32>, &'static str> {
+pub(super) fn parse_context_window(text: &str) -> Result<Option<u32>, &'static str> {
     let text = text.trim().replace([',', '_'], "").to_ascii_lowercase();
     if text.is_empty() {
         return Ok(None);

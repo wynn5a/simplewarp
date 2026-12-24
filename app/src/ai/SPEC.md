@@ -35,7 +35,8 @@ an idle conversation sends the same summary request as `/compact`. Beside it, tw
 conversation's summed input and output tokens, with the cache split in the input tooltip. The
 controller compacts a
 conversation on its own (Settings > AI > Context, on by default): before a request once the context
-is within the reserve of the window, holding the request back until the summary is written, and
+is within the reserve of the window (or of the smaller one set there for auto-compaction, which
+changes neither the window the capsule shows nor the one a summary request must fit in), holding the request back until the summary is written, and
 after a request overflows the window, then resuming once; `/compact`, `/compact-and` and
 `/fork-and-compact` send the same summary request (how much to keep verbatim and the current
 usage), and the finished summary resets the usage to its compacted estimate. A held request is

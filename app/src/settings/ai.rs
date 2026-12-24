@@ -764,6 +764,16 @@ define_settings_group!(AISettings, settings: [
         description: "Whether the agent compacts a conversation automatically when its context window fills up.",
     }
 
+    compaction_context_window: CompactionContextWindow {
+        type: Option<u32>,
+        default: None,
+        supported_platforms: SupportedPlatforms::ALL,
+        surface: settings::SettingSurfaces::GUI,
+        private: false,
+        toml_path: "agents.warp_agent.context.compaction_context_window",
+        description: "Context window in tokens that auto-compaction works with, to compact earlier than the model requires. Has no effect above the model's own window, which is used when this is unset.",
+    }
+
     compaction_reserve_tokens: CompactionReserveTokens {
         type: u32,
         default: agent_harness::compaction::DEFAULT_RESERVE_TOKENS,
@@ -799,6 +809,7 @@ impl AISettings {
     pub fn compaction_settings(&self) -> CompactionSettings {
         CompactionSettings {
             enabled: *self.auto_compaction_enabled,
+            context_window: *self.compaction_context_window,
             reserve_tokens: *self.compaction_reserve_tokens,
             keep_recent_tokens: *self.compaction_keep_recent_tokens,
         }

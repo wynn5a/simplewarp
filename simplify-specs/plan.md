@@ -2293,6 +2293,9 @@ production path, that refusal is recognized, the conversation is compacted and i
 what it was told before. For a declared 128k window the summary of a ~900k-token session took 37,550
 input tokens by the provider's count.
 
+Follow-up: `agents.warp_agent.context.compaction_context_window` (Settings > Context, unset by
+default) lets auto-compaction work with a smaller window than the model's, for every profile.
+
 ## Risks
 
 - **The agent loop lives on the client.** The system prompt, tool schemas, and loop control the

@@ -42,6 +42,7 @@ use super::ai_shared::{
 };
 use super::custom_inference_modal::{
     CustomEndpointModal, CustomEndpointModalEvent, CustomEndpointModalViewState,
+    parse_context_window,
 };
 use super::remove_custom_endpoint_confirmation_dialog::{
     RemoveCustomEndpointConfirmationDialog, RemoveCustomEndpointConfirmationDialogEvent,
@@ -370,6 +371,7 @@ pub struct WarpAgentPageView {
     custom_inference_add_button: ViewHandle<ActionButton>,
     custom_endpoint_edit_buttons: Vec<ViewHandle<ActionButton>>,
 
+    compaction_window_editor: ViewHandle<EditorView>,
     compaction_reserve_editor: ViewHandle<EditorView>,
     compaction_keep_recent_editor: ViewHandle<EditorView>,
     /// The token-count fields whose text is not a token count in range.
@@ -379,6 +381,8 @@ pub struct WarpAgentPageView {
 /// A token-count setting of the Context section.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum CompactionTokenField {
+    /// Empty when unset; the other fields always have a value.
+    ContextWindow,
     Reserve,
     KeepRecent,
 }
@@ -387,29 +391,46 @@ impl CompactionTokenField {
     const MIN: u32 = MIN_TOKEN_SETTING;
     const MAX: u32 = MAX_TOKEN_SETTING;
 
-    fn value(self, app: &AppContext) -> u32 {
+    fn value(self, app: &AppContext) -> Option<u32> {
         let ai_settings = AISettings::as_ref(app);
         match self {
-            Self::Reserve => *ai_settings.compaction_reserve_tokens,
-            Self::KeepRecent => *ai_settings.compaction_keep_recent_tokens,
+            Self::ContextWindow => *ai_settings.compaction_context_window,
+            Self::Reserve => Some(*ai_settings.compaction_reserve_tokens),
+            Self::KeepRecent => Some(*ai_settings.compaction_keep_recent_tokens),
         }
     }
 
-    /// The setting's value, when `text` is one in range.
-    fn parse(text: &str) -> Option<u32> {
-        text.trim()
-            .parse::<u32>()
-            .ok()
-            .filter(|value| (Self::MIN..=Self::MAX).contains(value))
+    fn text(self, app: &AppContext) -> String {
+        self.value(app)
+            .map(|value| value.to_string())
+            .unwrap_or_default()
     }
 
-    /// Whether the field can be edited: the reserve only matters to auto-compaction, the kept
-    /// tokens to `/compact` too.
+    /// The value `text` gives the setting, or `None` when it is not a valid one.
+    fn parse(self, text: &str, app: &AppContext) -> Option<Option<u32>> {
+        match self {
+            Self::ContextWindow => {
+                let reserve = *AISettings::as_ref(app).compaction_reserve_tokens;
+                parse_context_window(text)
+                    .ok()
+                    .filter(|window| window.is_none_or(|window| window > reserve))
+            }
+            Self::Reserve | Self::KeepRecent => text
+                .trim()
+                .parse::<u32>()
+                .ok()
+                .filter(|value| (Self::MIN..=Self::MAX).contains(value))
+                .map(Some),
+        }
+    }
+
+    /// Whether the field can be edited: the window and the reserve only matter to auto-compaction,
+    /// the kept tokens to `/compact` too.
     fn is_editable(self, app: &AppContext) -> bool {
         let ai_settings = AISettings::as_ref(app);
         ai_settings.is_any_ai_enabled()
             && match self {
-                Self::Reserve => *ai_settings.auto_compaction_enabled,
+                Self::ContextWindow | Self::Reserve => *ai_settings.auto_compaction_enabled,
                 Self::KeepRecent => true,
             }
     }
@@ -524,6 +545,9 @@ impl WarpAgentPageView {
                 AISettingsChangedEvent::AutoCompactionEnabled => {
                     me.sync_token_count_editors(ctx);
                 }
+                AISettingsChangedEvent::CompactionContextWindow => {
+                    me.reset_token_count_editor(CompactionTokenField::ContextWindow, ctx);
+                }
                 AISettingsChangedEvent::CompactionReserveTokens => {
                     me.reset_token_count_editor(CompactionTokenField::Reserve, ctx);
                 }
@@ -571,6 +595,8 @@ impl WarpAgentPageView {
             ctx.notify();
         });
 
+        let compaction_window_editor =
+            Self::create_token_count_editor(CompactionTokenField::ContextWindow, ctx);
         let compaction_reserve_editor =
             Self::create_token_count_editor(CompactionTokenField::Reserve, ctx);
         let compaction_keep_recent_editor =
@@ -667,6 +693,7 @@ impl WarpAgentPageView {
             pending_remove_custom_endpoint_index: None,
             custom_inference_add_button,
             custom_endpoint_edit_buttons,
+            compaction_window_editor,
             compaction_reserve_editor,
             compaction_keep_recent_editor,
             invalid_token_fields: HashSet::new(),
@@ -683,7 +710,10 @@ impl WarpAgentPageView {
                 ..Default::default()
             };
             let mut editor = EditorView::single_line(options, ctx);
-            editor.set_buffer_text(&field.value(ctx).to_string(), ctx);
+            if field == CompactionTokenField::ContextWindow {
+                editor.set_placeholder_text("Auto", ctx);
+            }
+            editor.set_buffer_text(&field.text(ctx), ctx);
             editor
         });
         update_editor_interaction_state(editor.clone(), field.is_editable(ctx), ctx);
@@ -695,6 +725,7 @@ impl WarpAgentPageView {
 
     fn token_count_editor(&self, field: CompactionTokenField) -> &ViewHandle<EditorView> {
         match field {
+            CompactionTokenField::ContextWindow => &self.compaction_window_editor,
             CompactionTokenField::Reserve => &self.compaction_reserve_editor,
             CompactionTokenField::KeepRecent => &self.compaction_keep_recent_editor,
         }
@@ -709,7 +740,7 @@ impl WarpAgentPageView {
         match event {
             EditorEvent::Edited(_) => {
                 let text = self.token_count_editor(field).as_ref(ctx).buffer_text(ctx);
-                if CompactionTokenField::parse(&text).is_some() {
+                if field.parse(&text, ctx).is_some() {
                     self.invalid_token_fields.remove(&field);
                 } else {
                     self.invalid_token_fields.insert(field);
@@ -718,7 +749,7 @@ impl WarpAgentPageView {
             }
             EditorEvent::Enter | EditorEvent::Blurred => {
                 let text = self.token_count_editor(field).as_ref(ctx).buffer_text(ctx);
-                let Some(value) = CompactionTokenField::parse(&text) else {
+                let Some(value) = field.parse(&text, ctx) else {
                     // Leaving the field with a value that is not saved would show a setting that
                     // is not in effect.
                     if matches!(event, EditorEvent::Blurred) {
@@ -728,17 +759,27 @@ impl WarpAgentPageView {
                     return;
                 };
                 if value == field.value(ctx) {
+                    // `200k` and `200000` are the same setting; show the one form.
+                    if text != field.text(ctx) {
+                        self.reset_token_count_editor(field, ctx);
+                    }
                     return;
                 }
-                AISettings::handle(ctx).update(ctx, |settings, ctx| match field {
-                    CompactionTokenField::Reserve => {
-                        report_if_error!(settings.compaction_reserve_tokens.set_value(value, ctx));
+                AISettings::handle(ctx).update(ctx, |settings, ctx| match (field, value) {
+                    (CompactionTokenField::ContextWindow, window) => {
+                        report_if_error!(settings.compaction_context_window.set_value(window, ctx));
                     }
-                    CompactionTokenField::KeepRecent => {
+                    (CompactionTokenField::Reserve, Some(tokens)) => {
+                        report_if_error!(settings.compaction_reserve_tokens.set_value(tokens, ctx));
+                    }
+                    (CompactionTokenField::KeepRecent, Some(tokens)) => {
                         report_if_error!(
-                            settings.compaction_keep_recent_tokens.set_value(value, ctx)
+                            settings
+                                .compaction_keep_recent_tokens
+                                .set_value(tokens, ctx)
                         );
                     }
+                    (CompactionTokenField::Reserve | CompactionTokenField::KeepRecent, None) => {}
                 });
             }
             EditorEvent::Escape => ctx.emit(WarpAgentPageEvent::FocusModal),
@@ -785,7 +826,7 @@ impl WarpAgentPageView {
         field: CompactionTokenField,
         ctx: &mut ViewContext<Self>,
     ) {
-        let value = field.value(ctx).to_string();
+        let value = field.text(ctx);
         self.token_count_editor(field).update(ctx, |editor, ctx| {
             editor.set_buffer_text(&value, ctx);
         });
@@ -794,6 +835,7 @@ impl WarpAgentPageView {
 
     fn sync_token_count_editors(&mut self, ctx: &mut ViewContext<Self>) {
         for field in [
+            CompactionTokenField::ContextWindow,
             CompactionTokenField::Reserve,
             CompactionTokenField::KeepRecent,
         ] {
@@ -1653,6 +1695,15 @@ impl SettingsWidget for ContextCompactionWidget {
                 "When a conversation nears the model's context window, older messages are \
                  replaced with a summary so the agent can keep working.",
                 is_any_ai_enabled,
+                app,
+            ))
+            .with_child(Self::render_token_count_field(
+                view,
+                CompactionTokenField::ContextWindow,
+                "Auto-compaction context window",
+                "Compact as if the model had this context window, for example 300k. Leave empty to \
+                 use the model's own; a larger value has no effect.",
+                appearance,
                 app,
             ))
             .with_child(Self::render_token_count_field(

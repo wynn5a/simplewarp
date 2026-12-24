@@ -34,6 +34,9 @@ const MIN_USER_MESSAGE_TOKENS: u64 = 1_000;
 pub struct CompactionSettings {
     /// Whether the agent compacts on its own; `/compact` works either way.
     pub enabled: bool,
+    /// The window auto-compaction works with when the model's own is larger. `None` uses the
+    /// model's.
+    pub context_window: Option<u32>,
     pub reserve_tokens: u32,
     pub keep_recent_tokens: u32,
 }
@@ -42,6 +45,7 @@ impl Default for CompactionSettings {
     fn default() -> Self {
         Self {
             enabled: true,
+            context_window: None,
             reserve_tokens: DEFAULT_RESERVE_TOKENS,
             keep_recent_tokens: DEFAULT_KEEP_RECENT_TOKENS,
         }
@@ -50,19 +54,32 @@ impl Default for CompactionSettings {
 
 impl CompactionSettings {
     /// The settings with each token count clamped to [`MIN_TOKEN_SETTING`]..=[`MAX_TOKEN_SETTING`],
-    /// so a hand-edited settings file cannot turn compaction into nonsense.
+    /// so a hand-edited settings file cannot turn compaction into nonsense. The window is kept above
+    /// the reserve, since a reserve that fills it turns auto-compaction off.
     pub fn clamped(self) -> Self {
         let clamp = |tokens: u32| tokens.clamp(MIN_TOKEN_SETTING, MAX_TOKEN_SETTING);
+        let reserve_tokens = clamp(self.reserve_tokens);
         Self {
-            reserve_tokens: clamp(self.reserve_tokens),
+            context_window: self
+                .context_window
+                .map(|window| window.max(reserve_tokens + MIN_TOKEN_SETTING)),
+            reserve_tokens,
             keep_recent_tokens: clamp(self.keep_recent_tokens),
             ..self
         }
     }
 
+    /// The window that compaction works with for a model with `window`.
+    pub fn compaction_window(&self, window: u32) -> u32 {
+        self.context_window.map_or(window, |own| own.min(window))
+    }
+
     /// The usage above which a conversation is compacted.
     pub fn threshold(&self, window: u32) -> u64 {
-        u64::from(window.saturating_sub(self.reserve_tokens))
+        u64::from(
+            self.compaction_window(window)
+                .saturating_sub(self.reserve_tokens),
+        )
     }
 
     /// The tokens to keep verbatim in a window of this size.

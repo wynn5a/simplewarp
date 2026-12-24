@@ -15,7 +15,8 @@ for the request in flight that a resend replaces rather than adds to, the effect
 window = the model's window capped by the execution profile's limit, and the compact `42k` /
 `1.2M` format), and compaction (`compaction`, ported from pi and extended, see
 [P5](../../specs/plans/native-agent-harness/p5-compaction-quality.md): when to compact — past
-`window − reserve_tokens`, waiting for new content when the last compaction stayed above that —
+`window − reserve_tokens`, where the window is the model's or the smaller one set for
+auto-compaction, waiting for new content when the last compaction stayed above that —
 how much to keep verbatim, the cut that keeps about `keep_recent_tokens` at a user or assistant
 entry and never between a tool call and its results (and marks a turn split inside), the
 read/modified file lists, the block of the user's own summarized messages, the shortening of older tool results in the kept

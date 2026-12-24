@@ -366,6 +366,7 @@ fn custom_instructions_are_added_as_a_focus() {
 #[test]
 fn token_settings_are_clamped_to_a_sane_range() {
     let settings = CompactionSettings {
+        context_window: None,
         enabled: true,
         reserve_tokens: 0,
         keep_recent_tokens: u32::MAX,
@@ -402,4 +403,26 @@ fn a_share_of_a_text_keeps_both_its_ends() {
     assert!(cut.starts_with("start") && cut.ends_with("end"));
     assert!(cut.len() < 200, "{}", cut.len());
     assert_eq!(cut_to_share(&text, 1.), text);
+}
+
+#[test]
+fn the_configured_window_compacts_earlier_but_never_later() {
+    let settings = CompactionSettings {
+        context_window: Some(300_000),
+        ..CompactionSettings::default()
+    };
+    assert_eq!(settings.threshold(1_000_000), 283_616);
+    assert!(!should_compact(283_616, 1_000_000, &settings, None));
+    assert!(should_compact(283_617, 1_000_000, &settings, None));
+    assert_eq!(settings.threshold(200_000), 183_616);
+}
+
+#[test]
+fn a_configured_window_within_the_reserve_does_not_turn_compaction_off() {
+    let settings = CompactionSettings {
+        context_window: Some(5_000),
+        ..CompactionSettings::default()
+    }
+    .clamped();
+    assert_eq!(settings.threshold(1_000_000), 1_000);
 }

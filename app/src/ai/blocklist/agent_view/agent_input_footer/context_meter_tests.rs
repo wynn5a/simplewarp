@@ -53,6 +53,30 @@ fn critical_past_the_auto_compaction_threshold() {
 }
 
 #[test]
+fn a_smaller_compaction_window_moves_the_levels_but_not_the_usage() {
+    let settings = CompactionSettings {
+        context_window: Some(100_000),
+        ..CompactionSettings::default()
+    };
+    let level = |tokens, settings| {
+        context_meter(usage(tokens), WINDOW, settings, ConversationActivity::Idle).level
+    };
+    assert_eq!(level(79_000, settings), MeterLevel::Normal);
+    assert_eq!(level(80_000, settings), MeterLevel::Warning);
+    assert_eq!(level(84_000, settings), MeterLevel::Critical);
+
+    let meter = context_meter(usage(80_000), WINDOW, settings, ConversationActivity::Idle);
+    assert_eq!(meter.usage_label, "80.0k/200k");
+    assert!(meter.tooltip_detail.starts_with("Auto-compacts at 84k"));
+
+    let off = CompactionSettings {
+        enabled: false,
+        ..settings
+    };
+    assert_eq!(level(84_000, off), MeterLevel::Normal);
+}
+
+#[test]
 fn without_auto_compaction_only_overflow_is_critical() {
     let settings = CompactionSettings {
         enabled: false,

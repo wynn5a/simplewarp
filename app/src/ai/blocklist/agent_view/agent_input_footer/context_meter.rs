@@ -1,7 +1,7 @@
 //! What the footer's usage capsules show for a conversation: how full the context window is, how
 //! urgent that is, whether clicking it compacts the conversation, and the tokens sent and received.
 
-use agent_harness::budget::{ContextUsage, WARNING_FRACTION, format_tokens};
+use agent_harness::budget::{ContextUsage, format_tokens};
 use agent_harness::compaction::CompactionSettings;
 use persistence::model::ConversationTokenUsage;
 
@@ -18,7 +18,7 @@ pub(super) enum ConversationActivity {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum MeterLevel {
     Normal,
-    /// At or above [`WARNING_FRACTION`] of the window.
+    /// Near the end of the window, or of the smaller one that auto-compaction works with.
     Warning,
     /// Past the auto-compaction threshold, or over the window itself.
     Critical,
@@ -47,10 +47,15 @@ pub(super) fn context_meter(
     let fraction = usage.fraction_used(window).unwrap_or(0.);
     let percent = (fraction * 100.).round() as u64;
     let threshold = compaction.threshold(window);
+    let warning_window = if compaction.enabled {
+        compaction.compaction_window(window)
+    } else {
+        window
+    };
 
     let level = if fraction >= 1. || (compaction.enabled && used >= threshold) {
         MeterLevel::Critical
-    } else if fraction >= WARNING_FRACTION {
+    } else if usage.is_near_limit(warning_window) {
         MeterLevel::Warning
     } else {
         MeterLevel::Normal
