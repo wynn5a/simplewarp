@@ -26,7 +26,7 @@ that pointed the client at a local warp-server instance is gone, along with its 
 - `cargo clippy --workspace --exclude warp_completer --all-targets --tests -- -D warnings`, then
   `cargo clippy -p warp --all-targets --tests -- -D warnings` and
   `cargo clippy -p warp_completer --all-targets --tests -- -D warnings` - Run clippy the way
-  `./script/presubmit` and CI do (no `--all-features`: `warp_completer` has feature-gated WIP code)
+  `./script/presubmit` does (no `--all-features`: `warp_completer` has feature-gated WIP code)
 - `./script/run-clang-format.py -r --extensions 'c,h,cpp,m' ./crates/warpui/src/ ./app/src/` - Format C/C++/Obj-C code
 - `find . -name "*.wgsl" -exec wgslfmt --check {} +` - Check WGSL shader formatting
 

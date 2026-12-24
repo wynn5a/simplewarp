@@ -2314,6 +2314,10 @@ Format, the three clippy runs, 6,568/6,568 tests (6,576 before; the 8 fewer cove
 doc tests pass on macOS. Not run: clang-format and wgslfmt (not installed), and any Linux or Windows
 build, although a few files compiled only there were edited.
 
+Follow-up: deleted `.github/workflows/ci.yml` and the nextest `ci` profile only it used. Its entry job
+required the repository owner to be `warpdotdev`, so it never ran here. `./script/presubmit` is the
+check to run; `release.yml` still builds macOS, Linux and Windows.
+
 ## Risks
 
 - **The agent loop lives on the client.** The system prompt, tool schemas, and loop control the
