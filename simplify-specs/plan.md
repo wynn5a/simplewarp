@@ -2318,6 +2318,20 @@ Follow-up: deleted `.github/workflows/ci.yml` and the nextest `ci` profile only 
 required the repository owner to be `warpdotdev`, so it never ran here. `./script/presubmit` is the
 check to run; `release.yml` still builds macOS, Linux and Windows.
 
+## Follow-up — SSH host denylist, Blocks icon, Dock tile plugin
+
+- **SSH host denylist works again.** Upstream's tmux removal (`57062bd92`) dropped the check and the
+  settings UI but kept `warpify.ssh.ssh_hosts_denylist`. Each new shell now gets the list as
+  `WARP_SSH_HOSTS_DENYLIST`, and the `ssh` wrapper in bash, zsh and fish opens matching hosts with
+  plain ssh. `warpify/ssh_host_pattern.rs` translates the regexes to POSIX extended syntax; word
+  boundaries have no equivalent, so the settings page rejects them and `settings.toml` ones are
+  skipped with a warning. PowerShell, which has no wrapper, checks the list before its Warpify prompt.
+  Settings > Warpify > SSH has a "Denylisted hosts" list.
+- **Blocks icon.** Added the missing `bundled/svg/block.svg` that `QueryFilter::Blocks` names.
+- **Dock tile plugin deleted.** It was never registered with macOS and served only as a container for
+  the alternate app icons. Those now live in `app/channels/stable/icon/alternate` and are bundled to
+  `Contents/Resources/app_icons`.
+
 ## Risks
 
 - **The agent loop lives on the client.** The system prompt, tool schemas, and loop control the

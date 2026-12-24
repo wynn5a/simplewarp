@@ -1,4 +1,5 @@
 use anyhow::Result;
+use itertools::Itertools;
 use lazy_static::lazy_static;
 use regex::Regex;
 use settings::macros::{maybe_define_setting, register_settings_events};
@@ -7,6 +8,7 @@ use warp_errors::report_error;
 use warp_util::path::ShellFamily;
 use warpui::{AppContext, Entity, ModelContext, SingletonEntity};
 
+use super::ssh_host_pattern::to_posix_pattern;
 use crate::terminal::ssh::util::{SshWarpifyCommand, parse_interactive_ssh_command};
 
 // Cannot directly use Vec<Regex> here b/c Regex doesn't impl Eq, Serialize, and Deserialize.
@@ -37,7 +39,7 @@ maybe_define_setting!(SshHostsDenylist, group: WarpifySettings, {
     surface: settings::SettingSurfaces::GUI,
     private: false,
     toml_path: "warpify.ssh.ssh_hosts_denylist",
-    description: "SSH hosts that should not trigger the warpification prompt.",
+    description: "Regex patterns for SSH hosts to open with plain ssh, without SimpleWarp features.",
 });
 
 maybe_define_setting!(EnableSshWarpification, group: WarpifySettings, {
@@ -93,8 +95,6 @@ pub struct WarpifySettings {
     pub parsed_subshell_command_denylist: Vec<Result<Regex, regex::Error>>,
 
     /// A list of hosts that we shouldn't attempt to warpify. This supports regex.
-    /// These can be added either b/c the "don't ask again" button was clicked in the trigger banner,
-    /// or it was added explicitly on the Warpify settings page.
     /// While this could live in the `SshSettings` group, the custom processing shared with the other
     /// subshell logic better justifies it living in the `WarpifySettings` group.
     pub ssh_hosts_denylist: SshHostsDenylist,
@@ -420,6 +420,54 @@ impl WarpifySettings {
             .any(|command_regex| command_regex.is_match(command))
     }
 
+    /// Whether `command` opens an interactive ssh session to a denylisted host.
+    pub fn is_denylisted_ssh_command(&self, command: &str) -> bool {
+        let Some(destination) = parse_interactive_ssh_command(command.trim()).and_then(|c| c.host)
+        else {
+            return false;
+        };
+        let host = destination.strip_prefix("ssh://").map_or_else(
+            || host_without_user(&destination),
+            |uri| host_without_user(uri).split(':').next().unwrap_or_default(),
+        );
+        self.parsed_ssh_hosts_denylist
+            .iter()
+            .flatten()
+            .any(|regex| regex.is_match(&destination) || regex.is_match(host))
+    }
+
+    /// The whole SSH host denylist as one POSIX extended regex, empty if there is nothing to match.
+    pub fn ssh_hosts_denylist_posix_pattern(&self) -> String {
+        self.ssh_hosts_denylist
+            .iter()
+            .filter_map(|pattern| {
+                let posix_pattern = to_posix_pattern(pattern);
+                if posix_pattern.is_none() {
+                    log::warn!("Ignoring an SSH host denylist pattern that shells cannot match");
+                }
+                posix_pattern
+            })
+            .join("|")
+    }
+
+    pub fn denylist_ssh_host(&mut self, host_to_denylist: &str, ctx: &mut ModelContext<Self>) {
+        let mut new_denylist = self.ssh_hosts_denylist.to_vec();
+        new_denylist.push(host_to_denylist.trim().to_owned());
+        self.ssh_hosts_denylist
+            .set_value(new_denylist, ctx)
+            .expect("ssh_hosts_denylist failed to serialize");
+        ctx.notify();
+    }
+
+    pub fn remove_denylisted_ssh_host(&mut self, index: usize, ctx: &mut ModelContext<Self>) {
+        let mut new_denylist = self.ssh_hosts_denylist.to_vec();
+        new_denylist.remove(index);
+        self.ssh_hosts_denylist
+            .set_value(new_denylist, ctx)
+            .expect("ssh_hosts_denylist failed to serialize");
+        ctx.notify();
+    }
+
     pub fn remove_denylisted_subshell_command(
         &mut self,
         index: usize,
@@ -441,6 +489,12 @@ impl WarpifySettings {
             .expect("added_subshell_commands failed to serialize");
         ctx.notify();
     }
+}
+
+fn host_without_user(destination: &str) -> &str {
+    destination
+        .rsplit_once('@')
+        .map_or(destination, |(_, host)| host)
 }
 
 #[cfg(test)]

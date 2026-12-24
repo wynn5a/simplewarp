@@ -1,5 +1,6 @@
 pub mod render;
 pub mod settings;
+pub mod ssh_host_pattern;
 pub mod success_block;
 pub mod trigger_state;
 

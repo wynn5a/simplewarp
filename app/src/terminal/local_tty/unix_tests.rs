@@ -20,6 +20,7 @@ fn host_bash_command_sets_history_size_sentinels() {
         None,
         false,
         false,
+        "^prod$".to_owned(),
         false,
         false,
         true,
@@ -52,6 +53,7 @@ fn host_non_bash_command_does_not_set_history_size_sentinels() {
         None,
         false,
         false,
+        "^prod$".to_owned(),
         false,
         false,
         true,
@@ -73,6 +75,7 @@ fn docker_sandbox_command_sets_history_size_sentinels() {
         HashMap::new(),
         false,
         false,
+        "^prod$".to_owned(),
         false,
         false,
         true,
@@ -93,5 +96,26 @@ fn docker_sandbox_command_sets_history_size_sentinels() {
     assert_eq!(
         env_value(&command, "WARP_INITIAL_HISTSIZE"),
         Some(Some(BASH_HISTORY_SIZE_SENTINEL.to_owned()))
+    );
+}
+
+#[test]
+fn host_command_passes_the_ssh_hosts_denylist() {
+    let command = build_host_shell_command(
+        shell_starter(ShellType::Zsh, "/bin/zsh"),
+        None,
+        HashMap::new(),
+        None,
+        true,
+        false,
+        "^prod$".to_owned(),
+        false,
+        false,
+        true,
+    );
+
+    assert_eq!(
+        env_value(&command, "WARP_SSH_HOSTS_DENYLIST"),
+        Some(Some("^prod$".to_owned()))
     );
 }

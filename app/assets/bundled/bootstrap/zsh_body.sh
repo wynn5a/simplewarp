@@ -1014,6 +1014,22 @@ if [[ -z $WARP_BOOTSTRAPPED ]]; then
           fi
       }
 
+      # Whether the destination parsed by is_interactive_ssh_session, or its host alone, matches the
+      # user's denylist of hosts to open with plain ssh.
+      function warp_is_ssh_host_denylisted() {
+          [[ -n "${WARP_SSH_HOSTS_DENYLIST:-}" ]] || return 1
+          # Matching sets these, and must use POSIX syntax whatever the user's options.
+          local MATCH MBEGIN MEND match mbegin mend
+          setopt localoptions no_re_match_pcre
+          local destination="$ARGS"
+          local host="${destination#ssh://}"
+          host="${host##*@}"
+          if [[ "$destination" == ssh://* ]]; then
+              host="${host%%:*}"
+          fi
+          [[ "$destination" =~ $WARP_SSH_HOSTS_DENYLIST || "$host" =~ $WARP_SSH_HOSTS_DENYLIST ]]
+      }
+
       function warp_ssh_helper() {
           local remote_session_id=$(command -p od -An -N8 -tu8 /dev/urandom 2>/dev/null | command -p tr -d ' \n')
           if [[ -z "$remote_session_id" || "$remote_session_id" == "0" ]]; then
@@ -1160,8 +1176,8 @@ esac
           if is_interactive_ssh_session "$@"; then
               warp_send_json_message "{\"hook\": \"PreInteractiveSSHSession\", \"value\": {\"session_id\": $WARP_SESSION_ID}}"
 
-              # If the SSH wrapper is not enabled for this session, don't use it.
-              if [ "$WARP_USE_SSH_WRAPPER" = "1" ]; then
+              # If the SSH wrapper is not enabled for this session or host, don't use it.
+              if [ "$WARP_USE_SSH_WRAPPER" = "1" ] && ! warp_is_ssh_host_denylisted; then
                 local TRACE_FLAG_IF_WARP_SHELL_DEBUG_MODE=""
                 if [[ "$WARP_SHELL_DEBUG_MODE" == "1" ]]; then
                     TRACE_FLAG_IF_WARP_SHELL_DEBUG_MODE="-x"

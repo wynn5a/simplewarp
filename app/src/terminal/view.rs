@@ -7593,7 +7593,8 @@ impl TerminalView {
                         .is_compatible_subshell_command(warpify_command, shell_family);
                 let command_is_denylisted = warpify_settings
                     .is_denylisted_subshell_command(command)
-                    || warpify_settings.is_denylisted_subshell_command(warpify_command);
+                    || warpify_settings.is_denylisted_subshell_command(warpify_command)
+                    || warpify_settings.is_denylisted_ssh_command(warpify_command);
                 // Never warpify or surface warpification for agent-requested commands.
                 let has_ai_metadata = self
                     .model

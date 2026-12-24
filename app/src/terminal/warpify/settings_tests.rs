@@ -240,3 +240,63 @@ fn test_wsl_subshell_detection_fail() {
         )
     });
 }
+
+#[test]
+fn test_ssh_command_to_denylisted_host_is_denylisted() {
+    App::test((), |mut app| async move {
+        initialize_settings_for_tests(&mut app);
+
+        WarpifySettings::handle(&app).update(&mut app, |settings, ctx| {
+            settings.denylist_ssh_host("^prod$", ctx);
+            settings.denylist_ssh_host("deploy@", ctx);
+        });
+
+        app.read(|ctx| {
+            let settings = WarpifySettings::as_ref(ctx);
+            for command in [
+                "ssh prod",
+                "ssh -p 22 root@prod",
+                "ssh ssh://root@prod:22",
+                "ssh deploy@staging",
+            ] {
+                assert!(settings.is_denylisted_ssh_command(command), "{command}");
+            }
+            for command in [
+                "ssh prod-web",
+                "ssh root@staging",
+                "ssh prod uptime",
+                "ls prod",
+            ] {
+                assert!(!settings.is_denylisted_ssh_command(command), "{command}");
+            }
+        });
+    });
+}
+
+#[test]
+fn test_ssh_hosts_denylist_posix_pattern_skips_unusable_patterns() {
+    App::test((), |mut app| async move {
+        initialize_settings_for_tests(&mut app);
+
+        app.read(|ctx| {
+            assert_eq!(
+                WarpifySettings::as_ref(ctx).ssh_hosts_denylist_posix_pattern(),
+                ""
+            );
+        });
+
+        WarpifySettings::handle(&app).update(&mut app, |settings, ctx| {
+            for pattern in ["^prod$", "(", "", r"\bweb", "db.internal"] {
+                settings.denylist_ssh_host(pattern, ctx);
+            }
+            settings.remove_denylisted_ssh_host(0, ctx);
+        });
+
+        app.read(|ctx| {
+            assert_eq!(
+                WarpifySettings::as_ref(ctx).ssh_hosts_denylist_posix_pattern(),
+                "db.internal"
+            );
+        });
+    });
+}

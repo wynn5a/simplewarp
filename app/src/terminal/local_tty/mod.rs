@@ -102,6 +102,10 @@ pub struct PtyOptions {
     /// verified with `ssh -O check`) instead of always creating its own.
     #[serde(default)]
     pub reuse_ssh_control_master: bool,
+    /// POSIX extended regex for the hosts the SSH wrapper must leave to plain `ssh`. Empty when
+    /// the denylist is.
+    #[serde(default)]
+    pub ssh_hosts_denylist: String,
     pub shell_debug_mode: bool,
     pub honor_ps1: bool,
     /// Whether the Node.js Version context chip is enabled for this session. When

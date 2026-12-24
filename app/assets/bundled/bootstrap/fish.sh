@@ -673,6 +673,20 @@ if test "$WARP_IS_LOCAL_SHELL_SESSION" = "1"
         if [ (count $argv) -ne 1 ]
             return 1
         end
+
+        set -g WARP_SSH_DESTINATION $argv[1]
+    end
+
+    # Whether the destination parsed by is_interactive_ssh_session, or its host alone, matches the
+    # user's denylist of hosts to open with plain ssh.
+    function warp_is_ssh_host_denylisted
+        test -n "$WARP_SSH_HOSTS_DENYLIST"
+        or return 1
+        set -l host (string replace -r '^ssh://' '' -- $WARP_SSH_DESTINATION | string replace -r '^.*@' '')
+        if string match -q 'ssh://*' -- $WARP_SSH_DESTINATION
+            set host (string replace -r ':.*$' '' -- $host)
+        end
+        string match -rq -- $WARP_SSH_HOSTS_DENYLIST $WARP_SSH_DESTINATION $host
     end
 
     function warp_ssh_helper
@@ -812,7 +826,7 @@ esac
         if is_interactive_ssh_session $argv
             warp_send_json_message "{\"hook\": \"PreInteractiveSSHSession\", \"value\": {\"session_id\": $WARP_SESSION_ID}}"
 
-            if [ "$WARP_USE_SSH_WRAPPER" = "1" ]
+            if [ "$WARP_USE_SSH_WRAPPER" = "1" ]; and not warp_is_ssh_host_denylisted
                 if test $WARP_SHELL_DEBUG_MODE
                     set -g TRACE_FLAG_IF_WARP_SHELL_DEBUG_MODE "-x"
                 else

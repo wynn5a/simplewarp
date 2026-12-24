@@ -591,6 +591,7 @@ impl TerminalManager {
             && *SshSettings::as_ref(ctx)
                 .reuse_existing_control_master
                 .value();
+        let ssh_hosts_denylist = WarpifySettings::as_ref(ctx).ssh_hosts_denylist_posix_pattern();
 
         let size: SizeInfo = model.lock().block_list().size().to_owned();
         let options = PtyOptions {
@@ -601,6 +602,7 @@ impl TerminalManager {
             env_vars,
             enable_ssh_wrapper,
             reuse_ssh_control_master,
+            ssh_hosts_denylist,
             shell_debug_mode: is_shell_debug_mode_enabled,
             honor_ps1: is_honor_ps1_enabled,
             node_version_chip_enabled,
