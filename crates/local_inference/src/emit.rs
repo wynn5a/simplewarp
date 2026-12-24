@@ -32,8 +32,10 @@ use warp_multi_agent_api as api;
 use warp_multi_agent_api::client_action::Action;
 
 use crate::compaction::Outcome;
+use crate::convert::{ToolResult, ToolUse, Turn};
 use crate::mcp::McpCatalog;
 use crate::provider::{Delta, StopReason, TokenUsage};
+use crate::recall::{self, Archive};
 use crate::{convert, inputs, tools};
 
 /// Builds the response events for one reply.
@@ -74,7 +76,15 @@ pub struct Emitter {
     mcp: McpCatalog,
     /// The model that the request names, reported with the token usage.
     model_id: String,
+    /// The usage of the provider request that is being answered.
     usage: TokenUsage,
+    /// The usage of the requests before it, when the reply took more than one.
+    earlier_usage: Vec<api::response_event::stream_finished::TokenUsage>,
+    /// What `recall_history` searches, when this reply is offered it.
+    archive: Option<Archive>,
+    /// The text and the reasoning of the current provider request.
+    round_text: String,
+    round_reasoning: String,
     /// True when later requests send this reply's reasoning back, so it stays in the context.
     replays_reasoning: bool,
     /// The reasoning streamed so far, for a provider that does not count it.
@@ -133,6 +143,10 @@ impl Emitter {
                 .map(|config| config.base.clone())
                 .unwrap_or_default(),
             usage: TokenUsage::default(),
+            earlier_usage: Vec::new(),
+            archive: None,
+            round_text: String::new(),
+            round_reasoning: String::new(),
             replays_reasoning: false,
             reasoning_estimate: TokenEstimate::default(),
         }
@@ -142,6 +156,12 @@ impl Emitter {
     /// [`crate::ProviderTarget::replays_reasoning`].
     pub fn replaying_reasoning(mut self, replays_reasoning: bool) -> Self {
         self.replays_reasoning = replays_reasoning;
+        self
+    }
+
+    /// Lets the reply call `recall_history`, which searches `archive`.
+    pub(crate) fn with_archive(mut self, archive: Option<Archive>) -> Self {
+        self.archive = archive;
         self
     }
 
@@ -336,6 +356,78 @@ impl Emitter {
         })
     }
 
+    /// Answers a round of the reply in which the model only called `recall_history`: the events
+    /// that store the calls and their results, and the turns that the next provider request adds.
+    ///
+    /// `None` when the round called nothing or a tool that the client runs. [`Self::finish`] then
+    /// ends the reply.
+    pub(crate) fn answer_recalls(&mut self) -> Option<(Vec<api::ResponseEvent>, [Turn; 2])> {
+        self.archive.as_ref()?;
+        if self.pending_tools.is_empty()
+            || !self
+                .pending_tools
+                .values()
+                .all(|pending| pending.name == recall::NAME)
+        {
+            return None;
+        }
+        let pending = std::mem::take(&mut self.pending_tools);
+        let mut tool_calls = Vec::new();
+        let mut results = Vec::new();
+        let mut call_messages = Vec::new();
+        let mut result_messages = Vec::new();
+        for call in pending.into_values() {
+            let arguments = parse_arguments(&call.arguments);
+            let content = self.recall(&arguments);
+            call_messages.push(message(api::message::Message::ToolCall(
+                recall::call_to_proto(&call.id, &arguments),
+            )));
+            result_messages.push(message(api::message::Message::ToolCallResult(
+                recall::result_to_proto(&call.id, &content),
+            )));
+            tool_calls.push(ToolUse {
+                id: call.id.clone(),
+                name: call.name,
+                arguments,
+            });
+            results.push(ToolResult {
+                id: call.id,
+                content,
+                is_error: false,
+            });
+        }
+        call_messages.append(&mut result_messages);
+        let events = vec![actions_event(vec![Action::AddMessagesToTask(
+            api::client_action::AddMessagesToTask {
+                task_id: self.task_id.clone(),
+                messages: call_messages,
+            },
+        )])];
+
+        // What follows is a new message after the results, and is counted on its own.
+        self.earlier_usage.extend(self.token_usage());
+        self.usage = TokenUsage::default();
+        self.reasoning_estimate = TokenEstimate::default();
+        self.text_message_id = None;
+        self.reasoning_message_id = None;
+        let turns = [
+            Turn::Assistant {
+                text: std::mem::take(&mut self.round_text),
+                reasoning: std::mem::take(&mut self.round_reasoning),
+                tool_calls,
+            },
+            Turn::ToolResults(results),
+        ];
+        Some((events, turns))
+    }
+
+    fn recall(&self, arguments: &Value) -> String {
+        self.archive
+            .as_ref()
+            .map(|archive| archive.answer(arguments))
+            .unwrap_or_default()
+    }
+
     /// The events that close the reply: the tool calls, then the commit and the finish.
     pub fn finish(&mut self, reason: StopReason) -> Vec<api::ResponseEvent> {
         if self.usage != TokenUsage::default() {
@@ -360,15 +452,28 @@ impl Emitter {
         } else {
             pending_tools
         };
-        let tool_messages = pending_tools
+        let mut recalled = Vec::new();
+        let mut tool_messages = pending_tools
             .into_values()
             .filter_map(|pending| {
                 let arguments = parse_arguments(&pending.arguments);
+                // Called along with a tool that the client runs: the next request shows the model
+                // both results.
+                if pending.name == recall::NAME && self.archive.is_some() {
+                    let content = self.recall(&arguments);
+                    recalled.push(message(api::message::Message::ToolCallResult(
+                        recall::result_to_proto(&pending.id, &content),
+                    )));
+                    return Some(message(api::message::Message::ToolCall(
+                        recall::call_to_proto(&pending.id, &arguments),
+                    )));
+                }
                 let call = tools::to_proto(&pending.id, &pending.name, &arguments)
                     .or_else(|| self.mcp.to_proto(&pending.id, &pending.name, &arguments))?;
                 Some(message(api::message::Message::ToolCall(call)))
             })
             .collect::<Vec<_>>();
+        tool_messages.append(&mut recalled);
 
         if !tool_messages.is_empty() {
             actions.push(Action::AddMessagesToTask(
@@ -432,7 +537,10 @@ impl Emitter {
             event(api::response_event::Type::Finished(
                 api::response_event::StreamFinished {
                     reason: Some(finish),
-                    token_usage: self.token_usage().into_iter().collect(),
+                    token_usage: std::mem::take(&mut self.earlier_usage)
+                        .into_iter()
+                        .chain(self.token_usage())
+                        .collect(),
                     conversation_usage_metadata,
                     ..Default::default()
                 },
@@ -501,6 +609,9 @@ impl Emitter {
                 "summarization.conversation_summary.summary",
             )];
         }
+        if self.archive.is_some() {
+            self.round_text.push_str(&text);
+        }
         match self.text_message_id.clone() {
             Some(id) => vec![append_action(
                 &self.task_id,
@@ -525,6 +636,9 @@ impl Emitter {
         // A summary's reasoning would replay as an empty reply after the summary.
         if self.summary_message_id.is_some() {
             return Vec::new();
+        }
+        if self.archive.is_some() {
+            self.round_reasoning.push_str(&reasoning);
         }
         match self.reasoning_message_id.clone() {
             Some(id) => vec![append_action(

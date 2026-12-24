@@ -3,6 +3,7 @@
 //! See `SPEC.md` for what each layer measures and how to read the numbers.
 
 pub mod case;
+pub mod hard;
 pub mod report;
 pub mod retention;
 pub mod simulate;

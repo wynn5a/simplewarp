@@ -10,7 +10,7 @@ use compaction_eval::retention::{
 };
 use compaction_eval::simulate::{self, Report};
 use compaction_eval::tokens::Counter;
-use compaction_eval::{store, synthetic};
+use compaction_eval::{hard, store, synthetic};
 
 #[derive(Parser)]
 #[command(about = "Measures how well agent-mode context compaction works")]
@@ -52,6 +52,9 @@ struct Retention {
     /// Sends the requests, to the endpoint in `LOCAL_INFERENCE_*`. This costs money.
     #[arg(long)]
     run: bool,
+    /// Uses the dense cases, which are longer and harder, instead of the usual ones.
+    #[arg(long)]
+    hard: bool,
     /// Only these cases.
     #[arg(long, value_delimiter = ',')]
     cases: Vec<String>,
@@ -117,7 +120,12 @@ fn offline(options: Offline) -> anyhow::Result<()> {
 }
 
 fn retention(options: Retention) -> anyhow::Result<()> {
-    let cases = synthetic::cases()
+    let cases = if options.hard {
+        hard::cases()
+    } else {
+        synthetic::cases()
+    };
+    let cases = cases
         .into_iter()
         .filter(|case| options.cases.is_empty() || options.cases.contains(&case.id))
         .collect::<Vec<Case>>();

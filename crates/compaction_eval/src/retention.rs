@@ -210,6 +210,7 @@ impl ReplyCollector {
 
         match message.message.as_ref() {
             Some(Message::AgentOutput(output)) => self.text.push_str(&output.text),
+            Some(Message::ToolCall(_)) => self.text.push('\n'),
             Some(Message::Summarization(summarization)) => {
                 if let Some(SummaryType::ConversationSummary(summary)) =
                     summarization.summary_type.as_ref()
@@ -504,7 +505,7 @@ fn question_text(probes: &[Probe]) -> String {
         .join("\n");
     format!(
         "Pause the work and answer these questions about our conversation so far. Use only what \
-         the conversation says; do not call tools and do not guess. Answer each question on one \
+         the conversation says: do not guess, run commands or read files. Answer each question on one \
          line, as its number, a period and the answer. Quote paths, names, values and error \
          messages exactly. If the conversation does not say, answer `unknown`.\n\n{questions}"
     )

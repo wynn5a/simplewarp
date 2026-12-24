@@ -183,17 +183,13 @@ pub fn plan(request: &api::Request) -> Option<Plan> {
     }
 
     let user_messages = history
-        .summarized_user_messages
+        .summarized
         .iter()
-        .chain(
-            history.turns[..summarized_end]
-                .iter()
-                .filter_map(|turn| match turn {
-                    Turn::User(text) => Some(text),
-                    Turn::Assistant { .. } | Turn::ToolResults(_) => None,
-                }),
-        )
-        .map(String::as_str)
+        .chain(&history.turns[..summarized_end])
+        .filter_map(|turn| match turn {
+            Turn::User(text) => Some(text.as_str()),
+            Turn::Assistant { .. } | Turn::ToolResults(_) => None,
+        })
         .collect::<Vec<_>>();
     let user_messages = format_user_messages(&user_messages, summarize.keep_recent_tokens);
 

@@ -24,13 +24,13 @@ pub fn cases() -> Vec<Case> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Language {
+pub(crate) enum Language {
     English,
     Chinese,
 }
 
 /// SplitMix64: varied filler that is the same on every run.
-struct Sequence(u64);
+pub(crate) struct Sequence(u64);
 
 impl Sequence {
     fn seeded(text: &str) -> Self {
@@ -48,7 +48,7 @@ impl Sequence {
         mixed ^ (mixed >> 31)
     }
 
-    fn below(&mut self, limit: usize) -> usize {
+    pub(crate) fn below(&mut self, limit: usize) -> usize {
         (self.next() % limit as u64) as usize
     }
 
@@ -180,7 +180,7 @@ fn source_path(seq: &mut Sequence) -> String {
     )
 }
 
-fn build_log(seq: &mut Sequence, lines: usize, language: Language) -> String {
+pub(crate) fn build_log(seq: &mut Sequence, lines: usize, language: Language) -> String {
     let mut out = String::new();
     for _ in 0..lines {
         let (module, noun, verb) = (seq.pick(MODULES), seq.pick(NOUNS), seq.pick(VERBS));
@@ -207,17 +207,17 @@ fn build_log(seq: &mut Sequence, lines: usize, language: Language) -> String {
 }
 
 /// A conversation being written.
-struct Session {
+pub(crate) struct Session {
     id: &'static str,
     language: Language,
-    seq: Sequence,
+    pub(crate) seq: Sequence,
     messages: Vec<api::Message>,
     calls: usize,
     probes: Vec<Probe>,
 }
 
 impl Session {
-    fn new(id: &'static str, language: Language) -> Self {
+    pub(crate) fn new(id: &'static str, language: Language) -> Self {
         Self {
             id,
             language,
@@ -237,7 +237,7 @@ impl Session {
         });
     }
 
-    fn user(&mut self, text: &str) {
+    pub(crate) fn user(&mut self, text: &str) {
         self.push(Message::UserQuery(message::UserQuery {
             query: text.to_string(),
             ..Default::default()
@@ -251,7 +251,7 @@ impl Session {
         }));
     }
 
-    fn say(&mut self, text: &str) {
+    pub(crate) fn say(&mut self, text: &str) {
         self.push(Message::AgentOutput(message::AgentOutput {
             text: text.to_string(),
         }));
@@ -277,7 +277,7 @@ impl Session {
         }
     }
 
-    fn shell(&mut self, command: &str, exit_code: i32, output: &str) {
+    pub(crate) fn shell(&mut self, command: &str, exit_code: i32, output: &str) {
         self.run(vec![(
             tool_call::Tool::RunShellCommand(tool_call::RunShellCommand {
                 command: command.to_string(),
@@ -402,7 +402,7 @@ impl Session {
     }
 
     /// `rounds` of ordinary work with no planted fact: search, read, edit, re-read, test.
-    fn work(&mut self, rounds: usize, functions: usize) {
+    pub(crate) fn work(&mut self, rounds: usize, functions: usize) {
         for _ in 0..rounds {
             let language = self.language;
             let (verb, noun) = (self.seq.pick(VERBS), self.seq.pick(NOUNS));
@@ -452,7 +452,13 @@ impl Session {
         }
     }
 
-    fn probe(&mut self, kind: ProbeKind, question: &str, expect: &[&[&str]], forbid: &[&str]) {
+    pub(crate) fn probe(
+        &mut self,
+        kind: ProbeKind,
+        question: &str,
+        expect: &[&[&str]],
+        forbid: &[&str],
+    ) {
         let owned = |items: &[&str]| items.iter().map(|item| item.to_string()).collect();
         self.probes.push(Probe {
             id: format!("{}-p{}", self.id, self.probes.len() + 1),
@@ -463,7 +469,14 @@ impl Session {
         });
     }
 
-    fn finish(self) -> Case {
+    /// Replaces the number that ends the newest probe's id.
+    pub(crate) fn name_last_probe(&mut self, name: &str) {
+        if let Some(probe) = self.probes.last_mut() {
+            probe.id = format!("{}-{name}", self.id);
+        }
+    }
+
+    pub(crate) fn finish(self) -> Case {
         Case {
             id: self.id.to_string(),
             origin: Origin::Synthetic,

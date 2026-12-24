@@ -251,6 +251,18 @@ fn cutting_counts_characters_and_keeps_both_ends() {
 }
 
 #[test]
+fn failures_in_the_cut_part_of_an_output_are_picked_out() {
+    let noise = "test storage::ok ... ok\n".repeat(200);
+    let output = format!("{noise}  assertion failed: expected 41 rows\nno errors here\n{noise}");
+    let cut = cut_output(&output, 2_000, "characters cut");
+    assert!(
+        cut.ends_with("[failures in the part that was cut:]\nassertion failed: expected 41 rows")
+    );
+    let many = "error: broken\n".repeat(2_000);
+    assert!(cut_output(&many, 2_000, "characters cut").chars().count() < 3_300);
+}
+
+#[test]
 fn every_part_of_a_transcript_has_a_limit_and_reasoning_goes_first() {
     let long = "word ".repeat(10_000);
     let items = [

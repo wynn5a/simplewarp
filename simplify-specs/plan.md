@@ -2265,6 +2265,21 @@ the user's summarized messages now follow the summary word for word.
   shows no loss but cannot rank them. A more demanding summary prompt was tried and dropped: same
   score, 72% more output tokens. The final code was run on three of the seven cases (30/30).
 
+### Round: failure lines and recall_history (2026-12-24)
+
+The usual live cases could not rank old and new, so `compaction_eval retention --hard` adds two
+~194k-token conversations with 126 probes, most of them values buried in long output. GLM-5.3, four
+compactions, no compaction at all scores 63/63 (one conversation):
+
+- pi port (P2): 95/126 and 97/126; none of the 18 values at the end of a long log survive.
+- The round above alone: 93/126, so no gain. Cutting tool output to head and tail in the summary
+  request lost values near the start, and the model left out most of what it was newly shown.
+- Failure lines picked out of the cut middle: 104/126, but 61/63 and 43/63 by conversation.
+- With `recall_history` as well: 63/63 in all three runs (one conversation twice). One of them used
+  about as much input as a run without the tool, so it probably did not call it.
+
+The probes share words with the planted text, which suits a word search.
+
 ## Risks
 
 - **The agent loop lives on the client.** The system prompt, tool schemas, and loop control the

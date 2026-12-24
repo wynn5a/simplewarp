@@ -33,6 +33,7 @@ pub mod tools;
 
 mod emit;
 mod overflow;
+mod recall;
 mod stream;
 
 pub use config::{ProviderTarget, Schema};

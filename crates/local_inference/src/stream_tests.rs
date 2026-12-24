@@ -206,3 +206,137 @@ fn an_overloaded_stream_before_the_reply_is_retried() {
     assert!(is_rollback(&events[0]));
     assert!(failure.expect("a failure").before_reply);
 }
+
+/// A conversation whose first question was summarized.
+fn compacted_question() -> api::Request {
+    use api::message::summarization::{ConversationSummary, SummaryType};
+
+    let stored = |id: &str, inner| api::Message {
+        id: id.to_string(),
+        message: Some(inner),
+        ..Default::default()
+    };
+    let mut request = question(false);
+    request.task_context.as_mut().unwrap().tasks[0].messages = vec![
+        stored(
+            "m1",
+            api::message::Message::UserQuery(api::message::UserQuery {
+                query: "Use port 4711 on staging".to_string(),
+                ..Default::default()
+            }),
+        ),
+        stored(
+            "m2",
+            api::message::Message::Summarization(api::message::Summarization {
+                finished_duration: Some(prost_types::Duration::default()),
+                summary_type: Some(SummaryType::ConversationSummary(ConversationSummary {
+                    summary: "The user set a port.".to_string(),
+                    ..Default::default()
+                })),
+            }),
+        ),
+    ];
+    request
+}
+
+fn recalling_reply(request: &api::Request) -> Reply {
+    let archive = convert::history_from_request(request).archive();
+    Reply::new(
+        Emitter::new(request).with_archive(archive),
+        Schema::AnthropicMessages,
+        request,
+    )
+}
+
+fn call_tool(reply: &mut Reply, index: usize, name: &str, arguments: &str) {
+    let start = serde_json::json!({"type": "content_block_start", "index": index,
+        "content_block": {"type": "tool_use", "id": format!("call-{index}"), "name": name}});
+    let delta = serde_json::json!({"type": "content_block_delta", "index": index,
+        "delta": {"type": "input_json_delta", "partial_json": arguments}});
+    reply.on_message("content_block_start", &start.to_string());
+    reply.on_message("content_block_delta", &delta.to_string());
+}
+
+fn stored_messages(events: &[api::ResponseEvent]) -> Vec<api::Message> {
+    events
+        .iter()
+        .flat_map(actions)
+        .filter_map(|action| match action {
+            Action::AddMessagesToTask(add) => Some(add.messages),
+            _ => None,
+        })
+        .flatten()
+        .collect()
+}
+
+#[test]
+fn a_recall_is_answered_within_the_reply_and_replays_the_same() {
+    let mut request = compacted_question();
+    let mut reply = recalling_reply(&request);
+    reply.on_message("message_start", USAGE);
+    reply.on_message("content_block_delta", TEXT);
+    call_tool(
+        &mut reply,
+        1,
+        recall::NAME,
+        r#"{"queries":["staging port"]}"#,
+    );
+    let round = reply.on_recall_round().expect("a round");
+    let convert::Turn::ToolResults(results) = &round[1] else {
+        panic!("no results");
+    };
+    assert!(results[0].content.contains("4711"));
+
+    reply.on_message("message_start", USAGE);
+    reply.on_message("content_block_delta", TEXT);
+    assert!(reply.on_recall_round().is_none());
+    reply.on_end();
+    let (events, failure) = drain(&mut reply);
+    assert!(failure.is_none());
+    let Some(api::response_event::Type::Finished(finished)) = &events.last().unwrap().r#type else {
+        panic!("not finished");
+    };
+    assert_eq!(finished.token_usage.len(), 2);
+
+    // The second text is a message of its own, after the result.
+    request.task_context.as_mut().unwrap().tasks[0]
+        .messages
+        .extend(stored_messages(&events));
+    let turns = convert::history_from_request(&request).turns;
+    assert_eq!(turns[turns.len() - 3..turns.len() - 1], round);
+    assert!(matches!(
+        turns.last(),
+        Some(convert::Turn::Assistant { text, tool_calls, .. }) if text == "Hi" && tool_calls.is_empty()
+    ));
+}
+
+#[test]
+fn a_recall_beside_a_client_tool_ends_the_reply_with_its_result_stored() {
+    let request = compacted_question();
+    let mut reply = recalling_reply(&request);
+    call_tool(&mut reply, 0, recall::NAME, r#"{"queries":["port"]}"#);
+    call_tool(&mut reply, 1, "run_shell_command", r#"{"command":"ls"}"#);
+    assert!(reply.on_recall_round().is_none());
+    reply.on_end();
+    let (events, _) = drain(&mut reply);
+    let kinds = stored_messages(&events)
+        .iter()
+        .filter_map(|message| match message.message.as_ref()? {
+            api::message::Message::ToolCall(call) => Some(format!("call {}", call.tool_call_id)),
+            api::message::Message::ToolCallResult(result) => {
+                Some(format!("result {}", result.tool_call_id))
+            }
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(kinds, ["call call-0", "call call-1", "result call-0"]);
+}
+
+#[test]
+fn recall_is_only_there_once_something_was_summarized() {
+    assert!(
+        convert::history_from_request(&question(false))
+            .archive()
+            .is_none()
+    );
+}

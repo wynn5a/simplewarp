@@ -47,8 +47,9 @@ Compacts a synthetic conversation 1, 3 or 5 times with a real model, asks for fa
 and grades the answers by string matching. `full` never compacts and is the ceiling; `blind` sees
 no conversation and is the floor, since some answers can be guessed. Retention is the correct
 answers as a share of `full`'s. `--arms` and `--concurrency` narrow a run; rate-limited requests are
-retried. GLM-5.3 answers every probe after five compactions, so harder cases or a weaker model are
-needed to rank two algorithms that both work. `--run` sends paid requests to the endpoint in `LOCAL_INFERENCE_*`.
+retried. GLM-5.3 answers every probe of the usual cases after five compactions. `--hard` uses two
+dense conversations of about 194k tokens instead; a probe's id names where its answer is (`user`,
+`reply`, or the `head`, `middle` or `tail` of a long log). `--run` sends paid requests to the endpoint in `LOCAL_INFERENCE_*`.
 
 ## Boundary
 

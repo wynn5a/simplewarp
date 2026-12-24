@@ -1743,3 +1743,35 @@ fn a_steer_after_tool_results_follows_them() {
     assert_eq!(results[0].id, "call-1");
     assert_eq!(steer, "use snake_case");
 }
+
+#[test]
+fn a_shortened_result_can_be_recalled_whole_before_and_after_it_is_summarized() {
+    let long = format!(
+        "{}needle 4711\n{}",
+        "a b c\n".repeat(700),
+        "d e f\n".repeat(700)
+    );
+    let mut messages = vec![with_id("start", user_message("start"))];
+    for id in ["1", "2", "3"] {
+        messages.push(with_id(&format!("call-{id}"), shell_call(id, "ls")));
+        let output = if id == "1" { long.as_str() } else { "short" };
+        messages.push(with_id(
+            &format!("result-{id}"),
+            shell_result(id, output, 0),
+        ));
+    }
+    messages.push(compacted_summary("one", "call-1"));
+    let find = |messages: &[api::Message]| {
+        let history = history_from_request(&request_with_messages(messages.to_vec()));
+        let answer = history
+            .archive()
+            .unwrap()
+            .answer(&json!({"queries": ["needle"]}));
+        (history, answer)
+    };
+    let (history, answer) = find(&messages);
+    assert!(!format!("{:?}", history.turns).contains("needle"));
+    assert!(answer.contains("needle 4711"), "{answer}");
+    messages.push(compacted_summary("two", ""));
+    assert!(find(&messages).1.contains("needle 4711"));
+}

@@ -79,6 +79,13 @@ first kept message (an older summary without one still drops everything before i
 `/compact` instruction is not replayed, and a tool result whose call was summarized away is sent as
 user text.
 
+Once something was summarized, the model is also offered `recall_history`, a word search over the
+messages the summary replaced and the tool results it shortened, which the request still carries. The
+search runs inside the reply: a round that calls nothing else is followed by another provider request
+in the same stream (at most five, each with its own `TokenUsage` entry; the context usage is the last
+one's), and one that also calls a client tool ends the reply with the recall's result stored. Calls
+and results are kept as the proto's `Server` tool call, which the client neither runs nor shows.
+
 ## Boundary
 
 It depends on [`agent-harness`](../agent_harness/SPEC.md) for the token-estimate rule only. The wire

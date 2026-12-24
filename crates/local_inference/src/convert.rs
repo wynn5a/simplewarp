@@ -7,14 +7,14 @@
 //! Tool results are rendered to text here, not in the provider modules, so that both providers
 //! show the model the same thing.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use agent_harness::compaction::{WHOLE_RESULT_TURNS, shorten_kept_result};
 use serde_json::{Value, json};
 use warp_multi_agent_api as api;
 use warp_multi_agent_api::message::{self, tool_call, tool_call_result};
 
-use crate::{context, inputs, mcp};
+use crate::{context, inputs, mcp, recall};
 
 /// One turn of the conversation, in a shape that both providers can render.
 #[derive(Debug, Clone, PartialEq)]
@@ -61,8 +61,10 @@ pub(crate) struct History {
     pub openers: Vec<String>,
     /// The newest finished summary, which stands in for everything before `turns`.
     pub summary: Option<StoredSummary>,
-    /// What the user said in the part that summaries stand in for, oldest first.
-    pub summarized_user_messages: Vec<String>,
+    /// The turns that summaries stand in for, oldest first, with their tool results whole.
+    pub summarized: Vec<Turn>,
+    /// The whole content of each tool result that is shortened in `turns`, by call id.
+    pub whole_results: HashMap<String, String>,
 }
 
 /// A finished conversation summary in the history.
@@ -101,28 +103,56 @@ impl History {
             })
             .flatten()
             .unwrap_or(self.turns.len());
-        self.summarized_user_messages
-            .extend(
-                self.turns
-                    .drain(..first_kept)
-                    .filter_map(|turn| match turn {
-                        Turn::User(text) => Some(text),
-                        Turn::Assistant { .. } | Turn::ToolResults(_) => None,
-                    }),
-            );
+        for mut turn in self.turns.drain(..first_kept) {
+            if let Turn::ToolResults(results) = &mut turn {
+                for result in results {
+                    if let Some(whole) = self.whole_results.remove(&result.id) {
+                        result.content = whole;
+                    }
+                }
+            }
+            self.summarized.push(turn);
+        }
         self.openers.drain(..first_kept);
-        shorten_older_results(&mut self.turns);
+        for (id, whole) in shorten_older_results(&mut self.turns) {
+            // A result shortened by an earlier summary is whole only in what that one saved.
+            self.whole_results.entry(id).or_insert(whole);
+        }
         self.summary = Some(StoredSummary {
             text: summary.summary.clone(),
             read_files: summary.read_files.clone(),
             modified_files: summary.modified_files.clone(),
         });
     }
+
+    /// What the model can look up because it is no longer shown in full, or `None` when nothing
+    /// was summarized.
+    pub(crate) fn archive(&self) -> Option<recall::Archive> {
+        self.summary.as_ref()?;
+        let mut turns = self.summarized.clone();
+        for turn in &self.turns {
+            let Turn::ToolResults(results) = turn else {
+                continue;
+            };
+            let whole = results
+                .iter()
+                .filter_map(|result| {
+                    Some(ToolResult {
+                        content: self.whole_results.get(&result.id)?.clone(),
+                        ..result.clone()
+                    })
+                })
+                .collect::<Vec<_>>();
+            turns.push(Turn::ToolResults(whole));
+        }
+        Some(recall::Archive::new(&turns))
+    }
 }
 
 /// Shortens the long tool results of a tail that a compaction keeps, except the newest ones. It
 /// depends on nothing but the turns before the summary, so every later request replays the same.
-pub(crate) fn shorten_older_results(turns: &mut [Turn]) {
+/// Returns the call id and the whole content of each result it shortened.
+pub(crate) fn shorten_older_results(turns: &mut [Turn]) -> Vec<(String, String)> {
     turns
         .iter_mut()
         .rev()
@@ -132,7 +162,14 @@ pub(crate) fn shorten_older_results(turns: &mut [Turn]) {
         })
         .skip(WHOLE_RESULT_TURNS)
         .flatten()
-        .for_each(|result| result.content = shorten_kept_result(&result.content));
+        .filter_map(|result| {
+            let short = shorten_kept_result(&result.content);
+            (short != result.content).then(|| {
+                let whole = std::mem::replace(&mut result.content, short);
+                (result.id.clone(), whole)
+            })
+        })
+        .collect()
 }
 
 /// Reads the history out of a request.
@@ -576,6 +613,7 @@ fn push_rendered(turns: &mut Vec<Turn>, rendered: ToolResult) {
 /// JSON arguments that the model produced.
 pub fn tool_use_from_proto(call: &message::ToolCall) -> Option<ToolUse> {
     let (name, arguments) = match call.tool.as_ref()? {
+        tool_call::Tool::Server(server) => (recall::NAME, recall::call_from_proto(server)?),
         tool_call::Tool::RunShellCommand(run) => (
             "run_shell_command",
             json!({ "command": run.command, "is_read_only": run.is_read_only }),
@@ -771,6 +809,10 @@ pub fn render_result(result: &message::ToolCallResult) -> ToolResult {
         Some(ProtoResult::CallMcpTool(call)) => render_call_mcp(call),
         Some(ProtoResult::ReadMcpResource(read)) => render_read_mcp(read),
         Some(ProtoResult::Remember(remember)) => render_remember(remember),
+        Some(ProtoResult::Server(server)) => match recall::result_from_proto(server) {
+            Some(content) => (content, false),
+            None => ("The tool returned no readable result.".to_string(), true),
+        },
         Some(ProtoResult::Cancel(_)) => ("The user cancelled this tool call.".to_string(), true),
         _ => ("The tool returned no readable result.".to_string(), true),
     };

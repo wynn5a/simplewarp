@@ -406,7 +406,8 @@ pub fn serialize(items: &[TranscriptItem], limits: &TranscriptLimits) -> String 
                 push("Assistant tool calls", &calls, usize::MAX);
             }
             TranscriptItem::ToolResult(content) => {
-                push("Tool result", content, limits.tool_result);
+                let content = cut_output(content, limits.tool_result, "characters cut");
+                push("Tool result", &content, usize::MAX);
             }
         }
     }
@@ -454,6 +455,59 @@ fn cut_middle(text: &str, max_chars: usize, note: &str) -> String {
     )
 }
 
+/// The start of a line, after any indentation and in lower case, that reports a failure.
+const FAILURE_PREFIXES: [&str; 9] = [
+    "error",
+    "fatal",
+    "fail",
+    "panic",
+    "assert",
+    "exception",
+    "traceback",
+    "thread '",
+    "caused by",
+];
+
+/// Tool output cut like [`cut_middle`], with the lines that report a failure picked out of the
+/// middle, for up to half as many characters again.
+fn cut_output(text: &str, max_chars: usize, note: &str) -> String {
+    let cut = cut_middle(text, max_chars, note);
+    let chars = text.chars().count();
+    if chars <= max_chars {
+        return cut;
+    }
+    let tail = max_chars / 3;
+    let middle = text
+        .chars()
+        .skip(max_chars - tail)
+        .take(chars - max_chars)
+        .collect::<String>();
+    let mut room = max_chars / 2;
+    let mut failures = Vec::new();
+    for line in middle.lines().map(str::trim) {
+        let start = line.chars().take(16).collect::<String>().to_lowercase();
+        if !FAILURE_PREFIXES
+            .iter()
+            .any(|prefix| start.starts_with(prefix))
+        {
+            continue;
+        }
+        let line = line.chars().take(300).collect::<String>();
+        let Some(left) = room.checked_sub(line.chars().count()) else {
+            break;
+        };
+        room = left;
+        failures.push(line);
+    }
+    if failures.is_empty() {
+        return cut;
+    }
+    format!(
+        "{cut}\n[failures in the part that was cut:]\n{}",
+        failures.join("\n")
+    )
+}
+
 /// The newest turns of tool results that a compaction keeps whole in the tail.
 pub const WHOLE_RESULT_TURNS: usize = 2;
 
@@ -463,7 +517,7 @@ const KEPT_RESULT_MAX_CHARS: usize = 4_000;
 /// An older tool result as the kept tail replays it. The compaction rewrites the prompt anyway, so
 /// shortening it then costs no extra cache miss.
 pub fn shorten_kept_result(content: &str) -> String {
-    cut_middle(
+    cut_output(
         content,
         KEPT_RESULT_MAX_CHARS,
         "characters cut to save context; run the tool again if you need them",

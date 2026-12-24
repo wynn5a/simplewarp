@@ -69,7 +69,8 @@ pub fn summarize_conversation(prompt: &str) -> String {
 pub fn summary_turn(summary: &str) -> String {
     format!(
         "This conversation was compacted. What came before it is replaced by this summary, \
-         which you wrote:\n\n{summary}\n\nContinue the work from here."
+         which you wrote:\n\n{summary}\n\nThe messages it replaces can still be searched \
+         with `recall_history` when you need an exact detail. Continue the work from here."
     )
 }
 
