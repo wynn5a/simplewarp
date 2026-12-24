@@ -10593,6 +10593,7 @@ dependencies = [
  "rayon",
  "regex",
  "regex-automata",
+ "regex-syntax",
  "repo_metadata",
  "reqwest",
  "rmcp",

@@ -74,11 +74,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
 </plist>
 EOF
 
-# The alternate app icons live in the dock tile plugin's resources. The plugin is not
-# registered as NSDockTilePlugIn: it reads the choice from user defaults, but the
-# setting is stored in settings.toml, so the app applies the icon itself.
-mkdir -p "$APP/Contents/PlugIns"
-cp -R "target/$PROFILE/WarpDockTilePlugin.docktileplugin" "$APP/Contents/PlugIns/"
+cp -R app/channels/stable/icon/alternate "$APP/Contents/Resources/app_icons"
 
 script/prepare_bundled_resources "$APP/Contents/Resources" "$CARGO_PROFILE"
 script/compile_icon stable "$APP"

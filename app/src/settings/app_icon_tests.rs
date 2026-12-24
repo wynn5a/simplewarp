@@ -8,7 +8,7 @@ use super::*;
 
 #[test]
 fn every_icon_has_an_image() {
-    let resources = Path::new(env!("CARGO_MANIFEST_DIR")).join("DockTilePlugin/Resources");
+    let resources = Path::new(env!("CARGO_MANIFEST_DIR")).join("channels/stable/icon/alternate");
     for icon in all::<AppIcon>() {
         let file_name = AppIconSettings::get_base_icon_file_name(icon);
         assert!(

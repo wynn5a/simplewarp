@@ -163,14 +163,7 @@ impl AppearanceManager {
         self.refresh_theme_state(ctx);
     }
 
-    /// Updates the state of the app icon, i.e. "dock tile", in-memory.  Note that this is in
-    /// addition to the update that happens in the docktile plugin.
-    ///
-    /// You can read Apple's limited documentation of the dock tile plugin API here:
-    /// https://developer.apple.com/documentation/appkit/nsdocktileplugin?language=objc
-    ///
-    /// Also see the README.md file in app/DockTilePlugin for more information on how best to test
-    /// changes to the dock tile plugin.
+    /// Applies the chosen app icon to the running app and to the app bundle's file.
     #[cfg(target_os = "macos")]
     pub fn set_app_icon(&self, app: &AppContext) {
         let icon = *AppIconSettings::as_ref(app).app_icon.value();
@@ -197,8 +190,7 @@ impl AppearanceManager {
             // in MacOS Tahoe). We implement custom icons by overriding this at runtime. Those
             // icons do not adapt to the preferred style.
             //
-            // This method only works if the dock tile plugin hasn't overridden the default icon
-            // already, so skip this method if the app started up with a non-default icon, as
+            // This only works if the app started up with the default icon, as otherwise
             // setting to "nil" would revert to the icon we started up with. We therefore need to use an in-memory
             // override to display the default icon. This has the drawback of _not_ inheriting the
             // preferred icon style, but that icon style _will_ apply on next app restart.
@@ -219,24 +211,12 @@ impl AppearanceManager {
             let icon_name = AppIconSettings::get_base_icon_file_name(icon);
 
             log::debug!("Setting app icon in memory to: {icon_name}");
-            // Locate the plugin bundle.
-            let Some(plugins_path) = bundle.builtInPlugInsPath() else {
-                log::warn!("Failed to get dock tile plugin bundle");
-                return;
-            };
-            let plugin_name = ns_string!("WarpDockTilePlugin.docktileplugin");
-            let plugin_path = plugins_path.stringByAppendingPathComponent(plugin_name);
-            let Some(plugin_bundle) = NSBundle::bundleWithPath(&plugin_path) else {
-                log::warn!("Failed to get dock tile plugin bundle");
-                return;
-            };
-
-            // Read the images from the plugin bundle.
             let image_name = NSString::from_str(icon_name);
-            let extension = ns_string!("png");
-            let Some(image_path) =
-                plugin_bundle.pathForResource_ofType(Some(&image_name), Some(extension))
-            else {
+            let Some(image_path) = bundle.pathForResource_ofType_inDirectory(
+                Some(&image_name),
+                Some(ns_string!("png")),
+                Some(ns_string!("app_icons")),
+            ) else {
                 log::warn!("Failed to get image path for icon: {icon_name}");
                 return;
             };
