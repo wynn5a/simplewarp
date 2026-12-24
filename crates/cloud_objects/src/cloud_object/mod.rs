@@ -25,21 +25,6 @@ pub enum ObjectIdType {
     GenericStringObject,
 }
 
-impl ObjectIdType {
-    /// Returns the prefix for server IDs as we store them in sqlite. The prefix for these
-    /// objects is in title case unlike how we store the object types, which is why two different
-    /// APIs are needed.
-    pub fn sqlite_prefix(&self) -> &'static str {
-        match self {
-            ObjectIdType::Notebook => "Notebook",
-            ObjectIdType::Workflow => "Workflow",
-            ObjectIdType::Folder => "Folder",
-            ObjectIdType::GenericStringObject => "GenericStringObject",
-        }
-    }
-}
-
-/// A type for communicating the type of cloud object to/from the server, absent of the object itself.
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Serialize)]
 pub enum ObjectType {
     Notebook,
@@ -190,9 +175,7 @@ impl TryFrom<&str> for JsonObjectType {
     }
 }
 
-/// The revision timestamp at which an object was edited. This is used by the server
-/// to determine if an edit to an object was at the latest revision. Edits at older
-/// revisions are rejected by the server.
+/// The revision timestamp at which an object was edited.
 #[derive(Copy, Clone, Debug, Deserialize, Serialize, Eq, PartialEq, PartialOrd, Ord)]
 pub struct Revision(ServerTimestamp);
 

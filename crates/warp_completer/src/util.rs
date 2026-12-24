@@ -11,7 +11,6 @@ pub async fn parse_current_commands_and_tokens<T: CompletionContext>(
     buffer_text: String,
     completion_context: &T,
 ) -> ParsedTokensSnapshot {
-    // Parse commands
     let all_commands_iterator =
         all_parsed_commands(buffer_text.as_str(), completion_context.escape_char());
     // Note that we must collect the iterator into a vector to avoid referencing local data i.e. buffer_text within the future's output.
@@ -21,7 +20,6 @@ pub async fn parse_current_commands_and_tokens<T: CompletionContext>(
         parsed_commands: all_commands_vec,
         completion_context,
     };
-    // Get descriptions for tokens within commands.
     let parsed_tokens = get_token_descriptions(parsed_commands_snapshot).await;
 
     ParsedTokensSnapshot {
@@ -52,14 +50,12 @@ pub async fn expand_aliases<T: CompletionContext>(
             expanded_buffer_text.push_str(
                 &parsed_tokens_snapshot.buffer_text[last_token_end..token.token.span().start()],
             );
-            // Push the alias.
             expanded_buffer_text.push_str(alias);
             // Store the position in the buffer text that we've processed up to so far.
             last_token_end = token.token.span().end();
         }
 
         if expanded_buffer_text.is_empty() {
-            // If we didn't find any aliases, we're done.
             break;
         } else {
             // Push any additional trailing content after the last expanded token.
@@ -67,7 +63,6 @@ pub async fn expand_aliases<T: CompletionContext>(
                 expanded_buffer_text
                     .push_str(&parsed_tokens_snapshot.buffer_text[last_token_end..]);
             }
-            // Update the parsed tokens snapshot.
             parsed_tokens_snapshot =
                 parse_current_commands_and_tokens(expanded_buffer_text, completion_context).await;
         }

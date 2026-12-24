@@ -296,7 +296,6 @@ impl GlobalBufferModel {
             pending.abort_handle.abort();
         }
 
-        // Move owned strings to the background thread
         let old_text = buffer.as_ref(ctx).text().into_string();
         let new_content_owned = new_content.to_string();
 
@@ -326,7 +325,6 @@ impl GlobalBufferModel {
             return;
         };
 
-        // Clear the pending diff parse state
         state.pending_diff_parse = None;
 
         let Some(buffer) = state.buffer.upgrade(ctx) else {
@@ -345,7 +343,6 @@ impl GlobalBufferModel {
             return;
         }
 
-        // Apply the diff edits
         buffer.update(ctx, |buffer, ctx| {
             if diff.is_empty() {
                 // No actual changes to content, but still need to update version
@@ -639,7 +636,6 @@ impl GlobalBufferModel {
     }
 
     /// Adopt an existing buffer under a new path without reading from disk.
-    /// Used by `save_as` to register a newly-created file with GlobalBufferModel.
     pub fn register(
         &mut self,
         path: PathBuf,
@@ -753,7 +749,6 @@ impl GlobalBufferModel {
             }
         });
 
-        // Open the document with LSP.
         let buffer_ver = buffer.as_ref(ctx).buffer_version();
         self.open_or_sync_document_with_lsp(buffer.clone(), &path, buffer_ver, ctx);
 
@@ -810,7 +805,6 @@ impl GlobalBufferModel {
         let file_id =
             FileModel::handle(ctx).update(ctx, |file_model, ctx| file_model.open(path, true, ctx));
 
-        // Create new buffer
         let buffer = ctx.add_model(|_| {
             // This sets the default indentation behavior. The editor will override this if it can load the grammar config
             // for the given file path.
@@ -1111,7 +1105,6 @@ impl GlobalBufferModel {
             return;
         };
 
-        // Collect (path, buffer_handle, version) for all loaded buffers under this workspace.
         let buffers_to_open: Vec<_> = self
             .location_to_id
             .iter()

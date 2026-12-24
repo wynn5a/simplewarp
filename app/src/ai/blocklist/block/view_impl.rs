@@ -106,7 +106,6 @@ fn add_slash_command_highlight(
         theme.background().into_solid()
     };
 
-    // Enforce minimum contrast against the background
     let slash_command_foreground_color = foreground_color_with_minimum_contrast(
         base_magenta,
         Rgb::from(background_color),
@@ -126,7 +125,6 @@ fn add_slash_command_highlight(
             .with_text_style(updated_style)
             .with_properties(bold_properties)
     } else {
-        // Create new highlight with default properties and bold weight
         let default_properties = Properties {
             weight: warpui::fonts::Weight::Bold,
             ..Default::default()
@@ -273,7 +271,6 @@ fn add_highlights_to_text(
         }
     }
 
-    // Merge overlapping or contiguous ranges
     let mut merged_highlighted_ranges =
         HighlightedRange::merge_overlapping_ranges(highlighted_ranges);
 
@@ -351,7 +348,6 @@ fn add_highlights_to_text(
                 if idx == current_group.last().unwrap() + 1 {
                     current_group.push(idx);
                 } else {
-                    // Finish current group
                     result.push(HighlightedRange {
                         highlight: add_slash_command_highlight(appearance, None),
                         highlight_indices: current_group,
@@ -359,7 +355,6 @@ fn add_highlights_to_text(
                     current_group = vec![idx];
                 }
             }
-            // Add the final group
             result.push(HighlightedRange {
                 highlight: add_slash_command_highlight(appearance, None),
                 highlight_indices: current_group,
@@ -369,7 +364,6 @@ fn add_highlights_to_text(
         merged_highlighted_ranges = result;
     }
 
-    // If there are no highlights, don't add any
     if merged_highlighted_ranges.is_empty() {
         return text_element;
     }
@@ -662,16 +656,13 @@ impl View for AIBlock {
     }
 
     fn render(&self, app: &AppContext) -> Box<dyn Element> {
-        // When the AI block is hidden, we don't need to render anything.
         if self.is_hidden(app) {
             return ConstrainedBox::new(Empty::new().finish())
                 .with_height(0.)
                 .finish();
         }
 
-        // When the backing conversation has been cleared (e.g., after logout/reset), skip rendering.
-        // This can happen right after the user logs out, when the window is still potentially rendering for a few frames
-        // but the history model has already been cleared. It's safe to just skip rendering in this case.
+        // The window can still render for a few frames after the history model has been cleared.
         let Some(conversation) =
             BlocklistAIHistoryModel::as_ref(app).conversation(&self.client_ids.conversation_id)
         else {

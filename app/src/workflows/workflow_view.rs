@@ -173,7 +173,6 @@ pub enum WorkflowAction {
     CloseUnsavedDialog,
     ForceClose,
     Save,
-    Cancel,
     Duplicate,
     Trash,
     Untrash,
@@ -354,7 +353,7 @@ impl WorkflowView {
         });
 
         let me = Self {
-            workflow_view_mode: WorkflowViewMode::Edit, // defaults to view
+            workflow_view_mode: WorkflowViewMode::Edit,
             // setting workflow_id here so there's no chance we don't have one
             workflow_id,
             container_configuration,
@@ -478,8 +477,7 @@ impl WorkflowView {
         ctx: &mut ViewContext<Self>,
     ) {
         // The model is restored from sqlite at startup, so the object is either already
-        // in memory (load it) or it doesn't exist (not-found toast; there is no server
-        // to fetch it from).
+        // in memory (load it) or it doesn't exist (not-found toast).
         match CloudModel::as_ref(ctx).get_workflow(&workflow_id).cloned() {
             Some(workflow) => self.load(workflow, mode, ctx),
             None => {
@@ -625,7 +623,6 @@ impl WorkflowView {
     }
 
     pub fn refresh_pane_overflow_menu(&self, ctx: &mut ViewContext<Self>) {
-        // Refresh the overflow menu to show actions that only apply to synced notebooks.
         self.container_configuration
             .update(ctx, |pane_config, ctx| {
                 pane_config.refresh_pane_header_overflow_menu_items(ctx)
@@ -781,7 +778,6 @@ impl WorkflowView {
         match event {
             EnumCreationDialogEvent::Close => {
                 self.hide_enum_creation_dialog(ctx);
-                // Reopen the dropdown after the enum dialog is closed
                 if let Some(ArgumentEditorRowIndex(index)) = self.pending_argument_editor_row.take()
                 {
                     ctx.focus(&self.arguments_rows[index].arg_type_editor);
@@ -817,14 +813,12 @@ impl WorkflowView {
     ) {
         match event {
             WorkflowArgSelectorEvent::NewEnum => {
-                // Find and store the row that emitted this event
                 self.pending_argument_editor_row = self
                     .arguments_rows
                     .iter()
                     .position(|row| row.arg_type_editor.eq(&handle))
                     .map(ArgumentEditorRowIndex);
 
-                // Initialize the creation dialog for new enum
                 self.enum_creation_dialog.update(ctx, |dialog, ctx| {
                     dialog.initialize(ctx);
                 });
@@ -832,14 +826,12 @@ impl WorkflowView {
                 self.show_enum_creation_dialog(ctx);
             }
             WorkflowArgSelectorEvent::LoadEnum(index) => {
-                // Find and store the row that emitted this event
                 self.pending_argument_editor_row = self
                     .arguments_rows
                     .iter()
                     .position(|row| row.arg_type_editor.eq(&handle))
                     .map(ArgumentEditorRowIndex);
 
-                // Load the enum data into the enum dialog
                 let show_dialog = workflow_arg_type_helpers::load_enum(
                     index,
                     &self.all_workflow_enums,
@@ -853,7 +845,6 @@ impl WorkflowView {
             }
             WorkflowArgSelectorEvent::Edited | WorkflowArgSelectorEvent::Close => ctx.notify(),
             WorkflowArgSelectorEvent::ToggleExpanded => {
-                // Close all other rows
                 self.arguments_rows.iter().for_each(|row| {
                     if !row.arg_type_editor.eq(&handle) {
                         row.arg_type_editor.update(ctx, |editor, ctx| {
@@ -889,7 +880,6 @@ impl WorkflowView {
     fn handle_alias_bar_event(&mut self, event: &AliasBarEvent, ctx: &mut ViewContext<Self>) {
         match event {
             AliasBarEvent::SelectedAliasChanged => {
-                // Clone the arguments so that we can update the argument editors.
                 let argument_values = self
                     .alias_bar
                     .as_ref(ctx)
@@ -918,7 +908,6 @@ impl WorkflowView {
                 ctx.notify();
             }
             AliasBarEvent::AliasesUpdated => {
-                // Recompute dirty state.
                 ctx.notify();
             }
         }
@@ -978,7 +967,7 @@ impl WorkflowView {
             .collect()
     }
 
-    /// Iterates through the argument rows and creates/updates any relevant argument objects on the server.
+    /// Iterates through the argument rows and creates/updates any relevant argument objects.
     /// Returns a mapping of argument row indices to the ID of relevant objects, to be used by `arguments_with_metadata`
     /// when creating or updating a `Workflow` object.
     fn save_argument_objects(&self, ctx: &mut ViewContext<Self>) {
@@ -1224,7 +1213,7 @@ impl WorkflowView {
     }
 
     /// Save the workflow and associated state. This makes a best-effort attempt to not
-    /// unnecessarily modify the backing Warp Drive object.
+    /// unnecessarily modify the backing cloud object.
     fn save(&mut self, ctx: &mut ViewContext<Self>) {
         if self.are_aliases_dirty(ctx) {
             self.save_aliases(ctx);
@@ -1262,7 +1251,6 @@ impl WorkflowView {
                 });
                 self.container_configuration
                     .update(ctx, |pane_config, ctx| {
-                        // update the pane title if the workflow title changes
                         pane_config.set_title(workflow.name().to_owned(), ctx);
                     });
 
@@ -1285,7 +1273,6 @@ impl WorkflowView {
                     });
                     self.container_configuration
                         .update(ctx, |pane_config, ctx| {
-                            // update the pane title if the workflow title changes
                             pane_config.set_title(workflow.name().to_owned(), ctx);
                         });
 
@@ -2145,7 +2132,6 @@ impl View for WorkflowView {
             .finish(),
         );
 
-        // We render the button row above the main section.
         content.add_child(
             Container::new(self.render_button_row(appearance, app))
                 .with_margin_bottom(SECTION_SPACING)
@@ -2232,13 +2218,6 @@ impl TypedActionView for WorkflowView {
                 self.emit_close_event(ctx);
             }
             WorkflowAction::Save => self.save(ctx),
-            WorkflowAction::Cancel => {
-                if !self.show_enum_creation_dialog {
-                    // we reset when we toggle to the view mode so no need to call reset here
-                    self.hide_unsaved_changes_dialog(ctx);
-                    self.try_set_view_mode(ctx);
-                }
-            }
             WorkflowAction::RunWorkflow => self.copy_to_command_line(ctx),
             WorkflowAction::CopyContent => self.copy_content(ctx),
             WorkflowAction::Duplicate => self.duplicate_object(ctx),

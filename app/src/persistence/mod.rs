@@ -222,9 +222,6 @@ pub enum ModelEvent {
     InsertObjectAction {
         object_action: ObjectAction,
     },
-    SyncObjectActions {
-        actions_to_sync: Vec<ObjectAction>,
-    },
     /// Close the SQLite writer thread when the app is about to quit.
     Terminate,
     UpsertAIQuery {
@@ -257,13 +254,6 @@ pub enum ModelEvent {
     UpsertProject {
         project: Project,
     },
-    DeleteProject {
-        path: String,
-    },
-    UpsertMCPServerEnvironmentVariables {
-        mcp_server_uuid: Vec<u8>,
-        environment_variables: String,
-    },
     UpsertProjectRules {
         project_rule_paths: Vec<ProjectRulePath>,
     },
@@ -283,9 +273,6 @@ pub enum ModelEvent {
     },
     DeleteMCPServerInstallations {
         installation_uuids: Vec<Uuid>,
-    },
-    DeleteMCPServerInstallationsByTemplateUuid {
-        template_uuid: Uuid,
     },
     UpdateMCPInstallationRunning {
         installation_uuid: Uuid,

@@ -34,7 +34,6 @@ pub enum CommandExecutionPermission {
 pub enum CommandExecutionPermissionAllowedReason {
     Dispatched,
     ExplicitlyAllowlisted,
-    IsReadOnlyAndSettingEnabled,
     AgentDecided,
     AlwaysAllowed,
     RunToCompletion,

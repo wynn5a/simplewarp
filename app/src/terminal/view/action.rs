@@ -265,7 +265,6 @@ pub enum TerminalAction {
         skill_reference: SkillReference,
     },
     OpenAddPromptPane,
-    OpenConversationsPalette,
     PickRepoToOpen,
     DismissCodeToolbeltTooltip,
     ToggleHideCliResponses,
@@ -273,12 +272,11 @@ pub enum TerminalAction {
     StartNewAgentConversation {
         origin: AgentViewEntryOrigin,
     },
-    /// Toggle the cloud mode conversation details panel
+    /// Toggle the conversation details panel.
     ToggleConversationDetailsPanel,
     OpenInlineHistoryMenu,
     OpenModelSelector,
     ResolvePromptSuggestion(PromptSuggestionResolution),
-    /// Toggle the usage footer on the last AI block in the active conversation.
     /// Toggle PTY recording for this session.
     ToggleSessionRecording,
     /// Toggle the rich input editor for composing a prompt to send to a CLI agent.
@@ -479,7 +477,6 @@ impl fmt::Debug for TerminalAction {
             OpenRulesPane => write!(f, "OpenRulesPane"),
             OpenEditSkillPane { .. } => write!(f, "OpenEditSkillPane"),
             OpenAddPromptPane => write!(f, "OpenAddPromptPane"),
-            OpenConversationsPalette => write!(f, "OpenConversationsPalette"),
             PickRepoToOpen => write!(f, "PickRepoToOpen"),
             DismissCodeToolbeltTooltip => write!(f, "DismissCodeToolbeltTooltip"),
             ToggleHideCliResponses => write!(f, "ToggleHideCliResponses"),

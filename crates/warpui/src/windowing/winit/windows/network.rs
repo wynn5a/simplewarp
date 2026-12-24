@@ -33,7 +33,6 @@ impl INetworkListManagerEvents_Impl for WindowsNetworkListener_Impl {
         // or NLM_CONNECTIVITY_IPV6_INTERNET, there's a connection. When it's equal to
         // NLM_CONNECTIVITY_DISCONNECTED, it's a disconnection. Other arbitrary network events are ignored.
         // https://learn.microsoft.com/en-us/windows/win32/api/netlistmgr/ne-netlistmgr-nlm_connectivity#syntax
-        // let connected = new_connectivity.eq(&NLM_CONNECTIVITY_IPV6_INTERNET) || new_connectivity.eq(&NLM_CONNECTIVITY_IPV4_INTERNET);
         let connected = (new_connectivity.0
             & (NLM_CONNECTIVITY_IPV6_INTERNET.0 | NLM_CONNECTIVITY_IPV4_INTERNET.0))
             != 0;

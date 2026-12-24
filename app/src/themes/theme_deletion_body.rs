@@ -72,12 +72,10 @@ impl ThemeDeletionBody {
     pub fn delete_theme(&mut self, ctx: &mut ViewContext<Self>) {
         let mut errored = true;
         let dir = user_config::themes_dir();
-        // Check if the theme directory exists
         if fs::metadata(&dir).is_ok()
             && let Some(ThemeKind::Custom(custom_theme)) = &self.theme_kind
             && let Ok(theme_from_yaml) = from_yaml::<WarpTheme>(custom_theme.path())
         {
-            // If theme has an image
             if let Some(image) = theme_from_yaml.background_image() {
                 // Only delete the image if it is in the ./warp/themes directory.
                 // We don't want to delete images from other parts of the user's filesystem.

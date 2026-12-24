@@ -77,7 +77,6 @@ fn builder_with_setup() -> Builder {
             wait_until_bootstrapped_single_pane_for_tab(0)
         )
         .with_step(clear_blocklist_to_remove_bootstrapped_blocks())
-        // Run three commands
         .with_step(execute_echo_str(0, "this is the first block"))
         .with_step(execute_echo_str(0, "now its the second block"))
         .with_step(new_step_with_default_assertions("Insert dummy AI block")

@@ -571,7 +571,6 @@ pub fn test_code_review_scroll_preserved_second_file() -> Builder {
             run_git(&repo_dir, &["add", FIRST_FILE_NAME, SECOND_FILE_NAME]);
             run_git(&repo_dir, &["commit", "-m", "Initial commit"]);
 
-            // Write modified versions to create diffs in both files
             fs::write(
                 repo_dir.join(FIRST_FILE_NAME),
                 multi_file_diff_contents("first"),
@@ -598,7 +597,6 @@ pub fn test_code_review_scroll_preserved_second_file() -> Builder {
                 .set_timeout(Duration::from_secs(20))
                 .add_assertion(assert_code_review_loaded()),
         )
-        // Scroll to a target line in the SECOND file (index 1)
         .with_step(
             scroll_code_review_to_line(SECOND_FILE_NAME, MULTI_FILE_TARGET_LINE)
                 .set_timeout(Duration::from_secs(10))
@@ -610,7 +608,6 @@ pub fn test_code_review_scroll_preserved_second_file() -> Builder {
                 ))
                 .set_post_step_pause(Duration::from_millis(250)),
         )
-        // Insert lines above the target in the second file
         .with_step(mutate_named_file(
             SECOND_FILE_NAME,
             MULTI_FILE_INSERT_LINE,

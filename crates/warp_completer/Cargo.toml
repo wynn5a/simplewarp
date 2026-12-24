@@ -41,7 +41,6 @@ warp-command-signatures = {workspace = true, features = ["embed-signatures"]}
 rust-embed-v6 = { package = "rust-embed", version = "6.8.1", features = ["compression"] }
 
 [dev-dependencies]
-anyhow.workspace = true
 # Enable the `test-util` feature for our own package when running tests.
 warp_completer = { path = ".", features = ["test-util"] }
 command = { path = "../command", features = ["test-util"] }

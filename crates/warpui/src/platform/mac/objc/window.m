@@ -257,7 +257,6 @@ static NSLayoutConstraint *configure_titlebar_height(NSWindow *window, CGFloat h
         return existingConstraint;
     }
 
-    // Set title bar container's height and origin.
     NSRect containerFrame = [titleBarContainerView frame];
     CGFloat windowHeight = [window frame].size.height;
     containerFrame.size.height = height;
@@ -967,7 +966,6 @@ void open_file_path_in_explorer(NSString *pathString) {
 
 void open_file_picker(void *callback, NSArray<NSString *> *fileTypes, BOOL allowFiles,
                       BOOL allowFolders, BOOL allowMultiSelection) {
-    // Create an open panel.
     NSOpenPanel *openPanel = [NSOpenPanel openPanel];
     // Set restrictions on which types of files users can pick.
     [openPanel setAllowsMultipleSelection:allowMultiSelection];
@@ -1005,7 +1003,6 @@ void open_file_picker(void *callback, NSArray<NSString *> *fileTypes, BOOL allow
         [openPanel setAllowedFileTypes:contentTypes];
     }
 
-    // Open panel as sheet on main window.
     [openPanel beginWithCompletionHandler:^(NSInteger result) {
       // warp_open_panel_file_selected must be called unconditionally to avoid a memory leak
       if (result == NSModalResponseOK) {
@@ -1034,7 +1031,6 @@ void open_save_file_picker(void *callback, NSString *defaultFilename, NSString *
         [savePanel setDirectoryURL:directoryURL];
     }
 
-    // Show save panel as sheet
     [savePanel beginWithCompletionHandler:^(NSInteger result) {
       // warp_save_panel_file_selected must be called unconditionally to avoid a memory leak
       if (result == NSModalResponseOK) {
@@ -1049,7 +1045,6 @@ void open_save_file_picker(void *callback, NSString *defaultFilename, NSString *
     }];
 }
 
-// Open a given url.
 BOOL open_url(NSString *urlString) {
     NSURL *url = [NSURL URLWithString:urlString];
     if (url == nil) {
@@ -1147,7 +1142,6 @@ void position_and_order_front(WarpWindow<WarpWindowProtocol> *window) {
     // relative to the top window in the application's stack.
     NSWindow *mainWindow = get_frontmost_window();
     if (!mainWindow) {
-        // No window onscreen.
         [window center];
     } else {
         // Cascade relative to the main window.

@@ -14,8 +14,7 @@ use super::ansi::{self, Attr, Handler, PrecmdValue, PreexecValue, Processor, Pro
 use super::block::{BlockGridPoint, BlockSize};
 use super::blockgrid::BlockGrid;
 use super::bootstrap::BootstrapStage;
-use super::find::RegexDFAs;
-use super::grid::grid_handler::{PerformResetGridChecks, RegexIter};
+use super::grid::grid_handler::PerformResetGridChecks;
 use super::grid::{Cursor, Dimensions as _, RespectDisplayedOutput};
 use super::index::{Point, VisibleRow};
 use super::selection::ScrollDelta;
@@ -765,10 +764,6 @@ impl HeaderGrid {
 
     pub fn num_secrets_obfuscated(&self) -> usize {
         self.prompt_and_command_grid.num_secrets_obfuscated()
-    }
-
-    pub fn prompt_and_command_find<'a>(&'a self, dfas: &'a RegexDFAs) -> RegexIter<'a> {
-        self.prompt_and_command_grid.find(dfas)
     }
 
     pub fn prompt_has_received_content(&self) -> bool {

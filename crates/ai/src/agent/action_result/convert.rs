@@ -73,9 +73,9 @@ impl TryFrom<RequestCommandOutputResult> for api::request::input::tool_call_resu
             ),
             RequestCommandOutputResult::CancelledBeforeExecution => {
                 // The wire result for a shell command has no "cancelled" variant, so the closest
-                // signal is the one that says the command did not run. Sending nothing (the old
-                // behavior) made the agent loop fill in a placeholder that claimed the call had
-                // already run, so the model could never learn why its command produced no output.
+                // signal is the one that says the command did not run. Sending nothing would
+                // make the agent loop fill in a placeholder that claims the call had already run,
+                // so the model could never learn why its command produced no output.
                 Ok(
                     api::request::input::tool_call_result::Result::RunShellCommand(
                         #[allow(deprecated)]
@@ -340,7 +340,6 @@ impl TryFrom<FileGlobV2Result> for api::request::input::tool_call_result::Result
     }
 }
 
-// Convert FileGlobV2Result to FileGlobResult.
 impl From<FileGlobV2Result> for FileGlobResult {
     fn from(value: FileGlobV2Result) -> Self {
         match value {

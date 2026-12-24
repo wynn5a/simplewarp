@@ -33,7 +33,6 @@ pub fn assert_secrets_redacted_for_ai(
         terminal_view.read(app, |_view, ctx| {
             let secret_redaction_mode = get_secret_obfuscation_mode(ctx);
 
-            // Test that we properly detect secrets in the input
             let detected_secrets = find_secrets_in_text(&test_text);
             if detected_secrets.is_empty() {
                 return AssertionOutcome::failure(format!(

@@ -46,7 +46,6 @@ impl crate::Component for Button {
                 .with_main_axis_alignment(MainAxisAlignment::Center)
                 .with_spacing(size.inner_spacing());
 
-            // Add icon, if any.
             match &params.content {
                 Content::Icon(icon) | Content::IconAndLabel(icon, _) => {
                     let icon_size = size.icon_size();
@@ -60,7 +59,6 @@ impl crate::Component for Button {
                 Content::Label(_) => {}
             }
 
-            // Add label, if any.
             match params.content {
                 Content::Label(label) | Content::IconAndLabel(_, label) => {
                     let font_size = size.font_size();
@@ -77,7 +75,6 @@ impl crate::Component for Button {
                 Content::Icon(_) => {}
             }
 
-            // Add keystroke, if any.
             if let Some(keystroke) = params.options.keystroke {
                 let sizing = size.keyboard_shortcut_sizing();
                 row.add_child(
@@ -126,7 +123,6 @@ impl crate::Component for Button {
             // otherwise the presence of a border or padding will affect the final size.
             let height = size.height();
             let mut button = ConstrainedBox::new(button.finish()).with_height(height);
-            // If the content is an icon, make it square.
             if is_icon_button {
                 button = button.with_width(height);
             }

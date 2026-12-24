@@ -69,7 +69,6 @@ pub(super) fn upsert_agent_conversation<'a>(
         serde_json::to_string(&AgentConversationSummary::from_tasks(tasks.iter().copied())).ok();
 
     conn.transaction::<_, Error, _>(|conn| {
-        // Upsert the conversation level metadata
         let new_conversation = NewAgentConversation {
             conversation_id: conversation_id_param.to_owned(),
             conversation_data: serialized_conversation_data,
@@ -83,7 +82,6 @@ pub(super) fn upsert_agent_conversation<'a>(
             .set(&new_conversation)
             .execute(conn)?;
 
-        // Upsert each task
         for task in &tasks {
             let task_binary = task.encode_to_vec();
             let new_task = NewAgentTask {
@@ -336,7 +334,6 @@ pub(super) fn delete_agent_conversations(
         )
         .execute(conn)?;
 
-        // Delete the conversations themselves
         diesel::delete(
             agent_conversations::table().filter(conversation_id.eq_any(&conversation_ids)),
         )

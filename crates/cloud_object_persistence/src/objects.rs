@@ -160,7 +160,6 @@ pub fn upsert_cloud_object(
 
     match metadata {
         Some(metadata) => {
-            // The object already exists in sqlite so update the object.
             update_object_fn(conn, metadata.shareable_object_id)?;
 
             let metadata_last_updated_at = cloud_object_metadata
@@ -191,7 +190,6 @@ pub fn upsert_cloud_object(
                 ))
                 .execute(conn)?;
 
-            // Update the permissions.
             let permissions_filter = object_permissions.filter(object_metadata_id.eq(metadata.id));
             diesel::update(permissions_filter)
                 .set((
@@ -202,9 +200,7 @@ pub fn upsert_cloud_object(
                 .execute(conn)?;
         }
         None => {
-            // The object doesn't exist in sqlite so create the object.
             let object_id = create_object_fn(conn)?;
-            // Create the metadata.
             let mut new_object_metadata = NewObjectMetadata {
                 object_type: cloud_object_type.sqlite_object_type_as_str().to_string(),
                 revision_ts: revision,
@@ -244,7 +240,6 @@ pub fn upsert_cloud_object(
                 .order(schema::object_metadata::dsl::id.desc())
                 .first(conn)?;
 
-            // Create the permissions.
             let new_object_permissions = NewObjectPermissions {
                 object_metadata_id: metadata_id,
                 subject_type: subject_type_value.to_owned(),

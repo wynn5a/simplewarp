@@ -106,7 +106,6 @@ void warp_marked_text_cleared(WarpHostView *);
     // See if our point is in the titlebar of the window.
     if (![self mouseInTitleBar:event]) return NO;
 
-    // Ok, do the action.
     NSString *action =
         [[NSUserDefaults standardUserDefaults] objectForKey:@"AppleActionOnDoubleClick"];
 

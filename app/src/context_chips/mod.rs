@@ -494,7 +494,6 @@ impl ContextChipKind {
                 })
             }
 
-            // All other chips unconditionally render
             _ => true,
         }
     }
@@ -593,7 +592,6 @@ pub fn chips_to_string(chips: impl Iterator<Item = ChipResult>) -> String {
             // Omit the space between adjacent Svn chips.
             (ContextChipKind::SvnBranch, Some(ContextChipKind::SvnDirtyItems)) => (),
             (_, Some(_)) => {
-                // Add padding after non-empty chips.
                 if !chip_display_value.is_empty() {
                     prompt.push(' ');
                 }

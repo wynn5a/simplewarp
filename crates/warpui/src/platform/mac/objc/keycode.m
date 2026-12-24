@@ -94,7 +94,6 @@ NSString* KeyFromControlKeyCode(unsigned short keyCode) {
     }
 }
 
-// Helper function to get the keyboard layout data
 CFDataRef GetKeyboardLayoutData() {
     TISInputSourceRef source = TISCopyCurrentKeyboardInputSource();
     CFDataRef layout_data =
@@ -163,12 +162,10 @@ NSArray<NSNumber*>* charToKeyCodes(NSString* keyChar) {
         keycodeDict = [[NSMutableDictionary alloc] init];
         CFDataRef layout_data = GetKeyboardLayoutData();
 
-        // For every keycode.
         size_t i;
         for (i = 0; i < 128; ++i) {
             UInt32 shift_key = 1 << 1;
 
-            // Compute a shifted and unshifted version for one keycode.
             UniChar unshifted =
                 TranslatedUnicodeCharFromKeyCode(layout_data, (UInt16)i, 0, LMGetKbdLast());
             UniChar shifted =

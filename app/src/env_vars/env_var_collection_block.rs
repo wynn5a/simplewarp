@@ -322,7 +322,6 @@ impl View for EnvVarCollectionBlock {
         let appearance = Appearance::as_ref(app);
         let theme = appearance.theme();
 
-        // Build the stateless header based on current state
         let header_element = self.render_header(app);
         let mut content = Flex::column()
             .with_cross_axis_alignment(CrossAxisAlignment::Stretch)

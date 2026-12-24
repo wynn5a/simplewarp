@@ -55,8 +55,8 @@ impl fmt::Display for FileType {
 ///
 /// Not all configurations are supported on all platforms:
 /// * Linux can only show a single-file picker, a multi-file picker, or a single-directory picker.
-///   If choosing a folder is allowed ([`Self::allow_folder`] or [`Self::folders_only`]), a
-///   single-directory picker is shown, regardless of the other settings.
+///   If choosing a folder is allowed ([`Self::folders_only`]), a single-directory picker is
+///   shown, regardless of the other settings.
 /// * macOS supports any combination of allowing files, allowing folders, and allowing
 ///   multi-select.
 pub struct FilePickerConfiguration {
@@ -74,12 +74,6 @@ impl FilePickerConfiguration {
             file_types: Default::default(),
             can_multi_select: false,
         }
-    }
-
-    /// Configure the file picker to allow choosing folders, in addition to files.
-    pub fn allow_folder(mut self) -> Self {
-        self.allows_folder = true;
-        self
     }
 
     /// Configure the file picker to *only* allow choosing folders.

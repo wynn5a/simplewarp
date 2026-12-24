@@ -787,7 +787,6 @@ impl Task {
             Err(_) => return Err(ExtractMessagesError::TaskNotInitialized),
         };
 
-        // Find the index of the first message.
         let first_idx = source
             .messages
             .iter()
@@ -796,7 +795,6 @@ impl Task {
                 ExtractMessagesError::FirstMessageNotFound(first_message_id.to_string())
             })?;
 
-        // Find the index of the last message.
         let last_idx = source
             .messages
             .iter()
@@ -805,12 +803,10 @@ impl Task {
                 ExtractMessagesError::LastMessageNotFound(last_message_id.to_string())
             })?;
 
-        // Validate that first comes before or equals last.
         if first_idx > last_idx {
             return Err(ExtractMessagesError::InvalidRange);
         }
 
-        // Calculate the actual message count in the range (inclusive).
         let actual_count = (last_idx - first_idx + 1) as u32;
         if actual_count != expected_message_count {
             return Err(ExtractMessagesError::ChecksumMismatch {
@@ -819,10 +815,8 @@ impl Task {
             });
         }
 
-        // Drain the messages from the range.
         let extracted: Vec<api::Message> = source.messages.drain(first_idx..=last_idx).collect();
 
-        // Insert the replacement messages at the same position.
         source
             .messages
             .splice(first_idx..first_idx, replacement_messages);

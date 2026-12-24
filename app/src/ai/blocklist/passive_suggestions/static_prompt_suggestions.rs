@@ -17,10 +17,8 @@ pub struct StaticPromptSuggestion {
 /// If the command matches a static rule, this returns a [`SuggestedQuery`] with details from the
 /// command substituted into the rule's query template.
 pub fn static_suggested_query(command: &str) -> Option<PromptSuggestion> {
-    // Try each rule in turn and apply the first match.
     for pattern in &*RULE_PATTERNS {
         if let Some(captures) = pattern.regex.captures(command) {
-            // If there's a match, apply placeholders to the query.
             let label = pattern
                 .rule
                 .label_template

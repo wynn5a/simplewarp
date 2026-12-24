@@ -309,7 +309,6 @@ impl<T: Item> SumTree<T> {
                     .expect("Internal node should hold at least one child");
                 // If the current node is an internal node, recursively update its last child.
                 *last_summary = last_child.update_last_leaf_recursive(f);
-                // Get the new summary after the child has been updated.
                 *summary = sum(child_summaries.iter());
                 summary.clone()
             }

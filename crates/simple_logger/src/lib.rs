@@ -195,7 +195,6 @@ impl SimpleLogger {
                 }
             }
 
-            // Final flush
             let _ = log_file.flush().await;
         });
 

@@ -215,7 +215,6 @@ impl Checkbox {
             );
         }
 
-        // Add the checkbox itself
         stack.add_child(checkbox.finish());
 
         let margin = styles

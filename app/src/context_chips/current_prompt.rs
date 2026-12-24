@@ -319,7 +319,7 @@ impl CurrentPrompt {
         self.states
             .iter()
             .filter_map(|(kind, state)| {
-                if state.should_render && !matches!(state.availability, ChipAvailability::Hidden) {
+                if state.should_render {
                     Some((kind.clone(), state.last_computed_value.clone()))
                 } else {
                     None
@@ -332,9 +332,6 @@ impl CurrentPrompt {
         self.states
             .iter()
             .filter_map(|(kind, state)| {
-                if matches!(state.availability, ChipAvailability::Hidden) {
-                    return None;
-                }
                 state
                     .last_on_click_values
                     .clone()
@@ -428,7 +425,6 @@ impl CurrentPrompt {
         &self,
         chip_kind: &ContextChipKind,
         chip: &ContextChip,
-        required_executables: &[String],
         context: &GeneratorContext,
         capabilities: &ChipRuntimeCapabilities,
     ) -> Option<ChipFingerprint> {
@@ -443,12 +439,6 @@ impl CurrentPrompt {
             match input {
                 ChipFingerprintInput::SessionId => {
                     context.active_block_metadata.session_id().hash(&mut hasher);
-                }
-                ChipFingerprintInput::SessionIsLocal => {
-                    context
-                        .active_session
-                        .map(Session::is_local)
-                        .hash(&mut hasher);
                 }
                 ChipFingerprintInput::WorkingDirectory => {
                     context
@@ -474,15 +464,6 @@ impl CurrentPrompt {
                 ChipFingerprintInput::NodeVersion => {
                     context.current_environment.node_version().hash(&mut hasher);
                 }
-                ChipFingerprintInput::SessionUser => {
-                    context.active_session.map(Session::user).hash(&mut hasher);
-                }
-                ChipFingerprintInput::SessionHostname => {
-                    context
-                        .active_session
-                        .map(Session::hostname)
-                        .hash(&mut hasher);
-                }
                 ChipFingerprintInput::ExternalCommandsState => {
                     match &capabilities.external_commands {
                         ExternalCommandsAvailability::Unknown => {
@@ -492,20 +473,6 @@ impl CurrentPrompt {
                             1u8.hash(&mut hasher);
                             command_count.hash(&mut hasher);
                         }
-                    }
-                }
-                ChipFingerprintInput::RequiredExecutablesPresence => {
-                    let mut cmds = required_executables
-                        .iter()
-                        .map(String::as_str)
-                        .collect_vec();
-                    cmds.sort_unstable();
-                    for cmd in cmds {
-                        cmd.hash(&mut hasher);
-                        capabilities
-                            .external_commands
-                            .contains(cmd)
-                            .hash(&mut hasher);
                     }
                 }
                 ChipFingerprintInput::InvalidatingCommandCount => {
@@ -679,13 +646,7 @@ impl CurrentPrompt {
                 );
                 (
                     chip.availability(&capabilities),
-                    self.build_chip_fingerprint(
-                        chip_kind,
-                        &chip,
-                        required_executables,
-                        generator_context,
-                        &capabilities,
-                    ),
+                    self.build_chip_fingerprint(chip_kind, &chip, generator_context, &capabilities),
                 )
             })
             .unwrap_or((ChipAvailability::Enabled, None));
@@ -1005,7 +966,6 @@ impl CurrentPrompt {
                 report_error!("Undefined chip", extra: { "chip_kind" => ?chip_kind });
                 return;
             };
-            // Add states of new chips
             if !self.states.contains_key(chip_kind) {
                 let state = ChipState::new(chip_kind);
                 self.states.insert(chip_kind.clone(), state);
@@ -1148,23 +1108,17 @@ impl CurrentPrompt {
 
     /// Resets states (including terminating any in progress spawned operations), and updates the
     /// existing states map with new information.
-    /// This is called when the context gets updated (ie. a new block metadata is received).
     fn update_states_with_new_context(&mut self, ctx: &mut ModelContext<Self>) {
-        // 1. Terminating existing spawned operations.
         self.clear_chips();
 
-        // 2. Running chips with new context
         self.run_chips(self.chips_to_run(ctx), ctx);
     }
 
     /// Resets states (including terminating any in progress spawned operations), and updates the
     /// existing states map with new information.
-    /// This is called when the context gets updated (ie. a new block metadata is received).
     fn update_states_with_new_context_and_session(&mut self, ctx: &mut ModelContext<Self>) {
-        // 1. Terminating existing spawned operations.
         self.clear_chips_and_cache();
 
-        // 2. Running chips with new context
         self.run_chips(self.chips_to_run(ctx), ctx);
     }
 
@@ -1412,7 +1366,7 @@ impl CurrentPrompt {
     /// Gets the latest chip data for the given chip kind, independent of prompt configuration.
     pub fn latest_chip_result(&self, chip_kind: &ContextChipKind) -> Option<ChipResult> {
         let state = self.states.get(chip_kind)?;
-        if !state.should_render || matches!(state.availability, ChipAvailability::Hidden) {
+        if !state.should_render {
             return None;
         }
 
@@ -1451,7 +1405,6 @@ impl CurrentPrompt {
         handle: Option<WeakModelHandle<GitRepoStatusModel>>,
         ctx: &mut ModelContext<Self>,
     ) {
-        // Unsubscribe from the previous model, if any.
         if let Some(old_weak) = self.git_repo_status.take()
             && let Some(old_strong) = old_weak.upgrade(ctx)
         {
@@ -1501,7 +1454,6 @@ impl CurrentPrompt {
         handle: Option<WeakModelHandle<GitHubRepoModel>>,
         ctx: &mut ModelContext<Self>,
     ) {
-        // Unsubscribe from the previous model, if any.
         if let Some(old_weak) = self.github_repo_model.take()
             && let Some(old_strong) = old_weak.upgrade(ctx)
         {
@@ -1549,14 +1501,12 @@ impl CurrentPrompt {
             return;
         };
 
-        // Update ShellGitBranch.
         let new_branch = ChipValue::Text(metadata.current_branch_name.clone());
         let current_branch = self
             .latest_chip_value(&ContextChipKind::ShellGitBranch)
             .cloned();
         if current_branch.as_ref() != Some(&new_branch) {
             self.update_chip_value(&ContextChipKind::ShellGitBranch, Some(new_branch));
-            // Refresh the branch dropdown so it stays in sync.
             self.refresh_git_branch_dropdown(ContextChipKind::ShellGitBranch, ctx);
         }
 
@@ -1578,7 +1528,6 @@ impl CurrentPrompt {
             }
         }
 
-        // Update GitDiffStats with structured data directly.
         let new_diff_stats = ChipValue::GitDiffStats(GitLineChanges::from_diff_stats(
             &metadata.stats_against_head,
         ));

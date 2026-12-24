@@ -477,7 +477,6 @@ impl View for ThemeCreatorBody {
             for (bg_color_index, bg_color) in
                 theme_options.possible_bg_colors().into_iter().enumerate()
             {
-                // Add corner radius if the rect is the first or last one
                 let corner_radius = if bg_color_index == 0 {
                     CornerRadius::with_left(Radius::Pixels(8.))
                 } else if bg_color_index == 4 {
@@ -486,7 +485,6 @@ impl View for ThemeCreatorBody {
                     CornerRadius::with_all(Radius::Pixels(0.))
                 };
 
-                // Add a border around the chosen background color
                 let border_width = if bg_color_index == theme_options.chosen_bg_color_index() {
                     3.
                 } else {

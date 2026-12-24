@@ -47,7 +47,6 @@ impl GitRepoStatusModel {
             computing_metadata_abort_handle: None,
         };
 
-        // Kick off initial metadata computation.
         model.refresh_metadata(ctx);
 
         // Start watching for filesystem changes.
@@ -64,7 +63,6 @@ impl GitRepoStatusModel {
         });
         model.subscriber_id = Some(start.subscriber_id);
 
-        // Handle watcher registration.
         ctx.spawn(start.registration_future, |me, result, ctx| {
             if let Err(err) = result {
                 log::warn!("GitRepoStatusModel: watcher registration failed: {err}");
@@ -113,9 +111,7 @@ impl GitRepoStatusModel {
         &self.repo_path
     }
 
-    /// Manually trigger a metadata refresh.  Called by the terminal view after
-    /// events that may have changed git state (block completed, agent file
-    /// edits, etc.).
+    /// Manually trigger a metadata refresh.
     pub fn refresh_metadata(&mut self, ctx: &mut ModelContext<Self>) {
         if let Some(handle) = self.computing_metadata_abort_handle.take() {
             handle.abort();
@@ -239,12 +235,10 @@ impl GitRepoStatusModel {
     /// but only computes the HEAD (uncommitted) stats since that's all the git
     /// chip needs.
     async fn load_metadata(repo_path: PathBuf) -> anyhow::Result<GitStatusMetadata> {
-        // Detect main branch.
         let main_branch_name = detect_main_branch(&repo_path).await?;
         // Detect current branch (using the display variant so detached HEAD
         // shows the short SHA instead of the literal "HEAD").
         let current_branch_name = detect_current_branch_display(&repo_path).await?;
-        // Diff stats against HEAD.
         let stats_against_head = diff_metadata_against_head(&repo_path).await?;
         let branch_tracking_status =
             Self::branch_tracking_status(&repo_path, &current_branch_name).await;

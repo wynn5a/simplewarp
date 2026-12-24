@@ -59,7 +59,6 @@ impl SyncDataSource for SkillsDataSource {
                 })
                 .collect()
         } else {
-            // Fuzzy match against skill name.
             skills
                 .into_iter()
                 .filter_map(|skill| {

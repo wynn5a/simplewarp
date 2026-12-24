@@ -43,7 +43,6 @@ pub(crate) fn convert_input_context(context: Option<&api::InputContext>) -> Arc<
 
     let mut result = Vec::new();
 
-    // Convert executed shell commands
     #[allow(deprecated)]
     for executed_shell_command in &context.executed_shell_commands {
         if !executed_shell_command.command.is_empty() {
@@ -73,7 +72,6 @@ pub(crate) fn convert_input_context(context: Option<&api::InputContext>) -> Arc<
         }
     }
 
-    // Convert directory context
     if let Some(directory) = &context.directory {
         result.push(AIAgentContext::Directory {
             pwd: if directory.pwd.is_empty() {
@@ -90,7 +88,6 @@ pub(crate) fn convert_input_context(context: Option<&api::InputContext>) -> Arc<
         });
     }
 
-    // Convert operating system and shell to execution environment
     if let (Some(os), Some(shell)) = (&context.operating_system, &context.shell) {
         result.push(AIAgentContext::ExecutionEnvironment(
             WarpAiExecutionContext {
@@ -116,7 +113,6 @@ pub(crate) fn convert_input_context(context: Option<&api::InputContext>) -> Arc<
         ));
     }
 
-    // Convert current time
     if let Some(current_time) = &context.current_time {
         let datetime = proto_timestamp_to_local_datetime(current_time.seconds, current_time.nanos);
         result.push(AIAgentContext::CurrentTime {
@@ -124,14 +120,12 @@ pub(crate) fn convert_input_context(context: Option<&api::InputContext>) -> Arc<
         });
     }
 
-    // Convert selected text
     for selected_text in &context.selected_text {
         if !selected_text.text.is_empty() {
             result.push(AIAgentContext::SelectedText(selected_text.text.clone()));
         }
     }
 
-    // Convert images
     for image in &context.images {
         if !image.data.is_empty() {
             let mime_type = if image.mime_type.is_empty() {
@@ -140,7 +134,6 @@ pub(crate) fn convert_input_context(context: Option<&api::InputContext>) -> Arc<
                 image.mime_type.clone()
             };
 
-            // Convert binary data to base64
             use base64::Engine;
             use base64::engine::general_purpose;
             let data = general_purpose::STANDARD.encode(&image.data);
@@ -154,7 +147,6 @@ pub(crate) fn convert_input_context(context: Option<&api::InputContext>) -> Arc<
         }
     }
 
-    // Convert files
     for file in &context.files {
         if let Some(content) = &file.content {
             let file_context = FileContext::from(content.clone());
@@ -165,7 +157,6 @@ pub(crate) fn convert_input_context(context: Option<&api::InputContext>) -> Arc<
         }
     }
 
-    // Convert project rules
     for project_rules in &context.project_rules {
         if !project_rules.root_path.is_empty()
             && (!project_rules.active_rule_files.is_empty()
@@ -183,7 +174,6 @@ pub(crate) fn convert_input_context(context: Option<&api::InputContext>) -> Arc<
         }
     }
 
-    // Convert codebases
     for codebase in &context.codebases {
         if !codebase.path.is_empty() && !codebase.name.is_empty() {
             result.push(AIAgentContext::Codebase {
@@ -209,13 +199,10 @@ impl ConvertToExchanges for &api::Task {
     fn into_exchanges(self) -> Vec<AIAgentExchange> {
         let mut exchanges = Vec::new();
 
-        // Build a map of message_id -> message for quick lookup
         let mut message_map: HashMap<&str, &api::Message> = HashMap::new();
-        // Build a map of tool_call_id -> tool_call for cancelled results
         let mut tool_call_map: HashMap<String, &api::message::ToolCall> = HashMap::new();
         for message in &self.messages {
             message_map.insert(message.id.as_str(), message);
-            // If this is a tool call message, add it to the tool call map
             if let Some(api::message::Message::ToolCall(tool_call)) = &message.message {
                 tool_call_map.insert(tool_call.tool_call_id.clone(), tool_call);
             }
@@ -241,7 +228,6 @@ impl ConvertToExchanges for &api::Task {
             .filter(|request_id| !request_id.is_empty())
             .collect();
 
-        // Process messages in chronological order
         let mut current_inputs = Vec::new();
         let mut current_outputs = Vec::new();
         let mut current_message_ids = HashSet::new();
@@ -262,14 +248,12 @@ impl ConvertToExchanges for &api::Task {
             }
 
             let task_id = TaskId::new(api_message.task_id.clone());
-            // Check if request_id has changed - if so, create an exchange from accumulated messages
             let message_request_id = if api_message.request_id.is_empty() {
                 None
             } else {
                 Some(api_message.request_id.clone())
             };
 
-            // Create exchange if request_id changed and we have accumulated messages
             if message_request_id != current_request_id
                 && current_request_id.is_some()
                 && (!current_inputs.is_empty() || !current_outputs.is_empty())
@@ -295,15 +279,12 @@ impl ConvertToExchanges for &api::Task {
                 current_message_ids.clear();
             }
 
-            // Update current_request_id
             current_request_id = message_request_id;
 
-            // Track this message ID for the current exchange
             current_message_ids.insert(api_message.id.clone());
 
             let added_message_as_exchange_input = match message {
                 api::message::Message::UserQuery(user_query) => {
-                    // Add user query as input
                     current_inputs.push(AIAgentInput::UserQuery {
                         query: user_query.query.clone(),
                         context: convert_input_context(user_query.context.as_ref()),
@@ -360,7 +341,6 @@ impl ConvertToExchanges for &api::Task {
                         tool_call_result,
                         &tool_call_map,
                     ) {
-                        // Add tool call result as input
                         current_inputs.push(input);
                     }
 
@@ -425,7 +405,6 @@ impl ConvertToExchanges for &api::Task {
             }
         }
 
-        // At the end, if we have remaining inputs or outputs, create the last exchange.
         if !current_inputs.is_empty() || !current_outputs.is_empty() {
             // If the last message is a tool call (i.e. we have no corresponding result)
             // we will assume the tool call was cancelled.
@@ -464,7 +443,6 @@ pub(crate) fn convert_tool_call_result_to_input(
 
     match tool_call_result.result.as_ref() {
         Some(ToolCallResultType::RunShellCommand(result)) => {
-            // Convert RunShellCommand result to RequestCommandOutputResult
             let command_output_result = match &result.result {
                 Some(api::run_shell_command_result::Result::CommandFinished(finished)) => {
                     RequestCommandOutputResult::Completed {
@@ -1161,7 +1139,6 @@ fn create_exchange_from_messages(
 
     let exchange_id = AIAgentExchangeId::new();
 
-    // get the exchange's start time from the latest input's context
     let start_time = inputs
         .last()
         .and_then(|input| input.context())
@@ -1183,7 +1160,6 @@ fn create_exchange_from_messages(
         })
         .unwrap_or_default();
 
-    // Get the exchange's finish time from the last message timestamp in this exchange.
     let finish_time = message_ids
         .iter()
         .filter_map(|message_id| {
@@ -1214,7 +1190,6 @@ fn create_exchange_from_messages(
             })
         });
 
-    // Create AIAgentOutput from the output messages
     let ai_output = AIAgentOutput {
         messages: outputs.to_vec(),
         server_output_id: server_output_id.map(|id| ServerOutputId::new(id.to_owned())),
@@ -1237,7 +1212,6 @@ fn create_exchange_from_messages(
         .map(|input| matches!(input, AIAgentInput::ActionResult { .. }))
         .unwrap_or(false);
 
-    // Create exchange with finished status
     let output_status = if outputs.is_empty() && !last_input_is_action_result {
         AIAgentOutputStatus::Finished {
             finished_output: FinishedAIAgentOutput::Cancelled {
@@ -1260,7 +1234,6 @@ fn create_exchange_from_messages(
         }
     };
 
-    // Extract working directory from the first input that has a Directory context
     let working_directory = inputs.iter().find_map(|input| {
         input.context().and_then(|contexts| {
             contexts.iter().find_map(|context| {

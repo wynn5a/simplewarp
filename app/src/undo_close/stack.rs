@@ -78,7 +78,6 @@ impl ClosedItem {
                 if let Some(workspace) = window_workspace(window_id, ctx) {
                     workspace.update(ctx, |workspace, ctx| {
                         for pane_group in workspace.tab_views() {
-                            // Mark conversations from all terminal panes in each tab
                             Self::mark_conversations_historical_for_pane_group(
                                 pane_group,
                                 &history_model,
@@ -90,7 +89,6 @@ impl ClosedItem {
                 }
             }
             ClosedItem::Tab { data, .. } => {
-                // Mark conversations from all terminal panes in the tab
                 Self::mark_conversations_historical_for_pane_group(
                     &data.pane_group,
                     &history_model,
@@ -288,10 +286,8 @@ impl UndoCloseStack {
                     });
 
                     if restored {
-                        // Focus the window first
                         ctx.windows().show_window_and_focus_app(window_id);
 
-                        // Now properly focus the restored pane by activating its tab and focusing the pane
                         if let Some(workspace) = window_workspace(window_id, ctx) {
                             workspace.update(ctx, |workspace, ctx| {
                                 let locator = crate::workspace::PaneViewLocator {

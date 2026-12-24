@@ -203,7 +203,6 @@ impl PersistedWorkspace {
             })
             .collect();
 
-        // Subscribe to ProjectContextModel events to persist rule changes
         ctx.subscribe_to_model(&ProjectContextModel::handle(ctx), |me, _, event, _ctx| {
             if let ProjectContextModelEvent::KnownRulesChanged(delta) = event {
                 let mut events = vec![];
@@ -241,7 +240,6 @@ impl PersistedWorkspace {
         // Collect workspace paths before metadata is moved into Self.
         let startup_workspace_paths: Vec<PathBuf> = metadata.keys().cloned().collect();
 
-        #[allow(unused_mut)]
         let mut result = Self {
             workspaces: metadata,
             model_event_sender,
@@ -354,7 +352,6 @@ impl PersistedWorkspace {
             }
         }
 
-        // Persist the language server setting to database
         self.save_to_db(vec![ModelEvent::UpsertWorkspaceLanguageServer {
             workspace_path: path.to_path_buf(),
             lsp_type: server_type,
@@ -445,7 +442,6 @@ impl PersistedWorkspace {
             return;
         }
 
-        // Get interactive PATH for should_suggest_for_repo checks
         let path_future = LocalShellState::handle(ctx).update(ctx, |shell_state, ctx| {
             shell_state.get_interactive_path_env_var(ctx)
         });
@@ -628,7 +624,6 @@ impl PersistedWorkspace {
             return;
         }
 
-        // Set Installing state before spawning async installation
         self.lsp_installation_status
             .insert(server_type, LSPInstallationStatus::Installing);
         ctx.emit(PersistedWorkspaceEvent::InstallStatusUpdate {
@@ -649,14 +644,11 @@ impl PersistedWorkspace {
             },
             move |me, result, ctx| match result {
                 Ok(()) => {
-                    // Enable the LSP server
                     me.enable_lsp_server_for_path(&repo_root_clone, server_type);
 
-                    // Update installation status cache
                     me.lsp_installation_status
                         .insert(server_type, LSPInstallationStatus::Installed);
 
-                    // Show success toast
                     if let Some(window_id) = WindowManager::as_ref(ctx).active_window() {
                         ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                             toast_stack.add_ephemeral_toast(
@@ -672,7 +664,6 @@ impl PersistedWorkspace {
 
                     ctx.emit(PersistedWorkspaceEvent::InstallationSucceeded);
 
-                    // Also emit status update so listeners can update their UI
                     ctx.emit(PersistedWorkspaceEvent::InstallStatusUpdate {
                         server_type,
                         status: LSPInstallationStatus::Installed,
@@ -691,11 +682,9 @@ impl PersistedWorkspace {
                 Err(e) => {
                     log::info!("Failed to install LSP server: {e}");
 
-                    // Update installation status to NotInstalled
                     me.lsp_installation_status
                         .insert(server_type, LSPInstallationStatus::NotInstalled);
 
-                    // Show error toast
                     if let Some(window_id) = WindowManager::as_ref(ctx).active_window() {
                         ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                             toast_stack.add_ephemeral_toast(
@@ -712,7 +701,6 @@ impl PersistedWorkspace {
 
                     ctx.emit(PersistedWorkspaceEvent::InstallationFailed);
 
-                    // Also emit status update so listeners can update their UI
                     ctx.emit(PersistedWorkspaceEvent::InstallStatusUpdate {
                         server_type,
                         status: LSPInstallationStatus::NotInstalled,
@@ -840,7 +828,6 @@ impl PersistedWorkspace {
             }
         }
 
-        // Get a future for the interactive PATH
         let path_future = LocalShellState::handle(ctx).update(ctx, |shell_state, ctx| {
             shell_state.get_interactive_path_env_var(ctx)
         });
@@ -875,7 +862,6 @@ impl PersistedWorkspace {
         server_type: LSPServerType,
         ctx: &mut ModelContext<Self>,
     ) -> LspRepoStatus {
-        // Determine enablement
         let is_enabled = self
             .enabled_lsp_servers(&repo_root)
             .map(|mut it| it.any(|s| s == server_type))
@@ -896,11 +882,9 @@ impl PersistedWorkspace {
             Some(LSPInstallationStatus::Checking) => LspRepoStatus::CheckingForInstallation,
             Some(LSPInstallationStatus::Installing) => LspRepoStatus::Installing { server_type },
             None => {
-                // Mark as checking and start async detection with interactive PATH
                 self.lsp_installation_status
                     .insert(server_type, LSPInstallationStatus::Checking);
 
-                // Get a future for the interactive PATH
                 let path_future = LocalShellState::handle(ctx).update(ctx, |shell_state, ctx| {
                     shell_state.get_interactive_path_env_var(ctx)
                 });
@@ -908,7 +892,6 @@ impl PersistedWorkspace {
                 let http_client = ServerApiProvider::as_ref(ctx).get_http_client();
                 ctx.spawn(
                     async move {
-                        // Wait for interactive PATH, then check installation
                         let path_env_var = path_future.await;
                         let executor = lsp::CommandBuilder::new(path_env_var);
                         let candidate = server_type.candidate(http_client);

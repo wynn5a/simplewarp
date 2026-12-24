@@ -79,9 +79,6 @@ impl ToolPanelView {
             ToolPanelView::ProjectExplorer | ToolPanelView::GlobalSearch { .. } => {
                 ToolPanelAvailability::Available
             }
-            // No build of this fork has an account to sign in to, so there is no
-            // sign-in wall in front of the panel: conversation availability is
-            // decided by AI state alone.
             ToolPanelView::ConversationListView => {
                 if AISettings::as_ref(app).is_conversation_history_available() {
                     ToolPanelAvailability::Available
@@ -338,7 +335,6 @@ impl LeftPanelView {
                     .filter_map(|d| d.path.to_local_path().map(|p| p.to_path_buf()))
                     .collect();
 
-                // Update GlobalSearchView root directories.
                 let all_directories: Vec<LocalOrRemotePath> =
                     directories.iter().map(|d| d.path.clone()).collect();
                 let global_search_view =
@@ -399,7 +395,6 @@ impl LeftPanelView {
         views: Vec<ToolPanelView>,
         ctx: &mut ViewContext<Self>,
     ) {
-        // Check if the current active view is still available
         let current_view = self.active_view.get();
         let is_current_view_available = views.iter().any(|v| {
             // Use discriminant comparison for GlobalSearch since it has inner data
@@ -409,7 +404,6 @@ impl LeftPanelView {
             }
         });
 
-        // Rebuild toolbelt buttons
         self.toolbelt_buttons = views
             .iter()
             .map(|view| Self::create_toolbelt_button_config(view, ctx))
@@ -611,7 +605,6 @@ impl LeftPanelView {
             self.deactivate_file_tree_view_for_pane_group(previous_pane_group_id, ctx);
         }
 
-        // Query the current state from the model
         let active_directories: Vec<WorkingDirectory> =
             working_directories_model.read(ctx, |model, _| {
                 model
@@ -628,7 +621,6 @@ impl LeftPanelView {
             .filter_map(|d| d.path.to_local_path().map(|p| p.to_path_buf()))
             .collect();
 
-        // Update GlobalSearchView root directories.
         let all_directories: Vec<LocalOrRemotePath> =
             active_directories.iter().map(|d| d.path.clone()).collect();
         let global_search_view =

@@ -335,7 +335,6 @@ impl HeaderConfig {
                         action_buttons,
                         size_switch_threshold,
                     } => {
-                        // Convert boxed trait objects into trait object references expected by the renderer
                         let button_refs: Vec<&dyn RenderCompactibleActionButton> =
                             action_buttons.iter().map(|b| b.as_ref()).collect();
 

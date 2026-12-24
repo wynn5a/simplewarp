@@ -64,10 +64,7 @@ pub enum FailedOutputPresentation {
 ///
 /// Recovery-pending failures are intentionally suppressed so callers cannot accidentally render
 /// an alarming terminal error while an automatic resume is still in flight.
-pub fn failed_output_presentation(
-    error: &RenderableAIError,
-    _app: &AppContext,
-) -> Option<FailedOutputPresentation> {
+pub fn failed_output_presentation(error: &RenderableAIError) -> Option<FailedOutputPresentation> {
     if error.should_suppress_during_recovery() {
         return None;
     }

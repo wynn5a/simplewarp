@@ -299,38 +299,6 @@ impl CornerRadius {
             bottom_right: Some(radius),
         }
     }
-    pub const fn with_top_left(radius: Radius) -> Self {
-        CornerRadius {
-            top_left: Some(radius),
-            top_right: None,
-            bottom_left: None,
-            bottom_right: None,
-        }
-    }
-    pub const fn with_top_right(radius: Radius) -> Self {
-        CornerRadius {
-            top_left: None,
-            top_right: Some(radius),
-            bottom_left: None,
-            bottom_right: None,
-        }
-    }
-    pub const fn with_bottom_left(radius: Radius) -> Self {
-        CornerRadius {
-            top_left: None,
-            top_right: None,
-            bottom_left: Some(radius),
-            bottom_right: None,
-        }
-    }
-    pub const fn with_bottom_right(radius: Radius) -> Self {
-        CornerRadius {
-            top_left: None,
-            top_right: None,
-            bottom_left: None,
-            bottom_right: Some(radius),
-        }
-    }
 
     /// Filters this [`CornerRadius`] to only have the top corners rounded.
     pub const fn top(self) -> Self {

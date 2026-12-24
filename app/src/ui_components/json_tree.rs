@@ -18,10 +18,6 @@ use warpui::{Element, EventContext};
 
 use crate::appearance::Appearance;
 
-// ---------------------------------------------------------------------------
-// Callback type aliases
-// ---------------------------------------------------------------------------
-
 /// Callback invoked when a collapsible container node is toggled.
 pub type ToggleFn = dyn Fn(&mut EventContext, Vec<PathSegment>, usize) + Send + Sync;
 /// Callback invoked when a long-string value is toggled.
@@ -29,10 +25,6 @@ pub type ToggleStringFn = dyn Fn(&mut EventContext, Vec<PathSegment>) + Send + S
 /// Callback invoked when "Copy JSON" is activated via right-click on a row.
 pub type CopyJsonFn =
     dyn Fn(&mut EventContext, Vec<PathSegment>, serde_json::Value, String) + Send + Sync;
-
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
 
 /// The indent width in logical pixels per nesting level.
 const INDENT_PX: f32 = 12.;
@@ -47,10 +39,6 @@ pub const TREE_FONT_SIZE: f32 = 12.;
 /// by default and can be expanded in place.
 pub const LONG_STRING_THRESHOLD: usize = 120;
 
-// ---------------------------------------------------------------------------
-// PathSegment
-// ---------------------------------------------------------------------------
-
 /// A single segment of a path into a `serde_json::Value` tree.
 ///
 /// A sequence of segments uniquely identifies any node in the tree by its
@@ -62,10 +50,6 @@ pub enum PathSegment {
     /// A 0-based index in a JSON array.
     Index(usize),
 }
-
-// ---------------------------------------------------------------------------
-// JsonTreeState
-// ---------------------------------------------------------------------------
 
 /// Stores per-node expansion state for a rendered JSON tree.
 ///
@@ -134,10 +118,6 @@ impl JsonTreeState {
     }
 }
 
-// ---------------------------------------------------------------------------
-// JsonTreeColors
-// ---------------------------------------------------------------------------
-
 /// Pre-resolved colors for each JSON value category, sourced from the active
 /// `WarpTheme`. Build this once per render from `JsonTreeColors::from_theme`.
 #[derive(Debug, Clone, Copy)]
@@ -176,10 +156,6 @@ impl JsonTreeColors {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Annotation helpers
-// ---------------------------------------------------------------------------
-
 /// Formats the annotation for a collapsible container node, e.g. `{} 3 keys`.
 pub fn format_object_annotation(key_count: usize) -> String {
     match key_count {
@@ -197,10 +173,6 @@ pub fn format_array_annotation(item_count: usize) -> String {
         n => format!("[] {} items", n),
     }
 }
-
-// ---------------------------------------------------------------------------
-// Long-string helpers
-// ---------------------------------------------------------------------------
 
 /// Returns `true` when a string should be elided by default:
 /// - Length > `LONG_STRING_THRESHOLD`, OR
@@ -227,10 +199,6 @@ pub fn format_number(n: &serde_json::Number) -> String {
     }
     n.to_string()
 }
-
-// ---------------------------------------------------------------------------
-// Rendering
-// ---------------------------------------------------------------------------
 
 /// Builds a `Box<dyn Element>` that renders `root` as an interactive,
 /// collapsible JSON tree.
@@ -264,7 +232,6 @@ pub fn render_json_tree(
     let font_family = appearance.monospace_font_family();
     let mut column = Flex::column().with_cross_axis_alignment(CrossAxisAlignment::Stretch);
 
-    // Optional section label.
     if let Some(label) = root_label {
         let label_text = Text::new_inline(label.to_owned(), font_family, TREE_FONT_SIZE)
             .with_color(colors.annotation)
@@ -273,7 +240,6 @@ pub fn render_json_tree(
         column.add_child(label_text);
     }
 
-    // Render the root node and all visible descendants.
     render_value(
         root,
         vec![],
@@ -531,7 +497,6 @@ fn render_long_string_row(
         .with_main_axis_size(MainAxisSize::Max)
         .with_cross_axis_alignment(CrossAxisAlignment::Start);
 
-    // Indent spacer.
     row.add_child(indent_spacer(depth));
 
     let mut chevron_and_key = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
@@ -546,7 +511,6 @@ fn render_long_string_row(
         .finish(),
     );
 
-    // Key/index label (if inside an object or array).
     if let Some(ref key) = label {
         let key_text = Text::new_inline(format!("{}:  ", key), font_family, TREE_FONT_SIZE)
             .with_color(colors.key)
@@ -636,10 +600,8 @@ fn render_container_node(
         .with_main_axis_size(MainAxisSize::Max)
         .with_cross_axis_alignment(CrossAxisAlignment::Center);
 
-    // Indent spacer.
     row.add_child(indent_spacer(depth));
 
-    // Chevron or placeholder.
     if is_empty {
         // Empty containers: no chevron, render a same-width placeholder.
         row.add_child(
@@ -666,7 +628,6 @@ fn render_container_node(
         );
     }
 
-    // Key/index label (if inside an object or array).
     if let Some(ref key) = label {
         let key_text = Text::new_inline(format!("{}:  ", key), font_family, TREE_FONT_SIZE)
             .with_color(colors.key)
@@ -675,7 +636,6 @@ fn render_container_node(
         row.add_child(key_text);
     }
 
-    // Type annotation.
     row.add_child(
         Shrinkable::new(
             1.,
@@ -691,7 +651,6 @@ fn render_container_node(
 
     // Wrap in a Hoverable for click (toggle) and right-click (copy JSON).
     if is_empty {
-        // Non-interactive.
         column.add_child(row_element);
     } else {
         let anchor_id = format!("{position_id_prefix}:row:{path:?}");
@@ -743,7 +702,6 @@ fn render_scalar_row(
         .with_main_axis_size(MainAxisSize::Max)
         .with_cross_axis_alignment(CrossAxisAlignment::Center);
 
-    // Indent spacer.
     row.add_child(indent_spacer(depth));
 
     // Placeholder where chevron would be, to keep column alignment.
@@ -754,7 +712,6 @@ fn render_scalar_row(
             .finish(),
     );
 
-    // Key/index label (if inside an object or array).
     if let Some(ref key) = label {
         let key_text = Text::new_inline(format!("{}:  ", key), font_family, TREE_FONT_SIZE)
             .with_color(colors.key)
@@ -763,7 +720,6 @@ fn render_scalar_row(
         row.add_child(key_text);
     }
 
-    // The typed value element.
     row.add_child(Shrinkable::new(1., value_element).finish());
 
     // Wrap in a Hoverable for right-click (copy JSON).

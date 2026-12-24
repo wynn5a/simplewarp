@@ -390,10 +390,8 @@ impl LocalRepoMetadataModel {
         event: &BulkFilesystemWatcherEvent,
         ctx: &mut ModelContext<Self>,
     ) {
-        // Create a map to collect changes per repository
         let mut repo_updates: HashMap<StandardizedPath, RepoUpdate> = HashMap::new();
 
-        // Process added or updated files
         for path in event.added_or_updated_iter() {
             if let Some(repo_path) = self.find_repository_for_watcher_entry_path(path) {
                 let repo_update = repo_updates.entry(repo_path).or_default();
@@ -401,7 +399,6 @@ impl LocalRepoMetadataModel {
             }
         }
 
-        // Process deleted files
         for path in &event.deleted {
             if let Some(repo_path) =
                 self.find_repository_for_path_string(path.to_string_lossy().as_ref())
@@ -413,7 +410,6 @@ impl LocalRepoMetadataModel {
             }
         }
 
-        // Process moved files
         for (to_path, from_path) in &event.moved {
             if let Some(repo_path) = self.find_repository_for_watcher_entry_path(to_path) {
                 let repo_update = repo_updates.entry(repo_path).or_default();
@@ -423,7 +419,6 @@ impl LocalRepoMetadataModel {
             }
         }
 
-        // Collect all paths that have been updated and emit an event.
         ctx.emit(RepositoryMetadataEvent::FileTreeUpdated {
             paths: repo_updates.keys().cloned().collect(),
         });
@@ -705,7 +700,6 @@ impl LocalRepoMetadataModel {
             .to_local_path()
             .ok_or_else(|| RepoMetadataError::PathEncodingMismatch(repo_path.clone()))?;
 
-        // Validate the repository path exists
         if !local_path.exists() {
             return Err(RepoMetadataError::RepoNotFound(repo_path.to_string()));
         }
@@ -767,7 +761,6 @@ impl LocalRepoMetadataModel {
             }
         }
 
-        // Insert the repository state into the map
         let repo_path_for_event = repo_path.clone();
         self.replace_repository_state(repo_path, IndexedRepoState::Indexed(state));
 
@@ -1293,7 +1286,6 @@ impl LocalRepoMetadataModel {
         let mut standing_results = StandingQueryResults::default();
         let mut removed_roots = Vec::new();
 
-        // Removals for deleted and moved-from paths
         for path_to_remove in update.deleted.iter().chain(update.moved.values()) {
             mutations.push(FileTreeMutation::Remove(path_to_remove.clone()));
             if let Ok(path) = StandardizedPath::try_from_local(path_to_remove) {
@@ -1307,7 +1299,6 @@ impl LocalRepoMetadataModel {
             );
         }
 
-        // Additions for new and moved-to paths
         for path_to_add in update.added.iter().chain(update.moved.keys()) {
             if !path_to_add.exists() {
                 continue;
@@ -1583,7 +1574,6 @@ impl LocalRepoMetadataModel {
 
     /// Checks if a path matches any of the gitignore patterns
     fn path_is_ignored(path: &Path, gitignores: &[Arc<Gitignore>]) -> bool {
-        // Check if any component of the path is .git
         if path
             .components()
             .any(|component| component.as_os_str() == ".git")
@@ -1591,7 +1581,6 @@ impl LocalRepoMetadataModel {
             return true;
         }
 
-        // Check if path matches any gitignore patterns
         let is_dir = path.is_dir();
         matches_gitignores(path, is_dir, gitignores, true)
     }
@@ -1619,7 +1608,6 @@ impl LocalRepoMetadataModel {
             .to_local_path()
             .ok_or_else(|| RepoMetadataError::PathEncodingMismatch(std_path.clone()))?;
 
-        // Validate the repository path exists and is a directory
         if !local_path.exists() {
             return Err(RepoMetadataError::RepoNotFound(std_path.to_string()));
         }
@@ -1675,7 +1663,6 @@ impl LocalRepoMetadataModel {
             }
         }
 
-        // Collect gitignore files from the repository
         let gitignores = gitignores_for_directory(&local_path);
         self.abort_builds_for_repo(&std_path);
         let task_key = BuildTaskKey::new(std_path.clone(), std_path.clone());
@@ -1691,10 +1678,8 @@ impl LocalRepoMetadataModel {
             self.replace_repository_state(std_path.clone(), IndexedRepoState::pending());
         }
 
-        // Use the provided repository handle instead of creating a new one
         let repository_handle = repository;
 
-        // Build the complete file tree for the repository asynchronously
         let repo_path_for_build = local_path;
         let gitignores_for_build = gitignores.clone();
         let force_included_paths = self.force_included_paths.clone();

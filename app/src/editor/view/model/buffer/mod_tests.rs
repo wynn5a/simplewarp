@@ -312,7 +312,6 @@ fn test_edit_multiple_ranges_empty_string() -> Result<()> {
 #[test]
 fn test_update_text_style_entire_run() -> Result<()> {
     App::test((), |mut app| async move {
-        // Initialize buffer with "abc" (no styles).
         let buffer_model: &mut ModelHandle<Buffer> = &mut app.add_model(|_| Buffer::new("abc"));
         buffer_model.update(&mut app, |buffer, ctx| {
             assert_eq!(buffer.text(), "abc");
@@ -345,7 +344,6 @@ fn test_update_text_style_entire_run() -> Result<()> {
                 ctx,
             )?;
 
-            // Check against all expected text style runs.
             let text = buffer.text();
             assert_eq!(text, "abcdef");
             assert_eq!(
@@ -373,7 +371,6 @@ fn test_update_text_style_entire_run() -> Result<()> {
 #[test]
 fn test_update_text_style_clear_style() -> Result<()> {
     App::test((), |mut app| async move {
-        // Initialize a buffer with "abc" (no styles).
         let buffer_model: &mut ModelHandle<Buffer> = &mut app.add_model(|_| Buffer::new("abc"));
         buffer_model.update(&mut app, |buffer, ctx| {
             assert_eq!(buffer.text(), "abc");
@@ -404,7 +401,6 @@ fn test_update_text_style_clear_style() -> Result<()> {
                 ctx,
             )?;
 
-            // Check the state of the buffer against what we expect.
             let text = buffer.text();
             assert_eq!(text, "abcdef");
             assert_eq!(text.len(), buffer.len().as_usize());
@@ -432,7 +428,6 @@ fn test_update_text_style_clear_style() -> Result<()> {
                 ctx,
             )?;
 
-            // Check the state of the buffer against what we expect.
             let text = buffer.text();
             assert_eq!(text, "abcdef");
             assert_eq!(text.len(), buffer.len().as_usize());
@@ -461,7 +456,6 @@ fn test_update_text_style_clear_style() -> Result<()> {
 #[test]
 fn test_edit_style_inheritable() -> Result<()> {
     App::test((), |mut app| async move {
-        // Initialize a buffer with "abc" (no styles).
         let buffer_model: &mut ModelHandle<Buffer> = &mut app.add_model(|_| Buffer::new("abc"));
         buffer_model.update(&mut app, |buffer, ctx| {
             assert_eq!(buffer.text(), "abc");
@@ -503,7 +497,6 @@ fn test_edit_style_inheritable() -> Result<()> {
                 EditOrigin::UserInitiated,
                 ctx,
             )?;
-            // Check buffer against what we expect.
             let text = buffer.text();
             assert_eq!(text, "abcdefghijklmno");
             assert_eq!(text.len(), buffer.len().as_usize());
@@ -542,7 +535,6 @@ fn test_edit_style_inheritable() -> Result<()> {
 #[test]
 fn test_update_text_style_backspace() -> Result<()> {
     App::test((), |mut app| async move {
-        // Initialize an empty buffer.
         let buffer_model: &mut ModelHandle<Buffer> = &mut app.add_model(|_| Buffer::new(""));
         buffer_model.update(&mut app, |buffer, ctx| {
             assert_eq!(buffer.text(), "");
@@ -581,7 +573,6 @@ fn test_update_text_style_backspace() -> Result<()> {
                 ctx,
             )?;
 
-            // Check whether the state of our buffer matches what we expect.
             let text = buffer.text();
             assert_eq!(text, "gi");
             assert_eq!(
@@ -654,7 +645,6 @@ fn test_update_text_style_backspace() -> Result<()> {
 #[test]
 fn test_update_text_style_backspace_splice_inheritance() -> Result<()> {
     App::test((), |mut app| async move {
-        // Initialize an empty buffer.
         let buffer_model: &mut ModelHandle<Buffer> = &mut app.add_model(|_| Buffer::new(""));
         buffer_model.update(&mut app, |buffer, ctx| {
             assert_eq!(buffer.text(), "");
@@ -737,7 +727,6 @@ fn test_update_text_style_backspace_splice_inheritance() -> Result<()> {
                 EditOrigin::UserInitiated,
                 ctx,
             )?;
-            // Check new state of buffer against what we expect.
             assert_eq!(buffer.text(), "giabf");
             assert_eq!(
                 buffer.text_style_runs().collect::<Vec<_>>(),
@@ -803,7 +792,6 @@ fn test_update_text_style_backspace_splice_inheritance() -> Result<()> {
 #[test]
 fn test_update_text_style_partial_run() -> Result<()> {
     App::test((), |mut app| async move {
-        // Initialize buffer with "abc" (no styles).
         let buffer_model: &mut ModelHandle<Buffer> = &mut app.add_model(|_| Buffer::new("abc"));
         buffer_model.update(&mut app, |buffer, ctx| {
             assert_eq!(buffer.text(), "abc");
@@ -834,7 +822,6 @@ fn test_update_text_style_partial_run() -> Result<()> {
                 black_underline_style_operation,
                 ctx,
             )?;
-            // Check state of buffer against what we expect.
             let text = buffer.text();
             assert_eq!(text, "abcdef");
             assert_eq!(
@@ -865,7 +852,6 @@ fn test_update_text_style_partial_run() -> Result<()> {
 #[test]
 fn test_update_text_style_multiple_style_updates() -> Result<()> {
     App::test((), |mut app| async move {
-        // Initialize buffer with "abc" (no styles).
         let buffer_model: &mut ModelHandle<Buffer> = &mut app.add_model(|_| Buffer::new("abc"));
         buffer_model.update(&mut app, |buffer, ctx| {
             assert_eq!(buffer.text(), "abc");
@@ -904,7 +890,6 @@ fn test_update_text_style_multiple_style_updates() -> Result<()> {
                 red_underline_style_operation,
                 ctx,
             )?;
-            // Check the current state of the buffer against what we expect.
             let text = buffer.text();
             assert_eq!(text, "abcdefghi");
             assert_eq!(
@@ -949,7 +934,6 @@ fn test_update_text_style_multiple_style_updates() -> Result<()> {
 #[test]
 fn test_update_text_style_complex_multiple_ranges() -> Result<()> {
     App::test((), |mut app| async move {
-        // Initialize buffer with "abc" (no styles).
         let buffer_model: &mut ModelHandle<Buffer> = &mut app.add_model(|_| Buffer::new("abc"));
         buffer_model.update(&mut app, |buffer, ctx| {
             assert_eq!(buffer.text(), "abc");
@@ -992,7 +976,6 @@ fn test_update_text_style_complex_multiple_ranges() -> Result<()> {
                 red_underline_style_operation,
                 ctx,
             )?;
-            // Check state of buffer against what we expect.
             let text = buffer.text();
             assert_eq!(text, "abcdefghijkl");
             assert_eq!(

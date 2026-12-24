@@ -143,13 +143,10 @@ pub(super) fn run(
     receiver: EventReceiver,
     sender: EventSender,
 ) -> TerminationResult {
-    // Set up the Ctrl-C handler to gracefully terminate the app.
     setup_signal_handler(sender);
 
-    // Initialize the app before processing events.
     callbacks.initialize_app(init_fn);
 
-    // Process events until termination.
     #[cfg(target_os = "macos")]
     {
         'event_loop: loop {
@@ -196,7 +193,6 @@ fn process_event(
     match event {
         AppEvent::RunCallback(callback) => ui_app.update(callback),
         AppEvent::RunTask(task) => {
-            // Poll a task on the main thread.
             let task = ManuallyDrop::into_inner(task);
             task.run();
         }

@@ -9,14 +9,13 @@ use crate::terminal::model::ansi::Handler;
 use crate::terminal::model::cell::{Cell, Flags};
 use crate::terminal::model::grid::Dimensions;
 use crate::terminal::model::index::{Point, VisiblePoint, VisibleRow};
-use crate::terminal::model::secrets::ObfuscateSecrets;
 
 // Scroll up moves lines upward.
 #[test]
 fn scroll_up() {
     let index_to_char = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-    let mut grid = GridStorage::new(10, 1, 0, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(10, 1, 0);
     for i in 0..10 {
         grid[i][0] = cell(index_to_char[i]);
     }
@@ -49,7 +48,7 @@ fn scroll_up() {
 fn scroll_up_with_scrollback() {
     let index_to_char = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-    let mut grid = GridStorage::new(10, 1, 10, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(10, 1, 10);
     for i in 0..10 {
         grid[i][0] = cell(index_to_char[i]);
     }
@@ -84,7 +83,7 @@ fn scroll_up_with_scrollback() {
 #[test]
 fn scroll_down() {
     let index_to_char = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-    let mut grid = GridStorage::new(10, 1, 0, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(10, 1, 0);
     for i in 0..10 {
         grid[i][0] = index_to_char[i].into();
     }
@@ -624,7 +623,6 @@ fn shrink_can_move_max_cursor_column_left() {
 
     // Shrink to 2 cells wide
     grid.resize(SizeInfo::new_without_font_metrics(3, 2));
-    // grid.grid_storage_mut().resize(true, 3, 2);
 
     // After resizing, the grid should look like:
     // [12] (wrap)
@@ -1225,7 +1223,7 @@ fn test_empty_row_with_leading_wide_char_spacer_resize_panic() {
 
 #[test]
 fn test_shrink_cols_reflow_preserves_split_wide_char_as_wrapped_content() {
-    let mut grid = GridStorage::new(2, 6, 0, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(2, 6, 0);
     let mut wide_char = cell('Ｗ');
     wide_char.flags.insert(Flags::WIDE_CHAR);
     let mut spacer = Cell::default();

@@ -213,7 +213,6 @@ impl DisplayChipMenu {
             editor
         }));
 
-        // Subscribe to editor changes to update search query (only if search input exists)
         if let Some(ref search_input_handle) = search_input {
             ctx.subscribe_to_view(
                 search_input_handle,
@@ -311,7 +310,6 @@ impl DisplayChipMenu {
         self.update_filtered_items();
         self.reset_selected_index();
 
-        // Scroll to the selected item
         if !self.filtered_items.is_empty() {
             self.list_state.scroll_to(self.selected_index);
         }
@@ -321,7 +319,6 @@ impl DisplayChipMenu {
 
     fn update_filtered_items(&mut self) {
         if self.search_query.is_empty() {
-            // No search query - show all items
             self.filtered_items = Rc::new(
                 self.menu_items
                     .iter()
@@ -334,7 +331,6 @@ impl DisplayChipMenu {
             return;
         }
 
-        // Filter items based on search query
         let mut filtered_items: Vec<FilteredMenuItem> = self
             .menu_items
             .iter()
@@ -349,7 +345,6 @@ impl DisplayChipMenu {
             })
             .collect();
 
-        // Sort by match score (higher scores first)
         filtered_items.sort_by(|a, b| {
             let score_a = a.match_result.as_ref().map(|r| r.score).unwrap_or(0);
             let score_b = b.match_result.as_ref().map(|r| r.score).unwrap_or(0);
@@ -384,7 +379,6 @@ impl DisplayChipMenu {
         self.search_query = query;
         self.update_filtered_items();
 
-        // Always start at the top after filtering for consistent behavior
         self.reset_selected_index();
         if !self.filtered_items.is_empty() {
             self.list_state.scroll_to(self.selected_index);
@@ -507,11 +501,9 @@ impl DisplayChipMenu {
                     theme.sub_text_color(theme.surface_2()).into_solid()
                 };
 
-                // Update icon and text colors based on hover state
                 let mut updated_text =
                     Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
 
-                // Add icon if it exists
                 if let Some(icon) = footer_option.action_item.icon(app) {
                     updated_text.add_child(
                         Container::new(
@@ -526,7 +518,6 @@ impl DisplayChipMenu {
                         .finish(),
                     );
                 } else {
-                    // Add spacing equivalent to icon + margin for alignment
                     updated_text.add_child(
                         ConstrainedBox::new(Empty::new().finish())
                             .with_width(icon_size + 8.)
@@ -534,7 +525,6 @@ impl DisplayChipMenu {
                     );
                 }
 
-                // Add the text element
                 updated_text.add_child(
                     Text::new_inline(
                         footer_option.action_item.name(),
@@ -570,7 +560,6 @@ impl DisplayChipMenu {
         let appearance = Appearance::as_ref(ctx);
         let theme = appearance.theme();
         if self.filtered_items.is_empty() {
-            // Show "No results" if search is active but no matches.
             if !self.search_query.is_empty() {
                 return Container::new(
                     Text::new(
@@ -612,7 +601,7 @@ impl DisplayChipMenu {
                         let is_selected = index == selected_index && !is_footer_hovered;
 
                         let font_size = appearance.ui_font_size();
-                        let icon_size = font_size * 0.8; // Icon slightly smaller than text
+                        let icon_size = font_size * 0.8;
 
                         let (main_text, selected_background) = if is_selected {
                             let bg = theme.accent();
@@ -621,12 +610,10 @@ impl DisplayChipMenu {
                             (theme.main_text_color(theme.surface_2()).into_solid(), None)
                         };
 
-                        // Create main container with SpaceBetween to float right elements to far right
                         let mut main_container = Flex::row()
                             .with_cross_axis_alignment(CrossAxisAlignment::Center)
                             .with_main_axis_size(MainAxisSize::Max);
 
-                        // Create left side container with icon and main text
                         let mut left_side =
                             Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
 
@@ -645,7 +632,6 @@ impl DisplayChipMenu {
                                 .finish(),
                             );
                         } else {
-                            // Add spacing equivalent to icon + margin for alignment
                             left_side.add_child(
                                 ConstrainedBox::new(Empty::new().finish())
                                     .with_width(icon_size + icon_gap)
@@ -653,7 +639,6 @@ impl DisplayChipMenu {
                             );
                         }
 
-                        // Create main text with highlighting if there's a match result
                         let display_text = if let Some(match_result) = &filtered_item.match_result {
                             Text::new_inline(
                                 display_text_str,
@@ -680,10 +665,8 @@ impl DisplayChipMenu {
 
                         left_side.add_child(display_text.finish());
 
-                        // Add left side to main container
                         main_container.add_child(left_side.finish());
 
-                        // Add right-side element if available, using SpaceBetween alignment
                         if let Some(right_element) = item.right_side_element(app) {
                             main_container = main_container
                                 .with_main_axis_alignment(MainAxisAlignment::SpaceBetween);
@@ -769,7 +752,6 @@ impl View for DisplayChipMenu {
         let appearance = Appearance::as_ref(app);
         let theme = appearance.theme();
 
-        // Create vertical flex container for main content + search input + sticky fixed footer option
         let mut main_container = Flex::column();
 
         let border_radius = Radius::Pixels(6.);

@@ -2,8 +2,7 @@
 //!
 //! Records contain only allowlisted lifecycle evidence and never command text, output, prompt
 //! contents, working directories, or other UGC. `TerminalModel` emits records through an internal
-//! terminal event, and `ModelEventDispatcher` forwards them to the feature-specific telemetry
-//! event.
+//! terminal event.
 
 use std::collections::HashMap;
 use std::time::Duration;

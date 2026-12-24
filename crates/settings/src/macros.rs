@@ -659,7 +659,6 @@ macro_rules! define_settings_group {
                     Self::new_from_storage(ctx)
                 });
 
-                // Wire up settings event update functions for all settings
                 $(
                     $crate::macros::register_settings_events!(
                         $group,
@@ -742,7 +741,6 @@ macro_rules! generate_settings_event_fn {
                 use $crate::manager::SettingsManager;
                 use $crate::warpui_core::SingletonEntity;
                 SettingsManager::handle(ctx).update(ctx, |manager, _ctx| {
-                    // Register callbacks for updating individual settings model by storage key
                     let settings_group_update_clone = settings_group.clone();
                     let settings_group_load_clone = settings_group.clone();
                     let serialized_default_value =

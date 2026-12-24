@@ -324,7 +324,6 @@ fn get_flag_signature_spec<'a>(
     cmd: &'a ShellCommand,
     arg: &'a Spanned<String>,
 ) -> (Vec<FlagSignature<'a>>, Option<ParseError>) {
-    // If it's not a flag, don't bother with it.
     if !arg.item.starts_with('-') {
         return (vec![], None);
     }

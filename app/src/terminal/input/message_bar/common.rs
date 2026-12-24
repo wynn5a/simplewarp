@@ -1,5 +1,4 @@
 use pathfinder_color::ColorU;
-use warp_core::ui::Icon;
 use warp_core::ui::appearance::Appearance;
 use warp_core::ui::theme::Fill;
 use warpui::elements::{
@@ -8,7 +7,6 @@ use warpui::elements::{
 };
 use warpui::platform::Cursor;
 use warpui::prelude::{Align, ConstrainedBox, CrossAxisAlignment, Flex, MainAxisSize, Text};
-use warpui::ui_components::keyboard_shortcut::keystroke_to_keys;
 use warpui::{AppContext, SingletonEntity};
 
 use crate::ai::blocklist::agent_view::shortcuts::render_keystroke_with_color_overrides;
@@ -85,8 +83,6 @@ pub fn render_standard_message(message: Message, app: &AppContext) -> Box<dyn El
     render_message_bar_items(&message.items, app)
 }
 
-/// Renders a sequence of message items into a flex row.
-/// Currently used for agent message bar items and zero state message bar items.
 fn render_message_bar_items(items: &[MessageItem], app: &AppContext) -> Box<dyn Element> {
     let appearance = Appearance::as_ref(app);
     let default_font_color = styles::default_font_color(app);
@@ -246,173 +242,6 @@ fn render_message_bar_items(items: &[MessageItem], app: &AppContext) -> Box<dyn 
                 }
             }
         }
-
-        row.add_child(child);
-    }
-
-    row.finish()
-}
-
-pub fn render_terminal_message(message: Message, app: &AppContext) -> Box<dyn Element> {
-    render_terminal_message_items(&message.items, app)
-}
-
-/// Renders a sequence of message items into a flex row with terminal-specific styling.
-/// Currently used for terminal message bar items and use agent footer message items.
-fn render_terminal_message_items(items: &[MessageItem], app: &AppContext) -> Box<dyn Element> {
-    let appearance = Appearance::as_ref(app);
-    let theme = appearance.theme();
-    let default_text_color = theme.disabled_text_color(theme.background()).into_solid();
-    let font_family = appearance.monospace_font_family();
-    let font_size = appearance.monospace_font_size() - 2.;
-    let icon_size = font_size;
-
-    let mut row = Flex::row()
-        .with_cross_axis_alignment(CrossAxisAlignment::Center)
-        .with_constrain_horizontal_bounds_to_parent(true);
-
-    for item in items {
-        let child = match item {
-            MessageItem::Keystroke {
-                keystroke, color, ..
-            } => {
-                let keystroke_color = color.unwrap_or(default_text_color);
-                let keys = keystroke_to_keys(keystroke);
-                let mut key_row = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
-
-                for (i, key) in keys.iter().enumerate() {
-                    let mut key_text = key.text(true);
-                    let rendered_key = if key_text == "⏎" {
-                        ConstrainedBox::new(
-                            Icon::CornerDownLeft
-                                .to_warpui_icon(Fill::Solid(keystroke_color))
-                                .finish(),
-                        )
-                        .with_height(icon_size)
-                        .with_width(icon_size)
-                        .finish()
-                    } else if key_text == "⇧" {
-                        ConstrainedBox::new(
-                            Icon::ArrowBlockUp
-                                .to_warpui_icon(Fill::Solid(keystroke_color))
-                                .finish(),
-                        )
-                        .with_height(icon_size)
-                        .with_width(icon_size)
-                        .finish()
-                    } else {
-                        if !cfg!(target_os = "macos") && i < (keys.len() - 1) {
-                            key_text = format!("{key_text}-").into();
-                        }
-                        Text::new(key_text, font_family, icon_size)
-                            .with_color(keystroke_color)
-                            .soft_wrap(false)
-                            .finish()
-                    };
-
-                    if i == 0 {
-                        key_row.add_child(rendered_key);
-                    } else {
-                        key_row
-                            .add_child(Container::new(rendered_key).with_margin_left(2.).finish());
-                    }
-                }
-
-                key_row.finish()
-            }
-            MessageItem::Text { content, color } => {
-                let text_color = color.unwrap_or(default_text_color);
-                Text::new(content.clone(), font_family, font_size)
-                    .with_color(text_color)
-                    .soft_wrap(false)
-                    .finish()
-            }
-            MessageItem::Hyperlink {
-                content,
-                url,
-                color,
-                mouse_state,
-            } => {
-                let link_color = color.unwrap_or_else(|| theme.accent().into());
-                let content = content.clone();
-                let url = url.clone();
-                Hoverable::new(mouse_state.clone(), |_| {
-                    Text::new(content.clone(), font_family, font_size)
-                        .with_color(link_color)
-                        .soft_wrap(false)
-                        .finish()
-                })
-                .on_click(move |_, app, _| {
-                    app.open_url(&url);
-                })
-                .with_cursor(Cursor::PointingHand)
-                .finish()
-            }
-            MessageItem::Icon { icon, color } => {
-                let icon_color = color.unwrap_or(default_text_color);
-                ConstrainedBox::new(icon.to_warpui_icon(Fill::Solid(icon_color)).finish())
-                    .with_height(icon_size)
-                    .with_width(icon_size)
-                    .finish()
-            }
-            MessageItem::Clickable {
-                items: clickable_items,
-                action,
-                mouse_state,
-                disabled,
-            } => {
-                let message_items = render_terminal_message_items(clickable_items, app);
-                if !disabled {
-                    let action = action.clone();
-                    Hoverable::new(mouse_state.clone(), move |_| message_items)
-                        .on_click(move |ctx, _app, _pos| {
-                            action(ctx);
-                        })
-                        .with_cursor(Cursor::PointingHand)
-                        .finish()
-                } else {
-                    message_items
-                }
-            }
-            MessageItem::Chip {
-                items: chip_items,
-                action,
-                mouse_state,
-                disabled,
-                ..
-            } => {
-                let chip_items = chip_items.clone();
-                if !disabled {
-                    let action = action.clone();
-                    Hoverable::new(mouse_state.clone(), move |state| {
-                        render_message_chip_container(
-                            render_terminal_message_items(&chip_items, app),
-                            state.is_hovered(),
-                            app,
-                        )
-                    })
-                    .on_click(move |ctx, _app, _pos| {
-                        action(ctx);
-                    })
-                    .with_cursor(Cursor::PointingHand)
-                    .finish()
-                } else {
-                    render_message_chip_container(
-                        render_terminal_message_items(chip_items.as_slice(), app),
-                        false,
-                        app,
-                    )
-                }
-            }
-            MessageItem::Image {
-                source,
-                width,
-                height,
-            } => ConstrainedBox::new(Image::new(source.clone(), CacheOption::BySize).finish())
-                .with_width(*width)
-                .with_height(*height)
-                .finish(),
-        };
 
         row.add_child(child);
     }

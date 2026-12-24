@@ -64,7 +64,6 @@ fn test_weak_handle_fails_after_last_strong_handle_dropped_in_event_callback() {
             });
         }
 
-        // Fire the trigger.
         trigger.update(&mut app, |_, ctx| ctx.emit(()));
 
         // After effect processing, the target should have been removed from
@@ -163,7 +162,6 @@ fn test_weak_view_handle_fails_after_last_strong_handle_dropped_in_event_callbac
             });
         }
 
-        // Fire the trigger.
         trigger.update(&mut app, |_, ctx| ctx.emit(()));
 
         // Post-processing: the weak handle should still fail.

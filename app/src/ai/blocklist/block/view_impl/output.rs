@@ -3,8 +3,6 @@
 //! This includes text, code snippets, suggested commands, and interactive inline action UX.
 use std::cell::OnceCell;
 use std::collections::HashMap;
-#[allow(unused_imports)]
-use std::path::{Component, Path};
 use std::rc::Rc;
 
 use agent_harness::budget::format_tokens;
@@ -302,7 +300,6 @@ pub(super) fn render(props: Props, app: &AppContext) -> Box<dyn Element> {
                             ..
                         }) => {
                             if !status.is_streaming() || !files.is_empty() {
-                                // get the results of the agent's read file actions so we can read the results for later use
                                 let agent_action_results = props
                                     .action_model
                                     .as_ref(app)
@@ -312,7 +309,6 @@ pub(super) fn render(props: Props, app: &AppContext) -> Box<dyn Element> {
                                 // checks if the read file action result is completed and successful.
                                 // if successful, we have FileContext with pre-computed line counts that we use to clamp displayed file ranges to the length of the file
                                 let (file_names, result_failed_files) = match agent_action_results {
-                                    // if completed and successful, generate a user message with file info + line count
                                     Some(AIAgentActionResult {
                                         result:
                                             AIAgentActionResultType::ReadFiles(
@@ -354,7 +350,6 @@ pub(super) fn render(props: Props, app: &AppContext) -> Box<dyn Element> {
                                             failed_files.clone(),
                                         )
                                     }
-                                    // if not completed/successful, generate a user message without line count
                                     _ => (
                                         files
                                             .iter()
@@ -592,9 +587,6 @@ pub(super) fn render(props: Props, app: &AppContext) -> Box<dyn Element> {
                                 icons::yellow_running_icon(appearance)
                             };
 
-                            // Resolve which conversation is being searched. Conversation IDs use
-                            // conversation history titles; agent run IDs use ambient task titles
-                            // once fetched. If neither target exists, label it "this conversation".
                             let target_label = conversation_id
                                 .as_ref()
                                 .and_then(|target_id| {
@@ -1593,8 +1585,6 @@ fn render_response_footer(props: Props, app: &AppContext) -> Option<Box<dyn Elem
 
     let ui_builder = appearance.ui_builder().clone();
 
-    // Thumbs up/down buttons.
-    // (we hide these when you're in view-only mode).
     if !props.is_conversation_transcript_viewer {
         let thumbs_up_button = icon_button(
             appearance,
@@ -1718,7 +1708,6 @@ fn render_response_footer(props: Props, app: &AppContext) -> Option<Box<dyn Elem
         flex.add_child(fork_button);
     }
 
-    // Review changes button.
     if props.has_accepted_edits {
         // Only show Review Changes button if we're in a git repository
         let is_in_git_repo = props
@@ -1736,7 +1725,6 @@ fn render_response_footer(props: Props, app: &AppContext) -> Option<Box<dyn Elem
         }
     }
 
-    // "Open all review comments" bulk-import button.
     if props.conversation_has_imported_comments {
         flex.add_child(
             Container::new(ChildView::new(props.open_all_comments_button).finish())
@@ -1962,7 +1950,6 @@ fn render_collapsible_text_block_section(
         *has_rendered_first_text_section = true;
     }
 
-    // Render sections with markdown support
     let mut table_section_index = 0;
     let mut image_section_index = 0;
     let rendered_sections = render_text_sections(
@@ -2044,12 +2031,10 @@ fn render_collapsible_debug_output(
         CollapsibleExpansionState::Expanded { .. }
     );
 
-    // Get first line for collapsed header preview
     let first_line = text.lines().next().unwrap_or(text);
 
     let mut container = Flex::column().with_cross_axis_alignment(CrossAxisAlignment::Stretch);
 
-    // Render the collapsible header
     let chevron_icon = if is_expanded {
         Icon::ChevronDown
     } else {
@@ -2065,7 +2050,6 @@ fn render_collapsible_debug_output(
     let header = Hoverable::new(toggle_mouse_state, move |_is_hovered| {
         let mut row = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
 
-        // "Debug output" label
         row.add_child(
             Text::new(
                 "Debug output".to_string(),
@@ -2077,7 +2061,6 @@ fn render_collapsible_debug_output(
             .finish(),
         );
 
-        // Chevron icon
         row.add_child(
             Container::new(
                 ConstrainedBox::new(chevron_icon.to_warpui_icon(text_color.into()).finish())
@@ -2118,7 +2101,6 @@ fn render_collapsible_debug_output(
             .finish(),
     );
 
-    // If expanded, show full content in scrollable area
     if is_expanded {
         let full_content = Text::new(
             text.to_string(),

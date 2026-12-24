@@ -236,7 +236,6 @@ pub fn test_bootstrap_with_no_script_execution_block() -> Builder {
 pub fn test_instant_prompt_bootstrap() -> Builder {
     new_builder()
         .set_should_run_test(|| {
-            // Only run this one on zsh
             let (starter, _) = current_shell_starter_and_version();
             matches!(starter.shell_type(), shell::ShellType::Zsh)
         })
@@ -258,7 +257,6 @@ pub fn test_instant_prompt_bootstrap() -> Builder {
 pub fn test_bash_bootstraps_with_prompt_command_array() -> Builder {
     new_builder()
         .set_should_run_test(|| {
-            // Only run this one on bash
             let (starter, version) = current_shell_starter_and_version();
             matches!(starter.shell_type(), shell::ShellType::Bash)
                 && version_compare::compare_to(version, "5.1", Cmp::Ge).unwrap_or(false)
@@ -295,7 +293,6 @@ PROMPT_COMMAND=('printf "\033]0;TEST_TAB_TITLE\a"' 'echo hello')
 pub fn test_zsh_bootstraps_with_nounset_option() -> Builder {
     new_builder()
         .set_should_run_test(|| {
-            // Only run this one on zsh
             let (starter, _) = current_shell_starter_and_version();
             matches!(starter.shell_type(), shell::ShellType::Zsh)
         })
@@ -367,7 +364,6 @@ zle -N zle-line-init
 pub fn test_bash_bootstraps_with_prompt_command_array_that_sets_ps1() -> Builder {
     new_builder()
         .set_should_run_test(|| {
-            // Only run this one on bash
             let (starter, version) = current_shell_starter_and_version();
             matches!(starter.shell_type(), shell::ShellType::Bash)
                 && version_compare::compare_to(version, "5.1", Cmp::Ge).unwrap_or(false)

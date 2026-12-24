@@ -69,7 +69,6 @@ where
             Ok(())
         }
         OutputFormat::Pretty => {
-            // Use comfy-table to print a table with terminal formatting.
             let mut table = standard_table();
             table.set_header(T::header());
             for item in items {
@@ -79,7 +78,6 @@ where
             Ok(())
         }
         OutputFormat::Text => {
-            // Print a plain-text table.
             let mut tw = TabWriter::new(output);
 
             for (idx, column) in T::header().iter().enumerate() {

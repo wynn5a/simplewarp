@@ -771,9 +771,8 @@ impl TypedActionView for MCPServersEditPageView {
 /// Decide whether to block saving an MCP server config because secret
 /// redaction is in force AND the parsed config contains secret-shaped strings.
 ///
-/// We block only when redaction is actually active — either the user-level
-/// Settings > Privacy > Secret redaction toggle is on, or the user's workspace
-/// has enterprise enforcement enabled. With both off, the user has explicitly
+/// We block only when redaction is actually active, i.e. the Settings > Privacy > Secret
+/// redaction toggle is on. With it off, the user has explicitly
 /// opted to embed secrets in the config and we save it as written (#8761).
 fn should_block_save_for_secrets(safe_mode_enabled: bool, contains_secrets: bool) -> bool {
     safe_mode_enabled && contains_secrets

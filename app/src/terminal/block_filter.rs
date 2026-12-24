@@ -65,9 +65,6 @@ pub struct BlockFilterEditor {
     invert_filter_enabled: bool,
     context_line_editor: ViewHandle<EditorView>,
     mouse_state_handles: MouseStateHandles,
-    /// This keeps track of whether the previous editor event was select_all
-    /// before any user edits were made.
-    previous_editor_event_was_select_all: bool,
     /// The number of logical lines that match the current filter. Is None if no
     /// filter is currently active.
     num_matched_lines: Option<usize>,
@@ -216,7 +213,6 @@ impl BlockFilterEditor {
             case_sensitivity_enabled: false,
             invert_filter_enabled: false,
             mouse_state_handles: Default::default(),
-            previous_editor_event_was_select_all: false,
             num_matched_lines: None,
             context_line_editor,
             prev_num_context_lines: DEFAULT_CONTEXT_LINES_VALUE,
@@ -337,18 +333,8 @@ impl BlockFilterEditor {
                 }
 
                 self.update_query(ctx);
-                self.previous_editor_event_was_select_all = false;
             }
             EditorEvent::Escape => self.close(ctx),
-            EditorEvent::SelectionChanged => {
-                self.query_editor.read(ctx, |editor, ctx| {
-                    let buffer_text = editor.buffer_text(ctx);
-                    let selected_text = editor.selected_text(ctx);
-                    if !buffer_text.is_empty() && buffer_text == selected_text {
-                        self.previous_editor_event_was_select_all = true;
-                    }
-                });
-            }
             EditorEvent::Navigate(NavigationKey::Tab) => self.focus_other_editor(ctx),
             _ => (),
         }

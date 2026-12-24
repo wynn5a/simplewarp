@@ -215,7 +215,6 @@ pub async fn install_from_github(
         server_name.to_string()
     };
 
-    // Download the file
     log::info!("Downloading {server_name} from {url}");
     let response = client
         .get(url)
@@ -236,7 +235,6 @@ pub async fn install_from_github(
         .await
         .context("Failed to read response body")?;
 
-    // Verify checksum if provided
     if let Some(expected_digest) = &metadata.digest {
         let mut hasher = Sha256::new();
         hasher.update(&bytes);
@@ -250,7 +248,6 @@ pub async fn install_from_github(
         log::info!("Checksum verified for {server_name}");
     }
 
-    // Extract the archive based on type
     match asset_kind {
         AssetKind::Gz => {
             let binary_path = install_dir.join(&binary_name);
@@ -277,7 +274,6 @@ pub async fn install_from_github(
         }
     }
 
-    // Locate the binary
     let binary_path = if let Some(finder) = binary_finder {
         finder(&install_dir)
             .with_context(|| format!("Failed to locate {server_name} binary after extraction"))?

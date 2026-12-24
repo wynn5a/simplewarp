@@ -58,7 +58,6 @@ impl SearchItem for RuleSearchItem {
     ) -> Box<dyn Element> {
         let appearance = Appearance::as_ref(app);
 
-        // Use rule_name if available, otherwise fall back to rule_content
         let (primary_text, secondary_text, is_match_on_primary) = match &self.rule_name {
             Some(name) if !name.is_empty() => (
                 name.clone(),
@@ -72,7 +71,6 @@ impl SearchItem for RuleSearchItem {
         let mut display_secondary = secondary_text.unwrap_or_default();
         let mut primary_truncated = false;
 
-        // Ensure combined length is reasonable
         let combined_length = display_primary.len() + display_secondary.len();
 
         if combined_length > MAX_COMBINED_LENGTH {
@@ -165,7 +163,6 @@ impl SearchItem for RuleSearchItem {
         let appearance = Appearance::as_ref(ctx);
         let theme = appearance.theme();
 
-        // Determine what to show as the main title
         let title = if let Some(name) = &self.rule_name {
             if !name.is_empty() {
                 name.clone()
@@ -176,7 +173,6 @@ impl SearchItem for RuleSearchItem {
             "Rule".to_string()
         };
 
-        // Create title element
         let title_element = Text::new(
             title,
             appearance.ui_font_family(),
@@ -186,7 +182,6 @@ impl SearchItem for RuleSearchItem {
         .with_style(Properties::default().weight(Weight::Bold))
         .finish();
 
-        // Create content element - show the full rule content
         let content_element = Text::new(
             self.rule_content.clone(),
             appearance.monospace_font_family(),
@@ -195,7 +190,6 @@ impl SearchItem for RuleSearchItem {
         .with_color(theme.nonactive_ui_text_color().into())
         .finish();
 
-        // Create the details content
         let content = Flex::column()
             .with_child(title_element)
             .with_child(

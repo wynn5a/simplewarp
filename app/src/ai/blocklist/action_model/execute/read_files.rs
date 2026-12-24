@@ -122,7 +122,6 @@ impl ReadFilesExecutor {
             ));
         }
 
-        // Local path.
         ActionExecution::Async {
             execute_future: Box::pin(async move {
                 let result = read_local_file_context(

@@ -95,7 +95,6 @@ fn toggle_one_path_leaves_other_paths_unchanged() {
     assert!(state.is_expanded(&path_a, 0));
     assert!(state.is_expanded(&path_b, 0));
 
-    // Toggle path A.
     state.toggle(&path_a, 0);
 
     // A is now collapsed.
@@ -112,11 +111,9 @@ fn toggle_is_idempotent_across_two_calls() {
     // Depth-1 node defaults to collapsed.
     assert!(!state.is_expanded(&path, 1));
 
-    // First toggle: collapsed → expanded.
     state.toggle(&path, 1);
     assert!(state.is_expanded(&path, 1));
 
-    // Second toggle: expanded → collapsed again.
     state.toggle(&path, 1);
     assert!(!state.is_expanded(&path, 1));
 }
@@ -134,7 +131,6 @@ fn toggle_nested_path_independent_of_parent() {
     assert!(!state.is_expanded(&parent, 1));
     assert!(!state.is_expanded(&child, 1));
 
-    // Toggle parent only.
     state.toggle(&parent, 1);
 
     assert!(state.is_expanded(&parent, 1));
@@ -160,11 +156,9 @@ fn toggle_string_expands_then_collapses() {
     // Default: collapsed.
     assert!(!state.is_string_expanded(&path));
 
-    // First toggle: collapsed → expanded.
     state.toggle_string(&path);
     assert!(state.is_string_expanded(&path));
 
-    // Second toggle: expanded → collapsed.
     state.toggle_string(&path);
     assert!(!state.is_string_expanded(&path));
 }

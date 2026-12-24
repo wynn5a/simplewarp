@@ -7,21 +7,6 @@ use std::ops::{Add, AddAssign, Range, Sub, SubAssign};
 use serde::{Deserialize, Serialize};
 use warpui_core::units::Lines;
 
-/// Behavior for handling grid boundaries.
-pub enum Boundary {
-    /// Clamp to grid boundaries.
-    ///
-    /// When an operation exceeds the grid boundaries, the last point will be returned no matter
-    /// how far the boundaries were exceeded.
-    Clamp,
-
-    /// Wrap around grid bondaries.
-    ///
-    /// When an operation exceeds the grid boundaries, the point will wrap around the entire grid
-    /// history and continue at the other side.
-    Wrap,
-}
-
 /// An integral index representing a row or column in a grid.
 ///
 /// This exists to encapsulate logic needed to account for floating point error

@@ -90,16 +90,11 @@ impl FromStr for UriHost {
 
 impl UriHost {
     fn handle(&self, primary_window_id: Option<WindowId>, url: &Url, ctx: &mut AppContext) {
-        // Handle host
         match self {
             UriHost::Auth => {
-                // OAuth-style login redirects belonged to the login flow,
-                // which this fork removed. Log and move on.
                 log::info!("Ignoring auth URI: login is removed in this build");
             }
             UriHost::Team => {
-                // Team invite/intent links belonged to the cloud team
-                // surface, which this fork removed. Log and move on.
                 log::info!("Ignoring team URI: teams are removed in this build");
             }
             UriHost::Action => {
@@ -141,9 +136,6 @@ impl UriHost {
                 // - warp://settings - opens a settings tab on the default page
                 // - warp://settings?q={query} - opens settings with the search bar pre-filled
                 // - warp://settings?widget={widget_id} - opens settings scrolled to a widget
-                // - warp://settings/teams?invite={email} - opens team settings with invite modal
-                // - warp://settings/billing_and_usage - opens billing and usage settings page
-                // - warp://settings/environments - opens environments settings page
                 // - warp://settings/mcp - opens MCP servers settings page
                 // - warp://settings/appearance - opens appearance settings page (themes, fonts, etc.)
                 // - warp://settings/warp_agent - opens the Warp Agent settings page (inference / API keys)
@@ -161,11 +153,7 @@ impl UriHost {
 
                 match settings_sub_page.as_deref() {
                     Some("environments") => {
-                        // Open settings page unless auth was initiated from cloud setup
-                        // (cloud setup users should stay on their current page)
-                        // This used to land the user on Settings > Environments, the page
-                        // that consumed the GitHub connection. That page is gone with cloud
-                        // environments, so the redirect just completes the auth.
+                        // There is no Environments page, so a GitHub auth redirect opens nothing.
                     }
                     Some("mcp") => {
                         dispatch_action_in_new_or_existing_window(
@@ -451,7 +439,6 @@ fn get_launch_config_path(path: &str) -> Option<String> {
     // ... and read the first member of the tuple.
     let validated_path = validate_launch_config_path(decoded_config_name.0.as_str())?;
 
-    // Finally, return the validated path.
     Some(validated_path.to_string())
 }
 
@@ -481,12 +468,10 @@ fn find_matching_config<'a>(
     target_path: &str,
     configs: &'a [LaunchConfig],
 ) -> Option<&'a LaunchConfig> {
-    // first, try to match the exact filename.
     if let Some(matched_config) = find_matching_config_name(target_path, configs) {
         return Some(matched_config);
     }
 
-    // next, try to match the filename without the extension
     let no_extension = remove_extension(target_path)?;
     find_matching_config_name(no_extension, configs)
 }
@@ -944,7 +929,6 @@ fn open_file(window_id: Option<WindowId>, path: PathBuf, ctx: &mut AppContext) {
                 log::Level::Info,
             );
 
-            // Run command after session has been added
             if path.is_file()
                 && let Some(path_str) = path.to_str()
             {
@@ -956,7 +940,6 @@ fn open_file(window_id: Option<WindowId>, path: PathBuf, ctx: &mut AppContext) {
             };
             ctx.dispatch_global_action("root_view:open_new_from_path", &open_path);
 
-            // Run command after window has been added
             if path.is_file() {
                 let active_window_id = ctx.windows().active_window();
                 if let Some(primary_window_id) = get_primary_window(active_window_id, ctx)

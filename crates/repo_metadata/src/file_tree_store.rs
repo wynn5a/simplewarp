@@ -96,7 +96,6 @@ impl FileTreeEntry {
             return Arc::make_mut(&mut self.state_map).get_mut(target_path);
         }
 
-        // Child not found, create new directory entry
         let new_entry = FileTreeEntryState::Directory(FileTreeDirectoryEntryState {
             path: Arc::new(target_path.clone()),
             ignored: false,
@@ -160,7 +159,6 @@ impl FileTreeEntry {
     pub fn ensure_parent_directories_exist(&mut self, target_parent: &StandardizedPath) {
         let root_directory = self.root_directory();
 
-        // Validate that target_parent is indeed under root_entry
         if !target_parent.starts_with(root_directory) {
             return;
         }
@@ -176,7 +174,6 @@ impl FileTreeEntry {
             .take_while(|ancestor| *ancestor != *root_directory.path.as_ref())
             .collect();
 
-        // Create directories from root to target parent using find_or_insert_directory
         let mut current_parent = root_directory;
         for ancestor in ancestors.iter().rev() {
             match self.find_or_insert_directory(&current_parent.path, ancestor) {

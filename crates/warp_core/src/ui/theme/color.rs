@@ -138,15 +138,10 @@ impl WarpTheme {
         ColorU::new(229, 160, 26, 255)
     }
 
-    pub fn ui_green_color(&self) -> ColorU {
-        ColorU::new(28, 160, 90, 255)
-    }
-
     pub fn outline(&self) -> Fill {
         fg_overlay_2(self)
     }
 
-    // text colors
     pub fn font_color(&self, background: impl Into<ColorU>) -> Fill {
         Fill::Solid(pick_best_foreground_color(
             background.into(),

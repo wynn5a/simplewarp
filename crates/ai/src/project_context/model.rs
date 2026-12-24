@@ -161,7 +161,6 @@ impl ProjectRules {
         // Collect all applicable rules (rules in directories that are ancestors of the target path)
         for rule in &self.rules {
             if let Some(respected_rule) = rule.respected_rule() {
-                // Check if the rule's directory is an ancestor of or equal to the target path
                 if path.starts_with(&rule.parent_path) {
                     active_rules.push(respected_rule.clone());
                 } else {

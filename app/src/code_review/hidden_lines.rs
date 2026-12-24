@@ -32,10 +32,8 @@ pub fn calculate_hidden_lines(
     line_count: usize,
     comment_line_numbers: &[RenderLineCount],
 ) -> RangeSet<LineCount> {
-    // Calculate the visible line ranges (with context)
     let mut visible_ranges: RangeSet<LineCount> = RangeSet::new();
 
-    // Add ranges for diffs
     for diff in diffs {
         // Convert 1-indexed line ranges to 0-indexed
         let start_line = diff.replacement_line_range.start.saturating_sub(1);
@@ -49,7 +47,6 @@ pub fn calculate_hidden_lines(
         }
     }
 
-    // Add ranges for comments
     for &comment_line in comment_line_numbers {
         let line_number = comment_line.as_usize();
         let context_start = line_number.saturating_sub(CONTEXT_LINES);

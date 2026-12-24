@@ -320,7 +320,6 @@ impl FontDB {
             .to_vec()
     }
 
-    // Check if the font family supports english.
     fn supports_english(descriptor: &ItemRef<CTFontDescriptor>) -> bool {
         unsafe {
             let value = CTFontDescriptorCopyAttribute(

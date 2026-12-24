@@ -52,11 +52,6 @@ macro_rules! impl_offset {
                 self.0
             }
 
-            /// Returns a zero-length range at this offset.
-            pub fn empty_range(self) -> Range<Self> {
-                self..self
-            }
-
             /// Add a signed integer amount to this offset. In debug builds, this will panic on
             /// overflow.
             pub fn add_signed(self, rhs: isize) -> Self {

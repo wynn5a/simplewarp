@@ -41,7 +41,6 @@ pub fn render_header_section(
     if is_default_profile {
         column.add_child(render_info_section(
             "Default profile name cannot be changed.",
-            None,
             appearance,
         ));
     }
@@ -116,11 +115,7 @@ fn render_filterable_dropdown_row<T: DropdownItemAction>(
     .finish()
 }
 
-fn render_info_section(
-    text: &str,
-    _subtext: Option<&str>,
-    appearance: &Appearance,
-) -> Box<dyn Element> {
+fn render_info_section(text: &str, appearance: &Appearance) -> Box<dyn Element> {
     let description_color = appearance.theme().disabled_ui_text_color();
     let alert_icon = Container::new(
         ConstrainedBox::new(
@@ -177,7 +172,7 @@ fn render_permission_row<T: DropdownItemAction>(
         .with_child(label_elem)
         .finish();
     let dropdown_row = ChildView::new(dropdown).finish();
-    let info_section = Container::new(render_info_section(info_text, None, appearance))
+    let info_section = Container::new(render_info_section(info_text, appearance))
         .with_margin_bottom(12.)
         .finish();
     Flex::column()
@@ -190,7 +185,6 @@ fn render_permission_row<T: DropdownItemAction>(
 pub fn render_models_section(
     appearance: &Appearance,
     view: &ExecutionProfileEditorView,
-    _app: &AppContext,
 ) -> Box<dyn Element> {
     let mut column = Flex::column()
         .with_child(render_separator(appearance))
@@ -393,7 +387,6 @@ where
     let mut column =
         Flex::column().with_child(create_section_header(label, description, appearance));
 
-    // Add dropdown if provided (for MCP lists)
     if let Some(dropdown) = dropdown {
         let dropdown_row = Container::new(ChildView::new(dropdown).finish()).finish();
         column = column.with_child(dropdown_row);

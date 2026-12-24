@@ -63,7 +63,6 @@ impl FileGlobExecutor {
             return false;
         };
 
-        // If the path is not provided, use the current working directory.
         let path = path.clone().unwrap_or_else(|| ".".to_string());
 
         let current_working_directory = self
@@ -103,7 +102,6 @@ impl FileGlobExecutor {
             return ActionExecution::InvalidAction;
         };
 
-        // If the path is not provided, use the current working directory.
         let path = path.clone().unwrap_or_else(|| ".".to_string());
 
         let shell_launch_data = self.active_session.as_ref(ctx).shell_launch_data(ctx);
@@ -141,7 +139,6 @@ impl FileGlobExecutor {
                         FileGlobV2Result::Success { .. } => {}
                         _ => {}
                     }
-                    // Convert FileGlobV2Result to FileGlobResult if the request was not V2.
                     if is_file_glob_v2 {
                         AIAgentActionResultType::FileGlobV2(file_glob_result)
                     } else {

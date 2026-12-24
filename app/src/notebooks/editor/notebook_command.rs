@@ -289,7 +289,6 @@ impl NotebookCommand {
         self.start.clone()
     }
 
-    // Returns the CodeBlockType of this command
     fn code_block_type(&self, ctx: &AppContext) -> CodeBlockType {
         if let Some(offset) = self.end_offset(ctx) {
             NotebookCommand::block_type_to_code_type(
@@ -559,7 +558,6 @@ impl NotebookCommand {
         editor_is_focused: bool,
         ctx: &AppContext,
     ) -> bool {
-        // If we are in view mode or the editor is not focused, return false
         if !matches!(
             self.interaction_state.as_ref(ctx).interaction_state(),
             InteractionState::Editable
@@ -568,12 +566,10 @@ impl NotebookCommand {
             return false;
         }
 
-        // If this block is selected, return true
         if self.is_selected() {
             return true;
         }
 
-        // If this block contains the cursor, and another block is not selected, return true
         if self.contains_cursor(ctx) && !self.interaction_state.as_ref(ctx).is_block_selected() {
             return true;
         }

@@ -213,7 +213,6 @@ impl AgentDriverRunner {
         args: RunAgentArgs,
         output_format: OutputFormat,
     ) -> Result<(), AgentDriverError> {
-        // Build driver options and task.
         let (driver_options, task) = Self::build_driver_options_and_task(&foreground, args).await?;
 
         match &task.harness {
@@ -233,7 +232,6 @@ impl AgentDriverRunner {
             harness.validate()?;
         }
 
-        // Run the driver
         foreground
             .spawn(move |_, ctx| {
                 Self::create_and_run_driver(ctx, driver_options, output_format, task);
@@ -248,7 +246,6 @@ impl AgentDriverRunner {
         foreground: &ModelSpawner<Self>,
         args: RunAgentArgs,
     ) -> Result<(AgentDriverOptions, Task), AgentDriverError> {
-        // Get the working directory
         let working_dir = match args.cwd.as_ref() {
             Some(dir) => dunce::canonicalize(dir)
                 .with_context(|| format!("Unable to resolve {}", dir.display())),
@@ -258,7 +255,6 @@ impl AgentDriverRunner {
 
         let prompt = args.prompt_arg.to_prompt();
 
-        // Build the AgentConfigSnapshot, Task, and AgentDriverOptions
         let prompt_clone = prompt.clone();
         let (merged_config, task, driver_options) = foreground
             .spawn(move |_, ctx| -> anyhow::Result<_> {

@@ -1,7 +1,4 @@
 //! Shared rendering helpers for displaying code review comments.
-//!
-//! These functions are used by both the `CommentListView` (in the code review panel)
-//! and the blocklist's imported comments rendering.
 
 use std::rc::Rc;
 
@@ -284,9 +281,8 @@ enum CommentDiffContent {
 
 /// A shared UI component for a single code review comment card.
 ///
-/// Used by both `CommentListView` (code review panel) and the blocklist's
-/// imported comments. Owns the view handles for the comment body editor and
-/// (optionally) a static diff editor, plus the underlying comment data.
+/// Owns the view handles for the comment body editor and (optionally) a static diff editor, plus
+/// the underlying comment data.
 pub(crate) struct CommentViewCard {
     comment_editor: ViewHandle<RichTextEditorView>,
     diff_content: Option<CommentDiffContent>,

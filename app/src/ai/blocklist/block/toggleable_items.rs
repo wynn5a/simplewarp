@@ -141,7 +141,6 @@ impl<T: 'static> View for ToggleableItemsView<T> {
             .with_cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with_spacing(4.);
 
-        // Render checkboxes for each item
         for (index, item) in self.items.iter().enumerate() {
             let is_selected = self.selected_states[index];
             let is_focused = index == self.selected_item_index;

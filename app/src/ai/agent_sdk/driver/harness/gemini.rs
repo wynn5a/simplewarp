@@ -48,7 +48,6 @@ impl ThirdPartyHarness for GeminiHarness {
         _resolved_mcp_servers: &HashMap<String, JSONMCPServer>,
         _third_party_harness_model_config: Option<&HarnessModelConfig>,
     ) -> Result<Box<dyn HarnessRunner>, AgentDriverError> {
-        // Prepare the environment config files.
         prepare_gemini_environment_config(working_dir, system_prompt).map_err(|error| {
             AgentDriverError::HarnessConfigSetupFailed {
                 harness: self.cli_agent().command_prefix().to_owned(),
@@ -56,7 +55,6 @@ impl ThirdPartyHarness for GeminiHarness {
             }
         })?;
 
-        // Prepend server context to the prompt if available.
         let effective_prompt = match context {
             Some(ctx) if !ctx.is_empty() => format!("{ctx}\n\n{prompt}"),
             _ => prompt.to_string(),

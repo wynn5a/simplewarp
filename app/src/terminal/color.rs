@@ -140,7 +140,6 @@ impl List {
 
     pub fn fill_cube(&mut self, colors: &Colors) {
         let mut index: usize = 16;
-        // Build colors.
         for r in 0..6 {
             for g in 0..6 {
                 for b in 0..6 {

@@ -227,7 +227,6 @@ pub enum CodeReviewAction {
         line_and_column: Option<LineAndColumnArg>,
     },
     ToggleFileExpanded(String),
-    SetDiffMode(DiffMode),
     ToggleFileSidebar,
     FileSelected(usize),
     ToggleMaximize,
@@ -238,7 +237,6 @@ pub enum CodeReviewAction {
     },
     RefreshGitState,
     UndoRevert,
-    Close,
     ShowDiscardConfirmDialog(Option<String>),
     ConfirmDiscardFile,
     CancelDiscardFile,
@@ -624,8 +622,6 @@ impl CodeReviewView {
             ctx.subscribe_to_view(&footer, Self::handle_footer_event);
             self.code_review_footer = Some(footer);
 
-            // Subscribe to PersistedWorkspace events to refresh the footer
-            // UI after LSP installation succeeds or fails.
             {
                 use crate::ai::persisted_workspace::{PersistedWorkspace, PersistedWorkspaceEvent};
 
@@ -1409,17 +1405,11 @@ impl CodeReviewView {
     ) {
         match event {
             DiffSelectorEvent::SelectMode(mode) => {
-                // Dispatching a typed action from this view's own event callback
-                // would bubble past `CodeReviewView` instead of re-entering
-                // `handle_action`, so call the shared helper directly.
                 self.apply_diff_mode(mode.clone(), ctx);
             }
         }
     }
 
-    /// Shared body for `CodeReviewAction::SetDiffMode` and
-    /// `DiffSelectorEvent::SelectMode`: sends a telemetry event for the
-    /// mode change and updates the diff state model.
     fn apply_diff_mode(&mut self, mode: DiffMode, ctx: &mut ViewContext<Self>) {
         if self
             .diff_state_model
@@ -2073,7 +2063,6 @@ impl CodeReviewView {
             model.clear_results();
         });
 
-        // Clear finder match decorations
         if let CodeReviewViewState::Loaded(state) = self.state() {
             for file_state in state.file_states.values() {
                 if let Some(editor_state) = &file_state.editor_state {
@@ -2449,7 +2438,6 @@ impl CodeReviewView {
             })
         }
 
-        // Populate the viewported list with file diffs
         for _ in file_states.iter() {
             self.viewported_list_state.add_item();
         }
@@ -2728,7 +2716,6 @@ impl CodeReviewView {
 
                             editor_view.set_show_nav_bar(false);
 
-                            // Now we hand off hidden lines calculation to the editor model itself.
                             editor_view.hide_lines_outside_of_active_diff(4, ctx);
                             editor_view
                         })
@@ -3018,7 +3005,6 @@ impl CodeReviewView {
     }
 
     /// Marks the editor for the given file location as loaded.
-    /// This is called when LocalCodeEditorEvent::DelayedRenderingFlushed or FailedToLoad fires.
     fn mark_editor_loaded_for_file(
         &mut self,
         file_location: &LocalOrRemotePath,
@@ -3059,7 +3045,6 @@ impl CodeReviewView {
             return true;
         };
 
-        // Check if all editors with editor_state are loaded
         loaded_state
             .file_states
             .values()
@@ -3646,11 +3631,9 @@ impl CodeReviewView {
         .with_min_width(180.)
         .finish();
 
-        // Bottom section: comment list view
-        // The view handles its own resizable logic internally
+        // The comment list handles its own resizing internally.
         let bottom_section = ChildView::new(&self.comment_list_view).finish();
 
-        // Global LSP footer (below comment list)
         // Only show the footer if there are changes and all editors have finished loading.
         let footer_section = if !state.file_states.is_empty() && self.all_editors_loaded() {
             self.code_review_footer
@@ -3859,8 +3842,7 @@ impl CodeReviewView {
         });
     }
 
-    /// Called by the routing layer (RightPanelView) after attempting to submit review
-    /// comments to a terminal.
+    /// Applies the outcome of an attempt to submit review comments to a terminal.
     pub fn handle_review_submission_result(
         &mut self,
         result: ReviewSubmissionResult,
@@ -3958,7 +3940,6 @@ impl CodeReviewView {
     ) -> Flex {
         let mut counts_row = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
 
-        // Add additions count
         counts_row.add_child(
             Container::new(
                 Text::new(
@@ -3973,7 +3954,6 @@ impl CodeReviewView {
             .finish(),
         );
 
-        // Add deletions count
         counts_row.add_child(
             Container::new(
                 Text::new(
@@ -3994,10 +3974,8 @@ impl CodeReviewView {
     pub fn render_diff_stats(stats: &DiffStats, appearance: &Appearance) -> Box<dyn Element> {
         let theme = appearance.theme();
 
-        // Create diff stats chip content
         let mut counts_row = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
 
-        // Add file icon
         let file_icon = Icon::File
             .to_warpui_icon(warp_core::ui::theme::Fill::Solid(
                 internal_colors::neutral_6(theme),
@@ -4014,7 +3992,6 @@ impl CodeReviewView {
             .finish(),
         );
 
-        // Add file count
         counts_row.add_child(
             Container::new(
                 Text::new_inline(
@@ -4037,7 +4014,6 @@ impl CodeReviewView {
             return counts_row.finish();
         }
 
-        // Add separator
         counts_row.add_child(
             Container::new(
                 Text::new(
@@ -4203,7 +4179,6 @@ impl CodeReviewView {
         let additions = file_state.file_diff.additions();
         let deletions = file_state.file_diff.deletions();
 
-        // Create the main row for the file entry
         let mut file_row = Flex::row()
             .with_main_axis_size(MainAxisSize::Max)
             .with_main_axis_alignment(MainAxisAlignment::SpaceBetween);
@@ -4653,8 +4628,8 @@ impl CodeReviewView {
         // fills those notches with the opaque panel background (`outer_bg`),
         // which matches what the corners reveal at rest. We only do this when
         // pinned so the at-rest card is visually unchanged. This avoids clipping
-        // the diff content (which previously inflated the editor's min height and
-        // broke the selection popup / comment box sizing — see #13091 / #13194).
+        // the diff content, which inflates the editor's min height and
+        // breaks the selection popup / comment box sizing (see #13091 / #13194).
         let outer_corner_radius = if is_pinned {
             CornerRadius::default()
         } else {
@@ -5336,7 +5311,6 @@ impl CodeReviewView {
             }
 
             if let CodeReviewViewState::Loaded(state) = self.state() {
-                // Filter files based on scope
                 let files_to_process = match &scope {
                     DiffSetScope::All => state
                         .file_states
@@ -5358,7 +5332,6 @@ impl CodeReviewView {
                     return;
                 }
 
-                // Use the shared function to convert diff data with relative paths
                 let file_diffs = convert_file_diffs_to_diffset_hunks(files_to_process.into_iter());
 
                 let base = match self.get_diff_base(ctx) {
@@ -5379,7 +5352,6 @@ impl CodeReviewView {
                     main_branch_name.as_deref(),
                 );
 
-                // Insert the reference into the terminal input
                 terminal_view.update(ctx, |terminal_view, ctx| {
                     terminal_view.input().update(ctx, |input, ctx| {
                         input.append_to_buffer(&format!("{attachment_reference} "), ctx);
@@ -5399,7 +5371,6 @@ impl CodeReviewView {
                         ctx,
                     );
 
-                    // Enter agent view if not already active
                     if !terminal_view
                         .agent_view_controller()
                         .as_ref(ctx)
@@ -5489,7 +5460,6 @@ impl CodeReviewView {
             if let Some((hunk, lines_added, lines_removed)) =
                 self.extract_diff_hunk_data(&file_path, &line_range)
             {
-                // Create a descriptive key using filename and line range
                 let filename = file_path.clone();
                 // Use 1-indexed, inclusive line numbers for the user visible range.
 
@@ -5506,10 +5476,8 @@ impl CodeReviewView {
                     });
                 });
 
-                // Convert the diff hunk to a formatted diff string
                 let diff_content = self.format_diff_hunk_content(&hunk);
 
-                // Determine the diff base from the current diff state
                 let diff_base = match self
                     .diff_state_model
                     .read(ctx, |model, _| model.diff_mode())
@@ -5533,7 +5501,6 @@ impl CodeReviewView {
                     DiffMode::OtherBranch(branch_name) => DiffBase::BranchName(branch_name),
                 };
 
-                // Create the DiffHunk attachment
                 let attachment = AIAgentAttachment::DiffHunk {
                     file_path: filename.clone(),
                     line_range: line_range.clone(),
@@ -5544,7 +5511,6 @@ impl CodeReviewView {
                     base: diff_base,
                 };
 
-                // Register the attachment with the terminal's AI controller using the new key format
                 terminal_view.update(ctx, |terminal_view, ctx| {
                     terminal_view
                         .ai_context_model()
@@ -5552,7 +5518,6 @@ impl CodeReviewView {
                             context_model.register_diff_hunk_attachment(diff_hunk_key, attachment);
                         });
 
-                    // Enter agent view if not already active
                     if !terminal_view
                         .agent_view_controller()
                         .as_ref(ctx)
@@ -5576,7 +5541,6 @@ impl CodeReviewView {
         line_range: &Range<warp_editor::render::model::LineCount>,
     ) -> Option<(DiffHunk, u32, u32)> {
         if let CodeReviewViewState::Loaded(state) = self.state() {
-            // Find the file state that matches the given file path
             let file_state = state.file_states.get(repo_relative_path)?;
 
             let file_diff = &file_state.file_diff;
@@ -5585,9 +5549,7 @@ impl CodeReviewView {
             let requested_start = line_range.start.as_usize() + 1;
             let requested_end = line_range.end.as_usize() + 1;
 
-            // Find the diff hunk that contains this line range
             for hunk in file_diff.hunks.iter() {
-                // Check if this hunk overlaps with the requested line range
                 let hunk_start = hunk.new_start_line;
                 let hunk_end = hunk_start + hunk.lines.len();
 
@@ -5628,7 +5590,6 @@ impl CodeReviewView {
                         }
                     }
 
-                    // Create a filtered hunk with only the relevant lines
                     let filtered_hunk = DiffHunk {
                         old_start_line: hunk.old_start_line,
                         old_line_count: hunk.old_line_count,
@@ -6211,8 +6172,7 @@ impl CodeReviewView {
         }
     }
 
-    /// Returns the diff stats from the loaded state — the same source used by
-    /// the inner `CodeReviewHeader`. Returns `None` if diffs haven't loaded yet.
+    /// Returns the diff stats from the loaded state. Returns `None` if diffs haven't loaded yet.
     pub fn loaded_diff_stats(&self) -> Option<DiffStats> {
         if let CodeReviewViewState::Loaded(loaded_state) = self.state() {
             Some(loaded_state.to_diff_stats())
@@ -6501,7 +6461,6 @@ impl TypedActionView for CodeReviewView {
                     }
                 };
 
-                // Update the chevron button icon based on expanded state
                 chevron_button.update(ctx, |button, ctx| {
                     let icon = if now_expanded {
                         Icon::ChevronDown
@@ -6525,9 +6484,6 @@ impl TypedActionView for CodeReviewView {
                 }
 
                 ctx.notify();
-            }
-            CodeReviewAction::SetDiffMode(mode) => {
-                self.apply_diff_mode(mode.clone(), ctx);
             }
             CodeReviewAction::ToggleFileSidebar => {
                 if self.file_sidebar_expanded {
@@ -6595,9 +6551,6 @@ impl TypedActionView for CodeReviewView {
             CodeReviewAction::UndoRevert => {
                 self.maybe_undo_revert(ctx);
             }
-            CodeReviewAction::Close => {
-                ctx.emit(CodeReviewViewEvent::Pane(PaneEvent::Close));
-            }
             CodeReviewAction::OpenHeaderMenu => {
                 // Header dropdown: build items and toggle the menu open/closed.
                 let items = self.header_menu_items(ctx);
@@ -6649,7 +6602,6 @@ impl TypedActionView for CodeReviewView {
                         }
                     };
 
-                    // Collect all file paths from loaded state
                     if let CodeReviewViewState::Loaded(loaded) = self.state() {
                         self.discard_dialog_state.discard_file_paths =
                             loaded.file_states.keys().cloned().collect();
@@ -6677,7 +6629,6 @@ impl TypedActionView for CodeReviewView {
                 );
 
                 if is_discard_all {
-                    // Get list of selected files
                     let selected_files: Vec<StandardizedPath> = self
                         .discard_dialog_state
                         .discard_file_paths

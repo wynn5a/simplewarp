@@ -155,10 +155,6 @@ fn user_facing_git_error(raw: &str) -> &'static str {
 }
 
 // ── Shared rendering helpers ─────────────────────────────────────────
-//
-// These helpers are used by per-mode body renderers (`commit::render_body`,
-// `push::render_body`, etc.) and are kept here so the whole dialog lives in
-// one module.
 
 /// Renders a "Branch" label with git-branch icon and branch name.
 fn render_branch_section(

@@ -5,7 +5,6 @@ use cloud_objects::ids::{ServerId, SyncId};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
-/// Workflow model used by Warp and warp-internal.
 #[derive(Clone, Debug, Serialize, Deserialize, Eq, PartialEq, Hash)]
 #[serde(tag = "type")]
 #[serde(rename_all = "snake_case")]
@@ -207,7 +206,6 @@ impl From<warp_workflows::Workflow> for Workflow {
     }
 }
 
-/// Argument model to be used in `warp-internal`
 #[derive(Clone, Debug, Deserialize, Serialize, Eq, PartialEq, Hash, Default)]
 pub struct Argument {
     pub name: String,
@@ -319,7 +317,6 @@ impl CloudWorkflowModel {
 pub struct WorkflowId(ServerId);
 cloud_objects::server_id_traits! { WorkflowId, "Workflow" }
 
-/// `CloudWorkflow` is a workflow retrieved from the server.
 pub type CloudWorkflow = GenericCloudObject<WorkflowId, CloudWorkflowModel>;
 impl From<CloudWorkflow> for Workflow {
     fn from(cloud_workflow: CloudWorkflow) -> Self {

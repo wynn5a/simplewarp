@@ -542,7 +542,6 @@ fn test_get_repo_contents() {
     VirtualFS::test("repo_contents_test", |dirs, mut vfs| {
         let test_repo = dirs.tests().join("test_repo");
 
-        // Create a test repository structure using VirtualFS with .git directory
         vfs.mkdir("test_repo/.git/objects")
             .mkdir("test_repo/subdir")
             .with_files(vec![
@@ -558,7 +557,6 @@ fn test_get_repo_contents() {
                 Stub::FileWithContent("test_repo/.gitignore", ""),
             ]);
 
-        // Create a mock file tree structure
         let file1 = Entry::File(FileMetadata::new(test_repo.join("file1.txt"), false));
         let file2 = Entry::File(FileMetadata::new(test_repo.join("subdir/file2.rs"), false));
         let file3 = Entry::File(FileMetadata::new(test_repo.join("subdir/file3.py"), false));
@@ -581,7 +579,6 @@ fn test_get_repo_contents() {
         let (gitignore, _) = Gitignore::new(test_repo.join(".gitignore"));
 
         App::test((), |mut app| async move {
-            // Create RepoWatcher and get Repository handle through it
             let repo_watcher = app.add_singleton_model(DirectoryWatcher::new);
             let repo_handle = repo_watcher.update(&mut app, |repo_watcher, ctx| {
                 repo_watcher
@@ -603,7 +600,6 @@ fn test_get_repo_contents() {
                     .insert(canonical_key, IndexedRepoState::Indexed(state));
             });
 
-            // Test getting all files
             model_handle.read(&app, |model, _ctx| {
                 let args = GetContentsArgs::default().exclude_folders();
                 let result = model
@@ -613,11 +609,9 @@ fn test_get_repo_contents() {
                     )
                     .unwrap();
 
-                // Should have 4 files total (file1.txt, file2.rs, file3.py, file4.md)
                 assert_eq!(result.contents.len(), 4);
                 assert!(!result.truncated);
 
-                // Test with non-existent repository
                 let non_existent = StandardizedPath::try_new("/non_existent_repo").unwrap();
                 let args = GetContentsArgs::default().exclude_folders();
                 let non_existent_result = model.get_repo_contents(&non_existent, args);
@@ -1094,7 +1088,6 @@ fn test_get_repo_contents_include_ignored() {
     VirtualFS::test("repo_contents_include_ignored_test", |dirs, mut vfs| {
         let test_repo = dirs.tests().join("test_repo");
 
-        // Create a test repository structure with both ignored and non-ignored files
         vfs.mkdir("test_repo/.git/objects")
             .mkdir("test_repo/src")
             .mkdir("test_repo/target/debug")
@@ -1113,7 +1106,6 @@ fn test_get_repo_contents_include_ignored() {
                 Stub::FileWithContent("test_repo/.gitignore", "*.log\n/target/\nnode_modules/"),
             ]);
 
-        // Create mock file tree with ignored and non-ignored entries
         let main_rs = Entry::File(FileMetadata::new(test_repo.join("src/main.rs"), false));
         let readme = Entry::File(FileMetadata::new(test_repo.join("README.md"), false));
         let debug_log = Entry::File(FileMetadata::new(test_repo.join("debug.log"), true));
@@ -1203,7 +1195,6 @@ fn test_get_repo_contents_include_ignored() {
                     })
                     .collect();
 
-                // Should include non-ignored files and directories
                 assert!(paths.contains(&test_repo.join("src")));
                 assert!(paths.contains(&test_repo.join("src/main.rs")));
                 assert!(paths.contains(&test_repo.join("README.md")));
@@ -1222,7 +1213,6 @@ fn test_should_include_path_respects_gitignore() {
     VirtualFS::test("gitignore_test", |dirs, mut fs| {
         let repo_path = dirs.tests();
 
-        // Create directory structure and files using VirtualFS
         fs.mkdir("src")
             .mkdir("target/debug")
             .mkdir("node_modules/package")
@@ -1241,7 +1231,6 @@ fn test_should_include_path_respects_gitignore() {
 
         let gitignore_path = repo_path.join(".gitignore");
 
-        // Create the gitignore object
         let (gitignore, _) = Gitignore::new(&gitignore_path);
         let gitignores = vec![Arc::new(gitignore)];
 
@@ -1285,7 +1274,6 @@ fn test_update_file_tree_entry_respects_gitignore() {
     VirtualFS::test("tree_update_test", |dirs, mut fs| {
         let repo_path = dirs.tests();
 
-        // Create initial directory structure and files
         fs.mkdir("src")
             .with_files(vec![
                 Stub::FileWithContent("src/main.rs", "fn main() {}"),
@@ -1299,7 +1287,6 @@ fn test_update_file_tree_entry_respects_gitignore() {
         let (gitignore, _) = Gitignore::new(&gitignore_path);
         let gitignores = vec![Arc::new(gitignore)];
 
-        // Create an initial file tree
         let root_entry = Entry::Directory(DirectoryEntry {
             path: StandardizedPath::try_from_local(repo_path).unwrap(),
             children: vec![Entry::Directory(DirectoryEntry {
@@ -1343,7 +1330,6 @@ fn test_update_file_tree_entry_respects_gitignore() {
         let mut all_paths = Vec::new();
         collect_all_paths(&root, &mut all_paths);
 
-        // Should contain all files
         let readme_std = StandardizedPath::try_from_local(&readme_file).unwrap();
         let log_std = StandardizedPath::try_from_local(&log_file).unwrap();
         let target_std = StandardizedPath::try_from_local(&target_dir).unwrap();
@@ -1378,7 +1364,6 @@ fn test_gitignore_patterns_comprehensive() {
     VirtualFS::test("comprehensive_test", |dirs, mut fs| {
         let repo_path = dirs.tests();
 
-        // Create directory structure and files using VirtualFS
         fs.mkdir("target/debug")
             .mkdir("dist")
             .mkdir("build")
@@ -1421,7 +1406,6 @@ node_modules/
 Thumbs.db
 "#;
 
-        // Create all files
         fs.with_files(vec![
             Stub::FileWithContent("target/debug/main", "binary"),
             Stub::FileWithContent("dist/bundle.js", "js"),
@@ -1446,7 +1430,6 @@ Thumbs.db
         let (gitignore, _) = Gitignore::new(&gitignore_path);
         let gitignores = vec![Arc::new(gitignore)];
 
-        // Test various patterns
         let test_cases = vec![
             // Should be ignored
             (repo_path.join("target").join("debug").join("main"), false),
@@ -1491,7 +1474,6 @@ fn test_git_directory_exclusion() {
     VirtualFS::test("git_exclusion_test", |dirs, mut fs| {
         let repo_path = dirs.tests();
 
-        // Create .git directory and files using VirtualFS
         fs.mkdir(".git/objects").mkdir("src").with_files(vec![
             Stub::FileWithContent(".git/config", "config"),
             Stub::FileWithContent(".git/objects/abc123", "object"),
@@ -1527,7 +1509,6 @@ fn test_nested_gitignore_rules() {
     VirtualFS::test("nested_gitignore_test", |dirs, mut fs| {
         let repo_path = dirs.tests();
 
-        // Create nested directory structure and files using VirtualFS
         fs.mkdir("frontend/dist")
             .mkdir("backend/target")
             .mkdir("frontend/src")
@@ -1539,7 +1520,6 @@ fn test_nested_gitignore_rules() {
                 Stub::FileWithContent("frontend/.gitignore", "!dist/important.js"),
             ]);
 
-        // Create gitignore objects
         let root_gitignore_path = repo_path.join(".gitignore");
         let frontend_gitignore_path = repo_path.join("frontend").join(".gitignore");
 
@@ -1587,7 +1567,6 @@ fn test_ensure_parent_directories_exist() {
         &StandardizedPath::try_new("/test_repo/src/components/ui/forms").unwrap(),
     );
 
-    // Verify that all intermediate directories were created
     let mut all_paths = Vec::new();
     collect_all_paths(&root, &mut all_paths);
 
@@ -1633,7 +1612,6 @@ fn test_ensure_parent_directories_exist() {
     });
     let mut root_with_file_conflict = FileTreeEntry::from(root_with_file_conflict_entry);
 
-    // Try to create parent directories where a file already exists
     LocalRepoMetadataModel::ensure_parent_directories_exist(
         &mut root_with_file_conflict,
         &StandardizedPath::try_new("/test_repo/conflicting_path/nested/deep").unwrap(),
@@ -1661,7 +1639,6 @@ fn test_ensure_parent_directories_exist() {
         )
     );
 
-    // Verify the conflicting entry is still a file, not a directory
     let conflicting_entry = root_with_file_conflict
         .get(&StandardizedPath::try_new("/test_repo/conflicting_path").unwrap())
         .expect("Conflicting entry should exist");
@@ -1692,7 +1669,6 @@ fn test_ensure_parent_directories_exist() {
         let mut root_with_intermediate_conflict =
             FileTreeEntry::from(root_with_intermediate_conflict_entry);
 
-        // Try to create nested directories where an intermediate path has a file conflict
         LocalRepoMetadataModel::ensure_parent_directories_exist(
             &mut root_with_intermediate_conflict,
             &StandardizedPath::try_new("/test_repo/src/components/ui/forms").unwrap(),
@@ -1722,7 +1698,6 @@ fn test_ensure_parent_directories_exist() {
             )
         );
 
-        // Verify the conflicting entry is still a file, not a directory
         let conflicting_entry = root_with_intermediate_conflict
             .get(&StandardizedPath::try_new("/test_repo/src/components").unwrap())
             .expect("Conflicting entry should exist");
@@ -2004,7 +1979,6 @@ fn test_canonicalized_path_functionality() {
     VirtualFS::test("canonicalized_path_test", |dirs, mut vfs| {
         let repo_path = dirs.tests();
 
-        // Create a directory structure with symlinks
         vfs.mkdir("real_dir/subdir")
             .mkdir("other_dir")
             .with_files(vec![
@@ -2016,7 +1990,6 @@ fn test_canonicalized_path_functionality() {
         let symlink_dir = repo_path.join("symlinked_dir");
         let relative_path = repo_path.join("./real_dir");
 
-        // Create a symlink to real_dir
         #[cfg(unix)]
         let symlink_created = std::os::unix::fs::symlink(&real_dir, &symlink_dir).is_ok();
         #[cfg(windows)]
@@ -2030,7 +2003,6 @@ fn test_canonicalized_path_functionality() {
             let canonical_relative =
                 StandardizedPath::from_local_canonicalized(&relative_path).unwrap();
 
-            // All should point to the same canonical path
             assert_eq!(canonical_real, canonical_symlink);
             assert_eq!(canonical_real, canonical_relative);
 
@@ -2047,7 +2019,6 @@ fn test_canonicalized_path_functionality() {
         let canonical_from_pathbuf = StandardizedPath::from_local_canonicalized(&path_buf).unwrap();
         let canonical_from_path = StandardizedPath::from_local_canonicalized(path_ref).unwrap();
 
-        // All should be equal
         assert_eq!(canonical_from_pathbuf, canonical_from_path);
 
         // Test conversion to local path
@@ -2058,7 +2029,6 @@ fn test_canonicalized_path_functionality() {
         let expected_canonical = dunce::canonicalize(&real_dir).unwrap();
         assert_eq!(local_path, expected_canonical);
 
-        // Test error handling for non-existent paths
         let nonexistent = repo_path.join("nonexistent");
         let result = StandardizedPath::from_local_canonicalized(&nonexistent);
         assert!(result.is_err());
@@ -2072,7 +2042,6 @@ fn test_repository_operations_with_standardized_paths() {
     VirtualFS::test("repo_canonicalized_test", |dirs, mut vfs| {
         let test_root = dirs.tests();
 
-        // Create a real repository directory
         vfs.mkdir("real_repo/src")
             .mkdir("other_location")
             .with_files(vec![
@@ -2085,7 +2054,6 @@ fn test_repository_operations_with_standardized_paths() {
         let symlink_repo = test_root.join("symlinked_repo");
         let relative_repo = test_root.join("./real_repo");
 
-        // Create symlink to the repo
         #[cfg(unix)]
         let symlink_created = std::os::unix::fs::symlink(&real_repo, &symlink_repo).is_ok();
         #[cfg(windows)]
@@ -2097,7 +2065,6 @@ fn test_repository_operations_with_standardized_paths() {
                 let _detected_repo = app.add_singleton_model(|_| DetectedRepositories::default());
                 let model_handle = app.add_model(LocalRepoMetadataModel::new);
 
-                // Create file tree state for testing
                 let src_file = Entry::File(FileMetadata::new(real_repo.join("src/main.rs"), false));
                 let readme_file =
                     Entry::File(FileMetadata::new(real_repo.join("README.md"), false));
@@ -2125,7 +2092,6 @@ fn test_repository_operations_with_standardized_paths() {
                 });
                 let state = FileTreeState::new(root, vec![Arc::new(gitignore)], Some(repo_handle));
 
-                // Test adding repository using different path representations
                 model_handle.update(&mut app, |model, ctx| {
                     // Add using real path
                     let result1 = model.add_repository_internal(
@@ -2168,7 +2134,6 @@ fn test_repository_operations_with_standardized_paths() {
                     let found_real = model.find_repository_for_path(&file_in_repo);
                     let found_symlink = model.find_repository_for_path(&symlink_file);
 
-                    // Both should find the same repository
                     assert!(found_real.is_some());
                     assert!(found_symlink.is_some());
                     assert_eq!(found_real, found_symlink);
@@ -2185,7 +2150,6 @@ fn test_standardized_path_edge_cases() {
     VirtualFS::test("canonicalized_edge_cases", |dirs, mut vfs| {
         let test_root = dirs.tests();
 
-        // Create test files and directories
         vfs.mkdir("existing_dir")
             .with_files(vec![Stub::FileWithContent("existing_file.txt", "content")]);
 
@@ -2193,25 +2157,20 @@ fn test_standardized_path_edge_cases() {
         let existing_file = test_root.join("existing_file.txt");
         let nonexistent = test_root.join("nonexistent");
 
-        // Test successful canonicalization
         assert!(StandardizedPath::from_local_canonicalized(&existing_dir).is_ok());
         assert!(StandardizedPath::from_local_canonicalized(&existing_file).is_ok());
 
-        // Test failed canonicalization
         assert!(StandardizedPath::from_local_canonicalized(&nonexistent).is_err());
 
-        // Test equality and hashing
         let canonical1 = StandardizedPath::from_local_canonicalized(&existing_dir).unwrap();
         let canonical2 = StandardizedPath::from_local_canonicalized(&existing_dir).unwrap();
 
         assert_eq!(canonical1, canonical2);
 
-        // Test that they can be used in HashMaps
         let mut map = std::collections::HashMap::new();
         map.insert(canonical1.clone(), "value1");
         assert_eq!(map.get(&canonical2), Some(&"value1"));
 
-        // Test Debug trait
         let debug_str = format!("{canonical1:?}");
         assert!(debug_str.contains("StandardizedPath"));
     });

@@ -65,7 +65,6 @@ fn initialize_app_with_history(app: &mut App, conversations: Vec<AgentConversati
     app.add_singleton_model(CloudModel::mock);
     app.add_singleton_model(|_| UpdateManager::mock());
 
-    // Initialize file-based MCP dependencies.
     app.add_singleton_model(|_| DetectedRepositories::default());
     app.add_singleton_model(HomeDirectoryWatcher::new_for_test);
     app.add_singleton_model(DirectoryWatcher::new);
@@ -233,35 +232,6 @@ impl pane::PaneContent for PreAttachReturnsFalsePane {
     }
 }
 
-// TODO: This test is commented out for now until we can fix it. It is flaky and sometimes hangs, causing the CI to cancel.
-// #[test]
-// #[allow(clippy::clone_on_copy)]
-// fn test_pane_history() {
-//     App::test((), |mut app| async move {
-//         let pane_group = mock_pane_group(&mut app, platform);
-
-//         pane_group.update(&mut app, |panes, ctx| {
-//             let mut entity_ids: Vec<EntityId> =
-//                 panes.view_id_to_session_data.keys().cloned().collect();
-
-//             let first_entity_id = entity_ids.get(0).unwrap().clone();
-
-//             // Add pane Left.
-//             panes.add_pane(Direction::Left, ctx);
-//             entity_ids = panes.view_id_to_session_data.keys().cloned().collect();
-//             entity_ids.retain(|x| *x != first_entity_id);
-//             let second_entity_id = entity_ids.get(0).unwrap().clone();
-//             // Add pane Up.
-//             panes.add_pane(Direction::Up, ctx);
-//             entity_ids = panes.view_id_to_session_data.keys().cloned().collect();
-//             entity_ids.retain(|x| *x != first_entity_id && *x != second_entity_id);
-//             let third_entity_id = entity_ids.get(0).unwrap().clone();
-
-//             assert!(panes.prev_session_id(third_entity_id).unwrap() == second_entity_id);
-//         })
-//     });
-// }
-
 #[test]
 #[allow(clippy::clone_on_copy)]
 fn test_pane_focus_on_close() {
@@ -272,13 +242,11 @@ fn test_pane_focus_on_close() {
         pane_group.update(&mut app, |panes, ctx| {
             let first_pane_id = get_newly_created_pane_id(panes, &[]);
 
-            // Add pane Left.
             panes.add_terminal_pane(Direction::Left, None, ctx);
             let second_pane_id = get_newly_created_pane_id(panes, &[first_pane_id]);
 
             assert!(panes.prev_pane_id(second_pane_id).unwrap() == first_pane_id);
 
-            // Add pane Up.
             panes.add_terminal_pane(Direction::Up, None, ctx);
             let third_pane_id = get_newly_created_pane_id(panes, &[first_pane_id, second_pane_id]);
 
@@ -310,7 +278,6 @@ fn test_active_session_id_reset_on_last_pane_close() {
                 ctx,
             );
 
-            // Close the terminal.
             panes.close_pane(terminal_id, ctx);
 
             // active_session_id should be None after closing the last pane.
@@ -355,7 +322,6 @@ fn test_focus_notebook() {
         pane_group.update(&mut app, |panes, ctx| {
             let first_terminal_id = get_newly_created_pane_id(panes, &[]);
 
-            // Add a notebook to the left.
             panes.add_pane_with_direction(
                 Direction::Left,
                 NotebookPane::new(new_notebook(ctx), ctx),
@@ -380,7 +346,6 @@ fn test_focus_notebook() {
                 SplitPaneState::InSplitPane(PaneState::Focused)
             );
 
-            // Add a terminal below.
             panes.add_terminal_pane(Direction::Down, None, ctx);
             let second_terminal_id =
                 get_newly_created_pane_id(panes, &[first_terminal_id, notebook_id]);
@@ -436,7 +401,6 @@ fn test_group_without_terminals() {
         pane_group.update(&mut app, |panes, ctx| {
             let terminal_id = get_newly_created_pane_id(panes, &[]);
 
-            // Add a notebook to the left.
             panes.add_pane_with_direction(
                 Direction::Left,
                 NotebookPane::new(new_notebook(ctx), ctx),
@@ -464,12 +428,10 @@ fn test_close_active_session() {
         let pane_group = mock_pane_group(&mut app, Default::default());
 
         pane_group.update(&mut app, |panes, ctx| {
-            // Add two terminal sessions.
             let first_terminal_id = get_newly_created_pane_id(panes, &[]);
             panes.add_terminal_pane(Direction::Up, None, ctx);
             let second_terminal_id = get_newly_created_pane_id(panes, &[first_terminal_id]);
 
-            // Add a notebook to the left.
             panes.add_pane_with_direction(
                 Direction::Left,
                 NotebookPane::new(new_notebook(ctx), ctx),
@@ -545,7 +507,6 @@ fn test_update_session_visibility() {
                 }
             }
 
-            // Add pane Left.
             panes.add_terminal_pane(Direction::Left, None, ctx);
 
             // Assert that neither of the panes are marked as visible (due
@@ -739,10 +700,8 @@ fn test_navigation_skips_hidden_closed_panes() {
         let pane_group = mock_pane_group(&mut app, Default::default());
 
         pane_group.update(&mut app, |panes, ctx| {
-            // Add second terminal to the right to create a horizontal pair
             panes.add_terminal_pane(Direction::Right, None, ctx);
 
-            // Add third terminal; place it to the right of current focus
             panes.add_terminal_pane(Direction::Right, None, ctx);
 
             // Determine ordered visible panes by index 0..2
@@ -789,7 +748,6 @@ fn test_terminal_pane_headers() {
             assert!(header_visible);
         });
 
-        // Create a terminal split pane.
         pane_group.update(&mut app, |pane_group, ctx| {
             pane_group.add_terminal_pane(Direction::Left, None, ctx);
         });

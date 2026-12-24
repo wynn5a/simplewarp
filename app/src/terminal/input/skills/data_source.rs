@@ -146,7 +146,6 @@ impl SkillSearchItem {
 /// Fixed width for the skill name column (similar to slash commands).
 fn skill_name_column_width(app: &AppContext) -> f32 {
     let appearance = Appearance::as_ref(app);
-    // Use a reasonable fixed width for skill names
     app.font_cache().em_width(
         appearance.monospace_font_family(),
         inline_styles::font_size(appearance),
@@ -198,10 +197,8 @@ impl SearchItem for SkillSearchItem {
         let primary_text_color = inline_styles::primary_text_color(theme, background_color.into());
         let secondary_color = inline_styles::secondary_text_color(theme, background_color.into());
 
-        // Create row layout for inline text
         let mut row = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
 
-        // Skill name with fuzzy match highlighting
         let mut name_text = Text::new_inline(
             self.skill_name.clone(),
             appearance.ui_font_family(),

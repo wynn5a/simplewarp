@@ -212,7 +212,6 @@ impl FileTreeMapStore {
         self.parent_to_child_map
             .extend(child_store.parent_to_child_map);
 
-        // ATODO test this
         if let Some(parent) = self.parent_directory(&path) {
             self.parent_to_child_map
                 .entry(parent)
@@ -223,24 +222,20 @@ impl FileTreeMapStore {
 
     /// Renames the path in the tree from `path` to `new_path`.
     pub fn rename_path(&mut self, path: &StandardizedPath, new_path: &StandardizedPath) -> bool {
-        // 1. Check if old path exists
         let old_path_arc = if let Some((k, _)) = self.state_map.get_key_value(path) {
             k.clone()
         } else {
             return false;
         };
 
-        // 2. Check if new parent exists
         let Some(new_parent_path) = self.parent_directory(new_path) else {
             return false;
         };
 
-        // 3. Remove from old parent's child list and from state map
         let Some(mut item) = self.remove_item_and_parent(path) else {
             return false;
         };
 
-        // 3. Update item path
         let new_path_arc: Arc<StandardizedPath> = Arc::new(new_path.clone());
         match &mut item {
             FileTreeEntryState::File(f) => f.path = new_path_arc.clone(),
@@ -248,26 +243,19 @@ impl FileTreeMapStore {
         }
         let is_directory = matches!(item, FileTreeEntryState::Directory(_));
 
-        // 6. Insert into state_map with new key
         self.state_map.insert(new_path_arc.clone(), item);
 
-        // 7. Add to new parent's child list
         self.parent_to_child_map
             .entry(new_parent_path)
             .or_default()
             .insert(new_path_arc.clone());
 
-        // 8. If directory, handle children
-        if is_directory {
-            // Move children list in parent_to_child_map
-            if let Some(children) = self.parent_to_child_map.remove(&old_path_arc) {
-                self.parent_to_child_map
-                    .insert(new_path_arc.clone(), children.clone());
+        if is_directory && let Some(children) = self.parent_to_child_map.remove(&old_path_arc) {
+            self.parent_to_child_map
+                .insert(new_path_arc.clone(), children.clone());
 
-                // Recursively update paths for all descendants
-                for child_path in children {
-                    self.update_paths_recursive(child_path, path, new_path);
-                }
+            for child_path in children {
+                self.update_paths_recursive(child_path, path, new_path);
             }
         }
 
@@ -285,16 +273,13 @@ impl FileTreeMapStore {
         };
         let new_child_path = Arc::new(to.join(relative));
 
-        // Remove old entry
         if let Some(mut item) = self.remove_item_and_parent(&path) {
             match &mut item {
                 FileTreeEntryState::File(f) => f.path = new_child_path.clone(),
                 FileTreeEntryState::Directory(d) => d.path = new_child_path.clone(),
             }
-            // Insert with new key.
             self.state_map.insert(new_child_path.clone(), item);
 
-            // Update parent_to_child_map if it's a directory.
             if let Some(children) = self.parent_to_child_map.remove(&path) {
                 self.parent_to_child_map
                     .insert(new_child_path.clone(), children.clone());
@@ -303,7 +288,6 @@ impl FileTreeMapStore {
                 }
             }
 
-            // Update parent's reference to this child
             if let Some(parent) = new_child_path.parent() {
                 let parent_arc = Arc::new(parent);
                 self.parent_to_child_map

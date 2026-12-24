@@ -21,14 +21,6 @@ pub trait MessageProvider<Args> {
     fn produce_message(&self, args: Args) -> Option<Message>;
 }
 
-/// A trait for types that can transform an existing message based on some contextual arguments.
-pub trait MessageTransformer<Args> {
-    /// Modifies the given message.
-    ///
-    /// Returns `true` if the message was indeed modified.
-    fn transform_message(&self, message: &mut Message, args: Args) -> bool;
-}
-
 /// A message to be displayed in a message bar, composed of a sequence of items.
 #[derive(Default, Clone)]
 pub struct Message {
@@ -46,15 +38,6 @@ impl Message {
     pub fn from_text(text: impl Into<Cow<'static, str>>) -> Self {
         Self {
             items: vec![MessageItem::text(text)],
-        }
-    }
-
-    /// Appends text to the last item if it's a Text item, otherwise adds a new text item.
-    pub fn append_text(&mut self, text: &str) {
-        if let Some(MessageItem::Text { content, .. }) = self.items.last_mut() {
-            *content = Cow::Owned(format!("{}{}", content, text));
-        } else {
-            self.items.push(MessageItem::text(text.to_owned()));
         }
     }
 

@@ -416,7 +416,6 @@ impl LspServerModel {
     pub fn manual_start(&mut self, ctx: &mut ModelContext<Self>) -> Result<()> {
         match &self.server_state {
             LspState::Stopped { .. } | LspState::Failed { .. } => {
-                // Clear the manually_stopped flag and start
                 self.server_state = LspState::Stopped {
                     manually_stopped: false,
                 };
@@ -458,7 +457,6 @@ impl LspServerModel {
                     // Only transition if still in Stopping state
                     if let LspState::Stopping { manually_stopped } = me.server_state {
                         me.server_state = LspState::Stopped { manually_stopped };
-                        // Immediately start the server again
                         if let Err(e) = me.start(ctx) {
                             log::warn!("Failed to restart LSP server: {e}");
                         }

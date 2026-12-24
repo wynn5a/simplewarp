@@ -150,7 +150,6 @@ mod styles {
 
     use crate::themes::theme::{Blend, Fill, WarpTheme};
 
-    /// Size of the border when the query filter is hovered.
     const HOVERED_BORDER_SIZE: f32 = 2.;
     /// Size of the border when the query filter is _not_ hovered.
     const BORDER_SIZE: f32 = 1.;

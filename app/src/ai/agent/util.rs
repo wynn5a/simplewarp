@@ -41,7 +41,6 @@ pub(super) fn parse_markdown_into_text_and_code_sections(
     while let Some(line) = lines.next() {
         match &mut current_section {
             CurrentSection::PlainText(text) => {
-                // Detect tables and render them as formatted table sections.
                 if let Some(table_lines) = maybe_collect_gfm_table_lines(line, &mut lines, |l| {
                     CODE_START_REGEX.is_match(l)
                 }) {

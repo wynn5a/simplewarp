@@ -80,9 +80,7 @@ const BANNER_VERTICAL_MARGIN: f32 = 10.;
 
 const FEATURE_NOT_AVAILABLE_MESSAGE: &str = "This notebook could not be saved to the server because the feature is temporarily unavailable. The changes are saved locally. Please retry later.";
 
-/// The frequency at which we check for modifications and save the notebook to the server. This
-/// lets us trade off how quickly edits appear on other clients with the load on the server for RTC
-/// object updates.
+/// The frequency at which we check for modifications and save the notebook.
 const SAVE_PERIOD: Duration = Duration::from_secs(2);
 
 lazy_static! {
@@ -211,7 +209,6 @@ impl From<PaneEvent> for NotebookEvent {
 pub enum NotebookAction {
     Focus,
     ToggleMode,
-    Close,
     IncreaseFontSize,
     DecreaseFontSize,
     ResetFontSize,
@@ -393,7 +390,7 @@ impl NotebookView {
     }
 
     /// The notebook title. This is pulled from the title editor, and may be more recent than
-    /// what's been persisted to the server.
+    /// what's been persisted.
     fn title(&self, app: &AppContext) -> String {
         Self::title_from_editor(&self.title, app)
     }
@@ -503,10 +500,8 @@ impl NotebookView {
                 ctx.emit(NotebookEvent::Pane(PaneEvent::FocusSelf));
             }
             EditorEvent::Edited(edit_origin) => {
-                // We only want to queue up a request to edit the title on the server
-                // if this was a user-initiated request. We don't want to do this for
-                // system edits because that could end up in an infinite loop (e.g.
-                // open notebook -> system edit -> update server -> receive update -> system update -> ...).
+                // Only save user-initiated title edits. Saving system edits could loop forever:
+                // system edit -> save -> receive update -> system edit -> ...
                 if matches!(
                     edit_origin,
                     EditOrigin::UserTyped | EditOrigin::UserInitiated
@@ -621,14 +616,10 @@ impl NotebookView {
 
         let active_notebook = self.active_notebook_data.as_ref(ctx).active_notebook();
         match active_notebook {
-            // If the notebook has already been committed, then update the local
-            // memory and server data via update manager
             ActiveNotebook::CommittedNotebook(id) => UpdateManager::handle(ctx)
                 .update(ctx, move |update_manager, ctx| {
                     update_manager.update_notebook_data(content, id, ctx)
                 }),
-            // If the notebook hasn't been committed yet, create the notebook through update
-            // manager, and update the active notebook
             ActiveNotebook::NewNotebook(notebook) => {
                 let client_id = notebook.id.client_id();
                 UpdateManager::handle(ctx).update(ctx, |update_manager, ctx| {
@@ -680,7 +671,7 @@ impl NotebookView {
         );
         self.active_notebook_data.update(ctx, |data, ctx| {
             // Mark the notebook as saving as soon as there are changes to be saved. It won't be
-            // marked as Saved until we get a response from the server.
+            // marked as Saved until the save completes.
             data.saving_status = SavingStatus::Saving;
             ctx.notify();
         });
@@ -780,7 +771,7 @@ impl NotebookView {
         ctx.notify();
     }
 
-    /// Reset the notebook title editor's content as a system edit, which is not synced to the server.
+    /// Reset the notebook title editor's content as a system edit, which is not saved.
     fn set_title(&mut self, notebook_title: &str, ctx: &mut ViewContext<Self>) {
         self.title.update(ctx, |title, ctx| {
             title.system_reset_buffer_text(notebook_title, ctx);
@@ -875,8 +866,7 @@ impl NotebookView {
     /// * The duplicate naming scheme is not used
     /// * The new notebook is always in the user's personal drive
     fn copy_to_personal(&mut self, ctx: &mut ViewContext<Self>) {
-        // In the case of an object being trashed by another user, ensure we use the most recent
-        // local edits.
+        // Use the most recent edits, which may not have been persisted yet.
         let content = self.content(ctx);
         let title = self.title.as_ref(ctx).buffer_text(ctx);
         let active_notebook = self.active_notebook_data.as_ref(ctx).active_notebook();
@@ -961,9 +951,7 @@ impl NotebookView {
 
     /// Takes a given `notebook_id` and tries to load it into view. If it doesn't exist in
     /// memory, displays an error message in the given window — the model is restored from
-    /// sqlite at startup and there is no server to fetch a missing object from.
-    ///
-    /// Used for code paths such as link opening.
+    /// sqlite at startup, so there is nowhere else to fetch a missing object from.
     pub fn wait_for_initial_load_then_load(
         &mut self,
         notebook_id: SyncId,
@@ -1029,7 +1017,7 @@ impl NotebookView {
         self.switch_to_edit(ctx);
     }
 
-    /// Updates the notebook title on the server with the current contents of the title editor.
+    /// Saves the current contents of the title editor as the notebook title.
     pub fn update_title_in_server(&mut self, ctx: &mut ViewContext<Self>) {
         let title: Arc<String> = self.title.as_ref(ctx).buffer_text(ctx).into();
 
@@ -1058,14 +1046,10 @@ impl NotebookView {
 
         let active_notebook = self.active_notebook_data.as_ref(ctx).active_notebook();
         match active_notebook {
-            // If the notebook has already been committed, then update the local
-            // memory and server data via update manager
             ActiveNotebook::CommittedNotebook(id) => UpdateManager::handle(ctx)
                 .update(ctx, |update_manager, ctx| {
                     update_manager.update_notebook_title(title.clone(), id, ctx)
                 }),
-            // If the notebook hasn't been committed yet, create the notebook through update
-            // manager, and update the active notebook
             ActiveNotebook::NewNotebook(notebook) => {
                 let client_id = notebook.id.client_id();
                 UpdateManager::handle(ctx).update(ctx, |update_manager, ctx| {
@@ -1455,7 +1439,6 @@ impl TypedActionView for NotebookView {
         match action {
             NotebookAction::Focus => ctx.focus_self(),
             NotebookAction::ToggleMode => self.toggle_mode(ctx),
-            NotebookAction::Close => ctx.emit(NotebookEvent::Pane(PaneEvent::Close)),
             NotebookAction::IncreaseFontSize => self.increase_font_size(ctx),
             NotebookAction::DecreaseFontSize => self.decrease_font_size(ctx),
             NotebookAction::ResetFontSize => {

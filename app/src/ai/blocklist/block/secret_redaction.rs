@@ -19,7 +19,6 @@ pub(crate) fn find_secrets_in_text(text: &str) -> Vec<SecretRange> {
     let mut secret_ranges = vec![];
     let mut byte_to_char_index = vec![0; text.len() + 1]; // Map byte index to char index
 
-    // Track the current character index while iterating through the string.
     let mut char_index = 0;
     for (byte_index, _) in text.char_indices() {
         byte_to_char_index[byte_index] = char_index;
@@ -52,16 +51,13 @@ fn merge_sorted_ranges(ranges: Vec<SecretRange>) -> Vec<SecretRange> {
     for range in ranges {
         // We can merge based on character ranges since non-overlapping character ranges result in non-overlapping byte ranges.
         if range.char_range.start <= current_range.char_range.end {
-            // Extend the current range to include the overlapping range.
             current_range.extend_range_end(&range);
         } else {
-            // No overlap, push the current range and move to the next.
             merged_ranges.push(current_range);
             current_range = range;
         }
     }
 
-    // Add the last range.
     merged_ranges.push(current_range);
 
     merged_ranges
@@ -236,7 +232,6 @@ impl SecretRedactionState {
         location: TextLocation,
         should_obfuscate: bool,
     ) {
-        // Detect secrets in user's query.
         for secret_range in find_secrets_in_text(text) {
             if let Some(secret_text) =
                 text.get(secret_range.byte_range.start..secret_range.byte_range.end)
@@ -488,7 +483,6 @@ impl SecretRedactionState {
                         }
                     }
 
-                    // Update the last scanned position to the end of the current text.
                     self.last_scanned_secret_redaction_byte_index = text.len();
 
                     // Extract and store the last word (whitespace-separated) in the last word buffer.

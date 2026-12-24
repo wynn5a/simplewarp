@@ -18,7 +18,7 @@ pub use r#impl::{estimate_input_tokens, generate_multi_agent_output};
 use mcp::TemplatableMCPServerInfo;
 use serde::Serialize;
 use warp_core::execution_mode::AppExecutionMode;
-use warpui::{AppContext, EntityId, SingletonEntity as _};
+use warpui::{AppContext, SingletonEntity as _};
 
 use super::{AIAgentInput, MCPContext, MCPServer, RequestMetadata, ServerOutputId};
 use crate::ai::agent::conversation::AIConversationId;
@@ -133,7 +133,6 @@ impl RequestParams {
     }
 
     pub fn new(
-        _terminal_view_id: Option<EntityId>,
         session_context: SessionContext,
         request_input: &RequestInput,
         conversation: ConversationData,
@@ -154,7 +153,6 @@ impl RequestParams {
             RequestMemories::default()
         };
 
-        // Group MCP tools and resources by server.
         let templatable_manager = TemplatableMCPServerManager::as_ref(app);
 
         let mut active_servers: Vec<&TemplatableMCPServerInfo> = templatable_manager

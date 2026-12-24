@@ -47,7 +47,6 @@ const DEFAULT_MAX_RESULT_COUNT: usize = 20;
 const COMPOSITE_KEY_FIELD: &str = "_composite_key";
 
 #[derive(Debug, Clone, Copy, Display)]
-#[allow(unused)]
 pub enum FullTextSearchFieldTypes {
     Str,
     U64,
@@ -210,10 +209,8 @@ impl SearcherReaderWrapper {
         search_term: &str,
         include_search_fields: bool,
     ) -> anyhow::Result<Vec<FullTextSearchMatchUntyped>> {
-        // Split the search term into words.
         let words: Vec<&str> = search_term.split_whitespace().collect();
 
-        // Return empty results if there are no words.
         if words.is_empty() {
             return Ok(vec![]);
         }
@@ -226,7 +223,6 @@ impl SearcherReaderWrapper {
 
         let searcher = reader.searcher();
 
-        // Build a collection of subqueries to combine in a boolean query.
         let mut subqueries: Vec<(Occur, Box<dyn tantivy::query::Query>)> = vec![];
 
         // Add term queries for all words except the last one.
@@ -270,10 +266,8 @@ impl SearcherReaderWrapper {
             subqueries.push((Occur::Should, weighted_query));
         }
 
-        // Create the boolean query from collected subqueries.
         let bool_query = BooleanQuery::new(subqueries);
 
-        // Search for top documents.
         let top_docs = searcher
             .search(
                 &bool_query,
@@ -284,18 +278,15 @@ impl SearcherReaderWrapper {
         let search_matches = top_docs
             .into_iter()
             .filter_map(|(score, doc_address)| {
-                // Retrieve the document.
                 let retrieved_doc: TantivyDocument = searcher.doc(doc_address).ok()?;
                 let mut values = HashMap::new();
                 let mut highlights = HashMap::new();
 
-                // Extract the id fields.
                 for (field_name, (field, _)) in &self.id_fields {
                     let field_value = retrieved_doc.get_first(*field)?;
                     values.insert(field_name.clone(), field_value.into());
                 }
 
-                // Generate highlight information.
                 for (field_name, (field, _)) in &self.weighted_search_fields {
                     // Search fields should be strings.
                     let OwnedValue::Str(field_value) = retrieved_doc.get_first(*field)?.into()
@@ -343,7 +334,6 @@ impl SearcherReaderWrapper {
                     );
                 }
 
-                // Add a SearchMatch with the binding ID, score and highlighting information
                 let search_match = FullTextSearchMatchUntyped {
                     score: score as f64,
                     values,
@@ -451,9 +441,7 @@ impl SearcherWriterWrapper {
         for event in events.into_iter() {
             match event {
                 SearcherEvent::DocumentDeleted(entry) => {
-                    // Generate composite key hash from identifying entry
                     let composite_key_hash = self.generate_composite_key_hash(&entry);
-                    // Create deletion search term for the composite key field and delete matching documents
                     let term =
                         Term::from_field_bytes(self.composite_key_field, &composite_key_hash);
                     ops.push(WriterOperation::Delete(term));
@@ -504,7 +492,6 @@ impl SearcherWriterWrapper {
         entry: FullTextSearchDocumentEntry,
     ) -> anyhow::Result<TantivyDocument> {
         let mut document = TantivyDocument::default();
-        // Generate and add composite key hash
         let composite_key_hash = self.generate_composite_key_hash(&entry);
         document.add_field_value(
             self.composite_key_field,
@@ -1102,7 +1089,6 @@ async fn process_searcher_events(
                 }
             }
         }
-        // Process the batch of events.
         if batch.is_empty() {
             continue;
         }

@@ -82,7 +82,6 @@ fn edit_action(id: &AIAgentActionId) -> AIAgentAction {
             file_edits: Vec::new(),
             title: None,
         },
-        requires_result: true,
     }
 }
 

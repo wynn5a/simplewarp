@@ -101,7 +101,6 @@ impl LspManagerModel {
         path: &Path,
         ctx: &AppContext,
     ) -> Option<ModelHandle<LspServerModel>> {
-        // Resolve the language ID - early return if unknown
         let path_lang = LanguageId::from_path(path)?;
 
         // First check if this is an external file that was registered via goto-definition
@@ -175,7 +174,6 @@ impl LspManagerModel {
         config: LspServerConfig,
         ctx: &mut ModelContext<Self>,
     ) -> bool {
-        // Check if a server of the same type is already registered for this workspace.
         if self.server_registered(&path, config.server_type(), ctx) {
             log::debug!(
                 "LSP server {} already registered for path: {}",
@@ -283,7 +281,6 @@ impl LspManagerModel {
             }
         });
 
-        // Clean up empty entries
         if servers.is_empty() {
             self.servers.remove(workspace_root);
         }

@@ -106,7 +106,6 @@ impl TemplatableMCPServerManager {
     /// parameter (the CSRF token that rmcp embedded in the authorization URL). This avoids
     /// encoding routing data in the redirect URI, keeping it RFC 6749 §3.1.2.2 compliant.
     pub fn handle_oauth_callback(&mut self, url: &Url) -> anyhow::Result<()> {
-        // Ensure the URL has the expected path
         if url.path() != "/oauth2callback" {
             anyhow::bail!(
                 "Invalid OAuth callback path: expected '/oauth2callback', got '{}'",
@@ -224,7 +223,6 @@ impl TemplatableMCPServerManager {
         running_legacy_server_uuids: &[Uuid],
         ctx: &mut ModelContext<Self>,
     ) -> Self {
-        // Subscribe to FileBasedMCPManager events.
         let file_based_mcp_manager = FileBasedMCPManager::handle(ctx);
         ctx.subscribe_to_model(&file_based_mcp_manager, |me, _, event, ctx| match event {
             FileBasedMCPManagerEvent::SpawnServers { installations } => {
@@ -242,7 +240,7 @@ impl TemplatableMCPServerManager {
             | FileBasedMCPManagerEvent::ConfigDiagnosticChanged => {}
         });
 
-        // TemplatableMCPServerManager is the source of truth for templatable MCP servers stored on the cloud
+        // TemplatableMCPServerManager is the source of truth for templatable MCP servers
         let cloud_model = CloudModel::handle(ctx);
         ctx.subscribe_to_model(&cloud_model, |me, _, event, ctx| match event {
             CloudModelEvent::ObjectUpdated {
@@ -476,7 +474,6 @@ impl TemplatableMCPServerManager {
     }
 
     pub fn delete_templatable_mcp_server(&mut self, uuid: Uuid, ctx: &mut ModelContext<Self>) {
-        // Delete any existing installations of this template
         let installation = self.get_installation_by_template_uuid(uuid);
         if let Some(installation) = installation {
             let installation_uuid = installation.uuid();
@@ -659,7 +656,6 @@ impl TemplatableMCPServerManager {
         let resolved_json = resolve_json(&installation);
         let template_uuid = installation.template_uuid();
 
-        // Parse the resolved JSON into an MCPServer.
         let mut server = match MCPServer::from_user_json(&resolved_json) {
             Ok(mut servers) => match servers.pop() {
                 Some(mut s) => {
@@ -917,7 +913,6 @@ impl TemplatableMCPServerManager {
                         let peer = info.peer();
                         me.active_servers.insert(installation_uuid, info);
 
-                        // Clear any previous error message on successful connection.
                         me.server_error_messages.remove(&installation_uuid);
 
                         if should_persist {
@@ -938,7 +933,6 @@ impl TemplatableMCPServerManager {
                         me.server_loggers.remove(&installation_uuid);
                         log::warn!("Failed to spawn MCP server: {e:#}");
 
-                        // Store user-friendly error message.
                         let error_message = error_to_user_message(&e);
                         me.server_error_messages
                             .insert(installation_uuid, error_message.clone());
@@ -1052,7 +1046,6 @@ impl TemplatableMCPServerManager {
         self.locally_installed_servers
             .insert(installation_uuid, mcp_server_installation.clone());
 
-        // Persist it to the local database
         let global_resource_handles = GlobalResourceHandlesProvider::as_ref(ctx).get();
 
         if let Some(sender) = &global_resource_handles.model_event_sender {
@@ -1069,7 +1062,6 @@ impl TemplatableMCPServerManager {
 
         ctx.emit(TemplatableMCPServerManagerEvent::ServerInstallationAdded);
 
-        // Spawn the server
         if start_automatically {
             self.spawn_server(installation_uuid, ctx);
         }
@@ -1106,7 +1098,6 @@ impl TemplatableMCPServerManager {
         for installation_uuid in &installation_uuids {
             self.shutdown_server(*installation_uuid, ctx);
 
-            // Delete log files using template_uuid
             if let Some(installation) = self.locally_installed_servers.get(installation_uuid) {
                 let template_uuid = installation.template_uuid();
                 let log_file_path = logs::log_file_path_from_uuid(&template_uuid);
@@ -1118,7 +1109,6 @@ impl TemplatableMCPServerManager {
             self.locally_installed_servers.remove(installation_uuid);
         }
 
-        // Delete the entries from the local database
         let global_resource_handles = GlobalResourceHandlesProvider::as_ref(ctx).get();
 
         if let Some(sender) = &global_resource_handles.model_event_sender {
@@ -1208,7 +1198,6 @@ impl TemplatableMCPServerManager {
                     templates_to_keep.insert(json_template.clone(), index);
                 }
             } else {
-                // This is a new template, so we can add it
                 templates_to_keep.insert(json_template.clone(), index);
             }
         }
@@ -1275,8 +1264,6 @@ impl TemplatableMCPServerManager {
         template_uuid: Uuid,
         ctx: &mut ModelContext<Self>,
     ) {
-        // Read legacy credentials directly from secure storage rather than
-        // going through the (now-removed) MCPServerManager singleton.
         let legacy_credentials: HashMap<SyncId, oauth::PersistedCredentials> =
             oauth::load_credentials_from_secure_storage(
                 ctx,
@@ -1417,10 +1404,8 @@ impl TemplatableMCPServerManager {
         self.pending_reconnections
             .insert(installation_uuid, vec![result_tx]);
 
-        // Remove the old server from active_servers if it exists.
         self.active_servers.remove(&installation_uuid);
 
-        // Cancel any in-flight spawn.
         if let Some(spawned_info) = self.spawned_servers.remove(&installation_uuid) {
             spawned_info.abort_handle.abort();
         }
@@ -1432,7 +1417,6 @@ impl TemplatableMCPServerManager {
         self.pending_oauth_csrf
             .retain(|_, v| *v != installation_uuid);
 
-        // Look up the installation to get server details.
         let Some(installation) = self
             .locally_installed_servers
             .get(&installation_uuid)
@@ -1509,7 +1493,6 @@ impl TemplatableMCPServerManager {
         installations: &[TemplatableMCPServerInstallation],
         ctx: &mut ModelContext<Self>,
     ) {
-        // First, check if the servers are already spawned.
         let mut new_installations = Vec::new();
         for installation in installations {
             let uuid = installation.uuid();
@@ -1530,7 +1513,6 @@ impl TemplatableMCPServerManager {
             new_installations.push(installation.clone());
         }
 
-        // If not, spawn them.
         for installation in new_installations {
             self.spawn_ephemeral_server(installation, ctx);
         }

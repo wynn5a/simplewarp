@@ -142,7 +142,6 @@ fn extract_template_variables<T: NameValuePair>(
 
     for item in items {
         let name = item.name().to_owned();
-        // Map the name to {{name}} template placeholder
         template_map.insert(name.clone(), format!("{{{{{name}}}}}"));
         variables.push(TemplateVariable {
             key: name.clone(),

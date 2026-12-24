@@ -43,7 +43,7 @@ use crate::terminal::model::ansi::{self, BootstrappedValue, InitShellValue, Pree
 use crate::terminal::model::block::AgentViewVisibility;
 use crate::terminal::model::blocks::{TotalIndex, insert_block};
 use crate::terminal::model::grid::Dimensions as _;
-use crate::terminal::model::terminal_model::WithinBlock;
+use crate::terminal::model::terminal_model::{BlockSelectionCardinality, WithinBlock};
 use crate::terminal::session_settings::AgentToolbarChipSelection;
 use crate::terminal::view::load_ai_conversation::{
     RestoreConversationEntryBehavior, RestoredAIConversation,
@@ -2078,7 +2078,7 @@ fn test_alt_screen_copy_on_select() {
             // Select input
             view.begin_alt_selection(Point::new(0, 0), Side::Left, SelectionType::Simple, ctx);
             assert_eq!("", &read_from_clipboard(ctx));
-            view.update_alt_selection(Point::new(0, 2), Side::Left, &Lines::zero(), ctx);
+            view.update_alt_selection(Point::new(0, 2), Side::Left, ctx);
             view.end_alt_selection(ctx);
             // Ensure selection is copied
             assert_eq!("h", &read_from_clipboard(ctx));
@@ -3059,11 +3059,6 @@ fn test_navigate_blocks() {
     run_navigation_test(InputMode::PinnedToBottom);
 }
 
-// #[test]
-// fn test_navigate_blocks_inverted_blocklist() {
-//     run_navigation_test(InputMode::PinnedToTop);
-// }
-
 #[test]
 fn test_not_bootstrapped() {
     App::test((), |mut app| async move {
@@ -3725,11 +3720,9 @@ fn test_banner_for_incompatible_plugins() {
     })
 }
 
-/// Regression test for #9011: the slow-bootstrap banner used to persist
-/// indefinitely when shell integration never sent the bootstrap signal
-/// (e.g. the user's shell `exec`s into `expect` before Warp's integration
-/// runs). The auto-dismiss timer scheduled when the banner opens must
-/// eventually close it.
+/// Regression test for #9011: when shell integration never sends the bootstrap signal (e.g. the
+/// user's shell `exec`s into `expect` before Warp's integration runs), the auto-dismiss
+/// timer scheduled when the banner opens must eventually close it.
 #[test]
 fn test_slow_bootstrap_banner_auto_dismisses() {
     App::test((), |mut app| async move {
@@ -5941,7 +5934,7 @@ fn copy_does_not_forward_when_alt_screen_has_warp_selection() {
 
             // Make a Warp-owned alt-screen selection (the path that copies today).
             view.begin_alt_selection(Point::new(0, 0), Side::Left, SelectionType::Simple, ctx);
-            view.update_alt_selection(Point::new(0, 2), Side::Left, &Lines::zero(), ctx);
+            view.update_alt_selection(Point::new(0, 2), Side::Left, ctx);
             view.end_alt_selection(ctx);
             // `end_alt_selection` copies via copy-on-select, so the clipboard now
             // holds the selected text. Reset the PTY-write recorder so the only

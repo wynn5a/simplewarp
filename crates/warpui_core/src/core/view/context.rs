@@ -104,7 +104,6 @@ impl<'a, T: Entity> ViewContext<'a, T> {
         self.enable_key_bindings(window_id)
     }
 
-    // Function to check if the parent view is focused.
     pub fn is_self_focused(&self) -> bool {
         self.app.check_view_focused(self.window_id, &self.view_id)
     }
@@ -150,7 +149,6 @@ impl<'a, T: Entity> ViewContext<'a, T> {
         V: TypedActionView + View,
         F: FnOnce(&mut ViewContext<V>) -> V,
     {
-        // Add a new view, and set the parent view as the current context's view.
         self.app
             .add_typed_action_view_with_parent(self.window_id, build_view, self.view_id)
     }

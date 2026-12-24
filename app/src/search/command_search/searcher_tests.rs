@@ -413,7 +413,6 @@ fn test_async_data_source_run_twice_with_debounce() {
             );
         });
 
-        // Wait till all queries are complete.
         Timer::after(Duration::from_millis(500)).await;
 
         // There should only be one result.

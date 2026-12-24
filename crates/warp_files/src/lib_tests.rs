@@ -2,7 +2,6 @@ use async_channel::{Receiver, unbounded};
 use warpui_core::r#async::block_on;
 use warpui_core::{App, ModelHandle};
 
-// lib_tests.rs
 use super::*;
 
 const WRITE_TEST_PATH: &str = "test_data/test_write/";
@@ -74,12 +73,10 @@ fn test_load() {
         let files = app.add_singleton_model(FileModel::new);
         let receiver = setup_event_channel(app, &files);
 
-        // Load the test file.
         files.update(app, |model, ctx| {
             model.open(Path::new("test_data/test_file.rs"), false, ctx);
         });
 
-        // Check that the first event out is the file loaded event.
         let event = receiver.recv().await.expect("Could not receive the result");
         match event {
             TestFileModelEvent::FileLoaded { content, .. } => {
@@ -116,10 +113,8 @@ fn test_save_uninitialized_file() {
 
 #[test]
 fn test_save_file() {
-    // Create the test write directory if it doesn't exist.
     std::fs::create_dir_all(WRITE_TEST_PATH).unwrap();
 
-    // Write the test file content to a random file in the test write directory.
     let path = PathBuf::from(WRITE_TEST_PATH).join("test_save_file.rs");
     std::fs::write(&path, TEST_FILE_CONTENT).unwrap();
 
@@ -128,7 +123,6 @@ fn test_save_file() {
         let files = app.add_singleton_model(FileModel::new);
         let receiver = setup_event_channel(app, &files);
 
-        // Open the newly created file.
         let path_clone = path.clone();
         files.update(app, |model, ctx| {
             model.open(&path_clone, false, ctx);
@@ -142,23 +136,19 @@ fn test_save_file() {
         let old_version = files.read(app, |files, _ctx| files.version(file_id));
         let new_version = ContentVersion::new();
 
-        // Save new content to the file.
         files.update(app, |model, ctx| {
             let result = model.save(file_id, "Overwrite content".to_string(), new_version, ctx);
             assert!(result.is_ok());
         });
 
-        // Make sure that the file saved event was emitted.
         match receiver.recv().await.expect("Could not receive the result") {
             TestFileModelEvent::FileSaved => (),
             _ => panic!("Failed to save file"),
         }
 
-        // Make sure the content on disk matches the content we saved.
         let content = std::fs::read_to_string(&path).unwrap();
         assert_eq!(content, "Overwrite content");
 
-        // Make sure the version was updated.
         let model_version = files.read(app, |files, _ctx| files.version(file_id));
         assert_ne!(old_version, model_version);
         assert_eq!(Some(new_version), model_version);
@@ -172,12 +162,10 @@ fn test_load_missing_file() {
         let files = app.add_singleton_model(FileModel::new);
         let receiver = setup_event_channel(app, &files);
 
-        // Load a file that doesn't exist.
         files.update(app, |model, ctx| {
             model.open(Path::new("test_data/missing_file.rs"), false, ctx);
         });
 
-        // Check that the first event out is the failed to load event.
         let event = receiver.recv().await.expect("Could not receive the result");
         match event {
             TestFileModelEvent::FailedToLoad(err) => {
@@ -201,11 +189,9 @@ fn test_load_missing_file() {
 
 #[test]
 fn test_save_missing_directory() {
-    // Create the test write directory if it doesn't exist.
     let directory = PathBuf::from(WRITE_TEST_PATH).join("missing-directory");
     std::fs::create_dir_all(&directory).unwrap();
 
-    // Write the test file content to a random file in the test write directory.
     let path = directory.join("test_save_missing_directory.rs");
     std::fs::write(&path, TEST_FILE_CONTENT).unwrap();
 
@@ -214,10 +200,8 @@ fn test_save_missing_directory() {
         let files = app.add_singleton_model(FileModel::new);
         let receiver = setup_event_channel(app, &files);
 
-        // Save a file to a directory that doesn't exist.
         let file_id = files.update(app, |model, ctx| model.open(&path, false, ctx));
 
-        // Check that the first event out is the successful load.
         let event = receiver.recv().await.expect("Could not receive the result");
         match event {
             TestFileModelEvent::FileLoaded { content, .. } => {
@@ -226,10 +210,8 @@ fn test_save_missing_directory() {
             event => panic!("Failed to load file {event:?}"),
         }
 
-        // Delete the directory that the file is in.
         std::fs::remove_dir_all(directory).unwrap();
 
-        // Save new content to the file.
         files.update(app, |model, ctx| {
             let result = model.save(
                 file_id,
@@ -243,7 +225,6 @@ fn test_save_missing_directory() {
         // Now we expect the save to succeed because ensure_parent_directories will create the missing directory
         match receiver.recv().await.expect("Could not receive the result") {
             TestFileModelEvent::FileSaved => {
-                // Make sure the content on disk matches the content we saved.
                 let content = std::fs::read_to_string(&path).unwrap();
                 assert_eq!(content, "Overwrite content");
             }

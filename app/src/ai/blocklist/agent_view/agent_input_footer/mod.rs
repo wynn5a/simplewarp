@@ -95,9 +95,6 @@ pub struct AgentInputFooter {
     terminal_view_id: EntityId,
     nld_button: ViewHandle<ActionButton>,
     file_button: ViewHandle<ActionButton>,
-    /// Non-interactive indicators for a cloud follow-up pane: one shown when attached to a live
-    /// remote VM, one when the next follow-up will start a new cloud VM. See
-    /// [`AIQueryRouting`].
     model_selector: ViewHandle<ProfileModelSelector>,
     prompt_alert: ViewHandle<PromptAlertView>,
     left_display_chips: Vec<ViewHandle<DisplayChip>>,
@@ -274,7 +271,6 @@ impl AgentInputFooter {
             },
         );
 
-        // Keep the remote-control chip in sync with login state so we can
         let prompt_for_session_settings = prompt.clone();
         ctx.subscribe_to_model(
             &SessionSettings::handle(ctx),
@@ -679,10 +675,7 @@ impl AgentInputFooter {
             AgentToolbarItemKind::FastForwardToggle => {
                 Some(ChildView::new(&self.fast_forward_button).finish())
             }
-            // Local-to-cloud handoff was removed when `FeatureFlag::OzHandoff`
-            // was folded permanently off (round 4an, part 2/2) — it required
-            // a Warp account/server, which this build never has. The variant
-            // stays for persisted-toolbar-layout backwards compatibility.
+            // The variant only exists so persisted toolbar layouts still parse.
             AgentToolbarItemKind::HandoffToCloud => None,
             AgentToolbarItemKind::ContextWindowUsage => self.render_context_window_usage(app),
             AgentToolbarItemKind::FileExplorer => item
@@ -764,7 +757,6 @@ impl View for AgentInputFooter {
     }
 
     fn render(&self, app: &warpui::AppContext) -> Box<dyn warpui::Element> {
-        // When a CLI agent session is active, render the CLI agent toolbar instead.
         if self.is_cli_agent_session_active(app) {
             return self.render_cli_mode_footer(app);
         }
@@ -1210,7 +1202,7 @@ impl ActionButtonTheme for FastForwardButtonTheme {
 }
 
 /// Disabled-state theme used by the fast-forward chip when fast-forward is
-/// locked on (cloud agent conversations). Delegates entirely to
+/// locked on (transcript viewers). Delegates entirely to
 /// `FastForwardButtonTheme`, but forces `hovered=true` on the background so
 /// the chip still reads as "on" while the underlying button is disabled
 /// (which gives us the arrow cursor and no-op click handler for free).

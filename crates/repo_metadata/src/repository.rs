@@ -508,12 +508,10 @@ impl Repository {
 
     /// Checks if a path is gitignored within this repository.
     pub fn check_gitignore_status(&self, path: &Path) -> bool {
-        // Check if path is a .git internal file
         if should_ignore_git_path(path) {
             return true;
         }
 
-        // Check if path matches gitignore patterns
         let is_dir = path.is_dir();
         matches_gitignores(path, is_dir, &self.gitignores, true)
     }
@@ -649,7 +647,6 @@ where
                     async move {
                         // Loop until we observe a quiet period (version stable for `wait`).
                         loop {
-                            // Capture current version, then wait.
                             let start_version = {
                                 let st = state.lock().unwrap();
                                 st.version

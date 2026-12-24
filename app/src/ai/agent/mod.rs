@@ -16,7 +16,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 pub use ai::agent::FileLocations;
-// Re-export types that were moved to the ai crate.
 pub use ai::agent::action::*;
 pub use ai::agent::action_result::*;
 use ai::skills::ParsedSkill;
@@ -52,7 +51,6 @@ pub struct ServerOutputId(String);
 
 impl std::fmt::Display for ServerOutputId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // Display only the inner UUID string without the wrapper
         write!(f, "{}", self.0)
     }
 }
@@ -478,7 +476,6 @@ impl AIAgentOutput {
         let mut result = Vec::new();
         let mut last_was_action = false;
 
-        // Process all messages in order, collecting all content
         for message in &self.messages {
             match &message.message {
                 AIAgentOutputMessageType::Text(text) => {
@@ -487,7 +484,6 @@ impl AIAgentOutput {
                         result.push(String::new()); // Add blank line for readability
                     }
 
-                    // Collect all text and code sections from this text message
                     for section in &text.sections {
                         match section {
                             AIAgentTextSection::PlainText { text } => {
@@ -534,7 +530,6 @@ impl AIAgentOutput {
             }
         }
 
-        // Remove trailing empty lines
         while result.last() == Some(&String::new()) {
             result.pop();
         }
@@ -831,7 +826,6 @@ impl Display for ProgrammingLanguage {
 }
 
 impl From<String> for ProgrammingLanguage {
-    // Returns a programming language for a markdown language specifier
     fn from(value: String) -> Self {
         if let Some(shell_type) = ShellType::from_markdown_language_spec(value.as_str()) {
             ProgrammingLanguage::Shell(shell_type)
@@ -895,12 +889,6 @@ pub struct AIAgentAction {
 
     /// The action itself.
     pub action: AIAgentActionType,
-
-    /// `true` if this action requires a corresponding `AIAgentActionResult` to be sent back to the
-    /// AI API.
-    ///
-    /// If this is `true`, a corresponding result _must_ be included in the next query to the AI.
-    pub requires_result: bool,
 }
 
 impl Display for AIAgentAction {

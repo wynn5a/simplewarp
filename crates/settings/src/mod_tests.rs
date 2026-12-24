@@ -131,7 +131,6 @@ mod reload_all_public_settings_tests {
                 public.remove_value("public_flag").unwrap();
             });
 
-            // Reload.
             app.update(|ctx| {
                 SettingsManager::handle(ctx).update(ctx, |manager, ctx| {
                     manager.reload_all_public_settings(ctx);
@@ -429,7 +428,6 @@ mod write_to_preferences_tests {
 
         let value = QuakeLike::default();
 
-        // First write.
         let changed = QuakeLikeSetting::write_to_preferences(&value, &prefs).unwrap();
         assert!(changed, "first write should report a change");
 

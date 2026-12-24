@@ -35,7 +35,7 @@ use crate::util::bindings::keybinding_name_to_display_string;
 use crate::workspace::tab_settings::TabSettings;
 
 /// Total size of the agent icon-with-status component rendered in the pane header.
-/// Sub-components (circle, badge, cloud) are derived inside `render_icon_with_status`.
+/// Sub-components (circle, badge) are derived inside `render_icon_with_status`.
 /// Sized so the component fits comfortably within `PANE_HEADER_HEIGHT` (34px) with a
 /// few pixels of vertical buffer.
 const PANE_HEADER_AGENT_SIZE: f32 = 26.;
@@ -179,15 +179,8 @@ impl TerminalView {
         header_ctx: &view::HeaderRenderContext,
         app: &AppContext,
     ) -> Box<dyn Element> {
-        // V2 swap-panes semantics: every conversation in the orchestration
-        // tree (orchestrator + each child) gets the orchestration pill bar
-        // rendered above the agent view header, so the pane title here
-        // falls back to the regular conversation title. Breadcrumbs used
-        // to render here for split-off child views, but the swap-panes
-        // refactor removed the split-off code path — the pill bar is now
-        // shown on every view, so a breadcrumb row alongside it would
-        // double-render the same navigation affordance.
-
+        // The orchestration pill bar above the agent view header already provides navigation
+        // between conversations, so the pane title is just the regular conversation title.
         let appearance = Appearance::as_ref(app);
         let pane_config = self.pane_configuration.as_ref(app);
         let title = pane_config.title().to_owned();
@@ -434,7 +427,6 @@ impl BackingView for TerminalView {
     /// Sets the focus handle for this terminal view, enabling it to track its split pane state.
     fn set_focus_handle(&mut self, focus_handle: PaneFocusHandle, ctx: &mut ViewContext<Self>) {
         self.focus_handle = Some(focus_handle.clone());
-        // Subscribe to focus state changes to update pane state when focus/split state changes
         ctx.subscribe_to_model(
             focus_handle.focus_state_handle(),
             Self::handle_focus_state_event,
@@ -469,7 +461,6 @@ impl TerminalView {
             icon_color,
         );
 
-        // Add explicit background when panel is open
         let button = if is_open {
             button.with_style(UiComponentStyles::default().set_background(theme.surface_2().into()))
         } else {
@@ -595,7 +586,7 @@ impl TerminalView {
     /// Returns the conversation status for display purposes, suppressing the status when the
     /// conversation is empty (no exchanges yet) AND nothing else makes the run "busy". This
     /// avoids showing a misleading "In progress" indicator on a brand-new conversation; real
-    /// InProgress states (long-running shell commands, cloud-environment setup) come through
+    /// InProgress states (long-running shell commands) come through
     /// because [`Self::selected_conversation_status`] surfaces them as `InProgress`.
     pub fn selected_conversation_status_for_display(
         &self,

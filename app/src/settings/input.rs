@@ -207,7 +207,6 @@ impl InputSettings {
 
         // Check if the user has explicitly set the InputBoxTypeSetting
         let computed_input_type_value = if stored_input_type_value.is_value_explicitly_set() {
-            // User has explicitly set the value, use it
             **stored_input_type_value
         } else {
             // User hasn't set it explicitly, use our computed default.

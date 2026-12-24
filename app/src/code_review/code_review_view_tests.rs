@@ -1010,7 +1010,6 @@ fn test_handle_edit_comment_scrolls_with_buffer() {
             .join("\n");
         let ctx = TestContext::new(&mut app, "test.txt", &content);
 
-        // Create a line comment targeting this file
         let line_comment = create_line_comment("/repo/test.txt", 5, "line 5", "Review comment");
         let comment_id = line_comment.id;
 

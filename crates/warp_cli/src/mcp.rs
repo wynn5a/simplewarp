@@ -56,12 +56,10 @@ impl clap::builder::TypedValueParser for MCPSpecParser {
             .to_str()
             .ok_or_else(|| clap::Error::raw(ErrorKind::InvalidUtf8, "Invalid UTF-8 in MCP spec"))?;
 
-        // Try UUID first
         if let Ok(uuid) = uuid::Uuid::parse_str(s) {
             return Ok(MCPSpec::Uuid(uuid));
         }
 
-        // Check if it's a file path
         let path = std::path::Path::new(s);
         let json_content = if path.exists() && path.is_file() {
             std::fs::read_to_string(path).map_err(|e| {

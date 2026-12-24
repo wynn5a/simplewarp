@@ -70,13 +70,12 @@ use crate::ai::agent::conversation::AIConversationId;
 use crate::ai::agent::{
     AIAgentAction, AIAgentActionId, AIAgentActionResultType, AIAgentActionType, AIAgentAttachment,
     AIAgentContext, AIAgentInput, AIAgentOutput, AIAgentOutputMessageType, AIAgentTextSection,
-    CancellationReason, FileEdit, MemoryScope, MessageId, ProgrammingLanguage,
-    RequestCommandOutputResult, RequestFileEditsResult, ServerOutputId, SummarizationType,
+    CancellationReason, MemoryScope, MessageId, ProgrammingLanguage, RequestCommandOutputResult,
+    RequestFileEditsResult, ServerOutputId, SummarizationType,
 };
 use crate::ai::blocklist::agent_view::AgentViewController;
 use crate::ai::blocklist::context_model::AttachmentType;
 use crate::ai::blocklist::inline_action::code_diff_view;
-use crate::ai::blocklist::inline_action::code_diff_view::convert_file_edits_to_file_diffs;
 use crate::ai::blocklist::inline_action::requested_command::{
     self, RequestedActionViewType, RequestedCommand, RequestedCommandView,
     RequestedCommandViewEvent,
@@ -1101,10 +1100,8 @@ impl AIBlock {
         }
         self.shell_launch_data = shell_launch_data;
 
-        // Re-run secret redaction on the user query with the new shell launch data.
         self.run_secret_redaction_on_user_query(self.client_ids.conversation_id, ctx);
 
-        // Re-run link detection with the new shell launch data.
         self.spawn_link_detection(ctx);
 
         ctx.notify();
@@ -1178,7 +1175,6 @@ impl AIBlock {
             None => (Vec::new(), Vec::new()),
         };
 
-        // Include user query texts for link detection.
         let initial_conversation_query = BlocklistAIHistoryModel::as_ref(ctx)
             .conversation(&self.client_ids.conversation_id)
             .and_then(|conversation| conversation.initial_query());
@@ -1239,7 +1235,6 @@ impl AIBlock {
                             shell_data.as_ref(),
                         );
 
-                        // Resolve code block paths for the render cache.
                         let mut resolved_paths: HashMap<PathBuf, Option<PathBuf>> =
                             HashMap::new();
                         if let Some(home_dir) = dirs::home_dir() {
@@ -1312,7 +1307,6 @@ impl AIBlock {
         self.model = new_model;
         self.run_secret_redaction_on_user_query(new_conversation_id, ctx);
 
-        // Re-detect all links for the new conversation.
         self.spawn_link_detection(ctx);
 
         ctx.notify();
@@ -1501,7 +1495,6 @@ impl AIBlock {
                 _ => (),
             }
         }
-        // Build the views and stream new content for suggested code snippets.
         output
             .all_text()
             .flat_map(|text| text.sections.iter())
@@ -1518,7 +1511,6 @@ impl AIBlock {
                 self.handle_code_section_stream_update(index, code, language, source, ctx);
             });
 
-        // Register element state for reasoning messages and track summarization timing.
         for message in &output.messages {
             if let AIAgentOutputMessageType::Reasoning {
                 finished_duration, ..
@@ -1535,7 +1527,6 @@ impl AIBlock {
                 }
             }
 
-            // Track summarization start time and token count when summarization message arrives
             if let AIAgentOutputMessageType::Summarization {
                 finished_duration,
                 summarization_type,
@@ -1556,7 +1547,6 @@ impl AIBlock {
                 }
             }
 
-            // Register element state for debug output messages - start collapsed
             if matches!(
                 &message.message,
                 AIAgentOutputMessageType::DebugOutput { .. }
@@ -1581,13 +1571,10 @@ impl AIBlock {
             match action {
                 AIAgentAction {
                     id,
-                    action:
-                        AIAgentActionType::RequestFileEdits {
-                            title, file_edits, ..
-                        },
+                    action: AIAgentActionType::RequestFileEdits { title, .. },
                     ..
                 } => {
-                    self.handle_requested_edit_complete(id, title, file_edits.clone(), ctx);
+                    self.handle_requested_edit_complete(id, title, ctx);
                 }
                 AIAgentAction {
                     id,
@@ -1700,7 +1687,6 @@ impl AIBlock {
                         requested_command_action_id.clone(),
                         ctx,
                     );
-                    // Mark the speedbump as shown in settings so that we do not render it again.
                     AISettings::handle(ctx)
                         .update(ctx, |ai_settings, ctx| {
                             if let Err(err) = ai_settings.has_shown_agent_mode_profile_command_autoexecution_speedbump.set_value(true, ctx) {
@@ -1728,7 +1714,6 @@ impl AIBlock {
                         requested_command_action_id.clone(),
                         ctx,
                     );
-                    // Mark the speedbump as shown in settings so that we do not render it again.
                     AISettings::handle(ctx)
                         .update(ctx, |ai_settings, ctx| {
                             if let Err(err) = ai_settings.should_show_agent_mode_autoexecute_readonly_commands_speedbump.set_value(false, ctx) {
@@ -1757,7 +1742,6 @@ impl AIBlock {
                         checked: true,
                         shown: Arc::new(Mutex::new(false)),
                     };
-                // Mark the speedbump as shown in settings so that we do not render it again.
                 AISettings::handle(ctx).update(ctx, |ai_settings, ctx| {
                     if let Err(err) = ai_settings
                         .should_show_agent_mode_autoread_files_speedbump
@@ -1958,7 +1942,6 @@ impl AIBlock {
         &mut self,
         action_id: &AIAgentActionId,
         title: &Option<String>,
-        file_edits: Vec<FileEdit>,
         ctx: &mut ViewContext<Self>,
     ) {
         let view = ctx.add_typed_action_view(|ctx| {
@@ -1977,30 +1960,12 @@ impl AIBlock {
             .as_ref(ctx)
             .request_file_edits_executor(ctx);
 
-        // If the diff is being viewed in a shared session (read-only mode), populate diffs from the payload.
-        if self.action_model.as_ref(ctx).is_view_only() {
-            let active_session = self.active_session.as_ref(ctx);
-            let file_diffs = convert_file_edits_to_file_diffs(
-                file_edits,
-                &active_session.shell_launch_data(ctx),
-                &active_session.current_working_directory().cloned(),
-            );
-            view.update(ctx, |diff_view, ctx| {
-                diff_view.set_candidate_diffs(file_diffs, ctx);
-            });
-        } else {
-            // Register the review view as the action's diff storage: the
-            // executor seeds it with the resolved diffs when preprocess
-            // completes and drives its save at execute time.
-            //
-            // View-only (shared-session viewer) diffs must not be registered:
-            // registration wires the view into the persistence flow, and a
-            // spectator's view must never become the surface that writes the
-            // edits to disk.
-            executor.update(ctx, |executor, _| {
-                executor.register_requested_edits(action_id, Box::new(view.downgrade()));
-            });
-        }
+        // Register the review view as the action's diff storage: the
+        // executor seeds it with the resolved diffs when preprocess
+        // completes and drives its save at execute time.
+        executor.update(ctx, |executor, _| {
+            executor.register_requested_edits(action_id, Box::new(view.downgrade()));
+        });
 
         let action_id_clone = action_id.clone();
         ctx.subscribe_to_view(&view, move |me, view, event, ctx| {
@@ -2113,7 +2078,6 @@ impl AIBlock {
             code_diff_view.update(ctx, |diff_view, ctx| {
                 diff_view.set_candidate_diffs(file_diffs, ctx);
 
-                // Set the state based on the action status from the action model
                 let action_status = self.action_model.as_ref(ctx).get_action_status(action_id);
 
                 let is_reverted = BlocklistAIHistoryModel::as_ref(ctx)
@@ -2447,8 +2411,6 @@ impl AIBlock {
         self.state_handles.selection_handle.selection_type()
     }
 
-    /// Handles find match focus changes by auto-expanding collapsed reasoning blocks
-    /// that contain the focused match.
     /// The number of cached find matches for this AI block. Test-only; used to
     /// assert that find highlights are cleared when the find bar closes.
     #[cfg(test)]
@@ -2456,6 +2418,8 @@ impl AIBlock {
         self.find_state.match_count()
     }
 
+    /// Handles find match focus changes by auto-expanding collapsed reasoning blocks
+    /// that contain the focused match.
     fn handle_find_match_focus_change(&mut self, ctx: &mut ViewContext<Self>) {
         // Get the currently focused match ID from the terminal's find model.
         // The helper handles both the sync and async find paths.
@@ -2463,7 +2427,6 @@ impl AIBlock {
             return;
         };
 
-        // Resolve the match ID to a location in this block's find state
         let Some(match_location) = self.find_state.location_for_match(match_id) else {
             return;
         };
@@ -2829,10 +2792,8 @@ impl AIBlock {
         }
 
         if !self.requested_action_ids.is_empty() {
-            // Otherwise, just focus the block.
             ctx.focus_self();
         } else {
-            // Else, delegate focus back to the terminal view.
             ctx.emit(AIBlockEvent::FocusTerminal);
         }
     }
@@ -2846,19 +2807,16 @@ impl AIBlock {
             .map(|a| &a.id);
 
         if let Some(diff) = pending_action_id.and_then(|id| self.requested_edits.get(id)) {
-            // If there's a blocking code diff, focus that.
             ctx.focus(&diff.view);
             did_focus_subview = true;
         } else if let Some(command) =
             pending_action_id.and_then(|id| self.requested_commands.get(id))
         {
-            // If there's a blocking requested command, focus that.
             ctx.focus(&command.view);
             did_focus_subview = true;
         } else if let Some(mcp_tool) =
             pending_action_id.and_then(|id| self.requested_tool_calls.get(id))
         {
-            // If there's a blocking MCP tool call, focus that.
             ctx.focus(&mcp_tool.view);
             did_focus_subview = true;
         }
@@ -3349,7 +3307,6 @@ impl AIBlock {
 
         let exchanges: Vec<_> = conversation.root_task_exchanges().collect();
 
-        // Find the current exchange index
         let current_index = exchanges
             .iter()
             .position(|exchange| exchange.id == exchange_id);
@@ -3401,7 +3358,6 @@ impl AIBlock {
 
         let exchanges: Vec<_> = conversation.root_task_exchanges().collect();
 
-        // Find the current exchange index
         let current_index = exchanges
             .iter()
             .position(|exchange| exchange.id == exchange_id);
@@ -3428,7 +3384,6 @@ impl AIBlock {
             }
         }
 
-        // Collect all AI outputs from start_idx to end_idx (exclusive)
         let mut combined_result = Vec::new();
         for exchange in exchanges.iter().take(end_idx).skip(start_idx) {
             let formatted_output =
@@ -4118,19 +4073,16 @@ impl TypedActionView for AIBlock {
                 });
             }
             AIBlockAction::CopyQuery => {
-                // Copy the prompt from the preceding user query (where overflow menu would appear)
                 let prompt_text = self.get_preceding_user_query(ctx);
                 ctx.clipboard()
                     .write(ClipboardContent::plain_text(prompt_text));
             }
             AIBlockAction::CopyOutput => {
-                // Copy all AI output from preceding user query until the next user query
                 let output_text = self.get_output_text_since_preceding_user_query(ctx);
                 ctx.clipboard()
                     .write(ClipboardContent::plain_text(output_text));
             }
             AIBlockAction::Copy => {
-                // Copy the preceding user query and all AI output until the next user query
                 let prompt_text = self.get_preceding_user_query(ctx);
                 let output_text = self.get_output_text_since_preceding_user_query(ctx);
                 let combined_text = format!("{prompt_text}\n\n{output_text}");
@@ -4142,7 +4094,7 @@ impl TypedActionView for AIBlock {
                     // Use the specific command that was right-clicked
                     stored_command.clone()
                 } else {
-                    // Fallback to collecting all commands (previous behavior)
+                    // Fallback to collecting all commands
                     let commands: Vec<String> = self
                         .requested_commands
                         .values()
@@ -4164,7 +4116,6 @@ impl TypedActionView for AIBlock {
                 ctx.clipboard()
                     .write(ClipboardContent::plain_text(command_text));
 
-                // Clear the stored command after copying
                 self.last_right_clicked_command = None;
             }
             AIBlockAction::OpenCodeInWarp { source } => {
@@ -4175,8 +4126,6 @@ impl TypedActionView for AIBlock {
                         state.reset_interaction_state();
                     }
                 }
-
-                // Sends a telemetry event when a skill is opened from an 'open skill' button
 
                 {
                     let layout = *crate::util::file::external_editor::EditorSettings::as_ref(ctx)

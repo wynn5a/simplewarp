@@ -6084,7 +6084,7 @@ fn test_ai_context_menu_preserves_lock_state() {
             });
         });
 
-        // Open AI context menu (should no longer switch to AI mode)
+        // Opening the AI context menu should not switch to AI mode.
         input.update(&mut app, |input, ctx| {
             input.set_ai_context_menu_open(true, ctx);
         });
@@ -6119,7 +6119,7 @@ fn test_ai_context_menu_preserves_lock_state() {
             input.set_ai_context_menu_open(true, ctx);
         });
 
-        // Verify we stay in Shell mode and unlocked (@ button no longer switches to AI mode)
+        // Verify we stay in Shell mode and unlocked (@ button does not switch to AI mode)
         let config_after_second_open = input.read(&app, |input, _| {
             app.read_model(input.ai_input_model(), |ai_input, _| {
                 ai_input.input_config()

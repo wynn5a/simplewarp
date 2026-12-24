@@ -130,8 +130,6 @@ struct InlineBannerContent {
     pub close_button: Option<InlineBannerCloseButton>,
     /// An optional icon to render _before_ the title (or any other content).
     pub header_icon: Option<InlineBannerIcon>,
-    /// Whether to align title and content vertically instead of horizontally.
-    pub vertical_align_title_content: bool,
 }
 
 fn render_title(
@@ -222,9 +220,8 @@ fn render_inline_block_list_banner(
         );
     }
 
-    // Add the title
     match inline_banner_content.content {
-        Some(content) if !inline_banner_content.vertical_align_title_content => {
+        Some(content) => {
             inner_banner_flex.add_child(
                 Shrinkable::new(
                     1.,
@@ -244,30 +241,6 @@ fn render_inline_block_list_banner(
                 content
                     .into_iter()
                     .map(|text| Shrinkable::new(1., text.finish()).finish()),
-            );
-        }
-        Some(content) => {
-            let mut col = Flex::column()
-                .with_main_axis_alignment(MainAxisAlignment::Center)
-                .with_main_axis_size(MainAxisSize::Max)
-                .with_child(render_title(
-                    inline_banner_content.title,
-                    appearance,
-                    title_font_size,
-                    text_opacity,
-                ));
-
-            col.extend(content.into_iter().map(|text| text.finish()));
-
-            inner_banner_flex.add_child(
-                Shrinkable::new(
-                    1.,
-                    Container::new(col.finish())
-                        .with_padding_left(INLINE_BANNER_MARGIN)
-                        .with_padding_right(INLINE_BANNER_MARGIN_BETWEEN_BUTTONS)
-                        .finish(),
-                )
-                .finish(),
             );
         }
         None => {
@@ -293,7 +266,6 @@ fn render_inline_block_list_banner(
 
     let mut end_banner_flex = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
 
-    // Add the main buttons, right-aligned
     end_banner_flex.extend(
         inline_banner_content
             .buttons
@@ -311,7 +283,6 @@ fn render_inline_block_list_banner(
             }),
     );
 
-    // Add an optional close button at the end of the banner
     if let Some(InlineBannerCloseButton(InlineBannerButtonState {
         mouse_state_handle,
         on_click_event,

@@ -144,7 +144,6 @@ mod full_text_searcher {
 
     impl ActionSearcher for FullTextActionSearcher {
         fn search(&self, search_term: &str) -> anyhow::Result<Vec<QueryResult<SearcherAction>>> {
-            // If the search term is empty, return all bindings (except excluded ones)
             if search_term.is_empty() {
                 return Ok(self
                     .all_bindings
@@ -157,7 +156,6 @@ mod full_text_searcher {
                     .collect());
             }
 
-            // Execute the full-text search
             let matched_bindings = self.searcher.search_id(search_term)?;
             Ok(matched_bindings
                 .into_iter()

@@ -34,7 +34,6 @@ impl<T: View> TextInput<T> {
 
         let mut container =
             Container::new(Clipped::new(ChildView::new(&self.editor).finish()).finish());
-        // Setting up the border
         if let Some(corner) = styles.border_radius {
             container = container.with_corner_radius(corner);
         }
@@ -45,7 +44,6 @@ impl<T: View> TextInput<T> {
         }
         container = container.with_border(border);
 
-        // Position-related settings
         if let Some(padding) = styles.padding {
             container = container
                 .with_padding_left(padding.left)

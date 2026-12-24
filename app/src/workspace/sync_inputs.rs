@@ -110,10 +110,8 @@ impl SyncedInputState {
             }) => {
                 let mut synced_tabs = tab_ids.clone();
                 if synced_tabs.contains(&tab_id) {
-                    // Tab is already synced so toggle should un-sync it.
                     synced_tabs.remove(&tab_id);
                 } else {
-                    // Tab wasn't already synced so toggle should sync it.
                     synced_tabs.insert(tab_id);
                 }
 

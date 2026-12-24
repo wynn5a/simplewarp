@@ -140,7 +140,6 @@ impl<T> EventLoop<T>
 where
     T: local_tty::EventedPty + Send + 'static,
 {
-    /// Create a new event loop.
     pub fn new(
         terminal: Arc<FairMutex<TerminalModel>>,
         event_listener: ChannelEventListener,

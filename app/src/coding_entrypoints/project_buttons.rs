@@ -144,7 +144,6 @@ impl ProjectButtons {
             .with_min_width(BUTTON_MIN_WIDTH)
             .finish();
 
-            // Optional tooltip with keybinding string
             if state.is_hovered() {
                 let tooltip = if let Some(keybinding) = tooltip.keybinding {
                     appearance

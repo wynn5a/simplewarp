@@ -61,7 +61,7 @@ pub enum MarkdownDisplayMode {
     Raw,
 }
 
-/// View for a read-only notebook backed by a file, rather than Warp Drive.
+/// View for a read-only notebook backed by a file, rather than the object store.
 pub struct FileNotebookView {
     /// Cached for displaying the title and breadcrumbs.
     location: Option<FileLocation>,
@@ -109,7 +109,6 @@ impl From<PaneEvent> for FileNotebookEvent {
 #[derive(Debug, Clone)]
 pub enum FileNotebookAction {
     Focus,
-    Close,
     FocusTerminalInput,
     ReloadFile,
     CopyFilePath,
@@ -784,8 +783,6 @@ impl TypedActionView for FileNotebookView {
     fn handle_action(&mut self, action: &Self::Action, ctx: &mut ViewContext<Self>) {
         match action {
             FileNotebookAction::Focus => ctx.focus_self(),
-            // Route through `BackingView::close` so this takes the header close button's path.
-            FileNotebookAction::Close => BackingView::close(self, ctx),
             FileNotebookAction::FocusTerminalInput => {
                 ctx.emit(FileNotebookEvent::Pane(PaneEvent::FocusActiveSession))
             }

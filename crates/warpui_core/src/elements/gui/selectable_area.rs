@@ -436,7 +436,6 @@ impl SelectableArea {
             return false;
         }
 
-        // Update the selection's raw end.
         selection_state.tail = Some(new_selection_tail);
 
         // Compute whether the selection is reversed. This is needed

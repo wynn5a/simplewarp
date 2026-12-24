@@ -128,7 +128,6 @@ impl ReferenceEntryWithUi {
         self.entry.line_content = Some(trimmed.to_string());
         self.entry.column = self.entry.column.saturating_sub(trim_offset);
 
-        // Update the editor view with the loaded content
         let content = trimmed.to_string();
         let file_path = self.entry.file_path.clone();
         self.editor_view.update(ctx, |view, ctx| {
@@ -156,7 +155,6 @@ impl FindReferencesView {
             .map(|r| {
                 let file_path = r.file_path.clone();
 
-                // Get just the file name (leaf) for display
                 let file_name = file_path
                     .file_name()
                     .map(|n| n.to_string_lossy().to_string())
@@ -169,7 +167,6 @@ impl FindReferencesView {
                     file_name
                 };
 
-                // Get relative path from workspace root for tooltip
                 let display_path = workspace_root
                     .as_ref()
                     .and_then(|root| file_path.strip_prefix(root).ok())
@@ -187,7 +184,6 @@ impl FindReferencesView {
                     line_content: None, // Will be loaded async
                 };
 
-                // Create editor view for this reference
                 let editor_view = Self::create_editor_view_for_reference(&entry, ctx);
 
                 ReferenceEntryWithUi {
@@ -199,7 +195,6 @@ impl FindReferencesView {
             })
             .collect();
 
-        // Batch references by file for efficient loading
         let mut file_to_refs: HashMap<PathBuf, Vec<usize>> = HashMap::new();
         for (idx, reference) in references.iter().enumerate() {
             if reference.entry.line_content.is_none() {
@@ -226,11 +221,9 @@ impl FindReferencesView {
             if let Some(lines) = global_buffer.update(ctx, |model, ctx| {
                 model.get_lines_for_file(file_path, line_numbers.clone(), ctx)
             }) {
-                // Build a map from line number to content for quick lookup
                 let line_map: HashMap<usize, &String> =
                     lines.iter().map(|(ln, content)| (*ln, content)).collect();
 
-                // Successfully loaded from buffer - update references
                 for &ref_idx in ref_indices {
                     let reference = &mut references[ref_idx];
                     let line_num = reference.entry.line_number - 1; // 0-based
@@ -243,7 +236,6 @@ impl FindReferencesView {
 
         // For any references still without line_content, spawn async file reads
         for (file_path, ref_indices) in file_to_refs {
-            // Check if any refs for this file still need loading
             let needs_loading: Vec<usize> = ref_indices
                 .iter()
                 .copied()
@@ -265,7 +257,6 @@ impl FindReferencesView {
                 async move { FileModel::read_lines_async(&file_path_clone, line_numbers).await },
                 move |me, result, ctx| {
                     if let Ok(lines) = result {
-                        // Build a map from line number to content for quick lookup
                         let line_map: HashMap<usize, &String> =
                             lines.iter().map(|(ln, content)| (*ln, content)).collect();
 
@@ -342,10 +333,8 @@ impl FindReferencesView {
             view.set_show_current_line_highlights(false, ctx);
             view.set_interaction_state(InteractionState::Disabled, ctx);
 
-            // Set up syntax highlighting based on file extension
             view.set_language_with_local_path(&file_path, ctx);
 
-            // Reset with the reference line content
             let state = InitialBufferState::plain_text(&content);
             view.reset(state, ctx);
         });
@@ -416,10 +405,8 @@ impl View for FindReferencesView {
         let appearance = Appearance::handle(app).as_ref(app);
         let theme = appearance.theme();
 
-        // Header with back arrow and "Showing X references"
         let header = render_header(self.back_mouse_state.clone(), self.references.len(), app);
 
-        // Content: flat list of reference entries
         let mut content_column =
             Flex::column().with_cross_axis_alignment(CrossAxisAlignment::Stretch);
 
@@ -437,7 +424,6 @@ impl View for FindReferencesView {
             content_column.add_child(entry);
         }
 
-        // Make content scrollable
         let scrollable_content = ClippedScrollable::vertical(
             self.scroll_state.clone(),
             content_column.finish(),
@@ -448,7 +434,6 @@ impl View for FindReferencesView {
         )
         .finish();
 
-        // Combine header and content
         let card_content = Flex::column()
             .with_cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with_child(header)
@@ -618,7 +603,6 @@ fn render_reference_entry(
                 })
                 .finish();
 
-            // Line number
             let line_num_text = Text::new_inline(
                 line_number.to_string(),
                 appearance.monospace_font_family(),

@@ -110,7 +110,6 @@ impl DataSourceStore {
                 ctx,
             );
 
-            // Add conversation search if AI is enabled
             if AISettings::as_ref(ctx).is_any_ai_enabled() {
                 mixer.add_sync_source(
                     self.all_conversation_data_source.clone(),
@@ -178,8 +177,7 @@ impl DataSourceStore {
                 .actions_data_source
                 .as_ref(app)
                 .query_result(*binding_id),
-            // Nothing produces these summaries any more: the Drive search items that made them
-            // (crate::search::command_palette::warp_drive, removed) were the only source.
+            // Nothing in this build produces these summaries.
             ItemSummary::Workflow { .. }
             | ItemSummary::EnvVarCollection { .. }
             | ItemSummary::Notebook { .. } => None,
@@ -200,7 +198,6 @@ impl DataSourceStore {
                 project_directory,
                 line_and_column_arg,
             } => {
-                // Create a file search item from the summary
                 use fuzzy_match::FuzzyMatchResult;
 
                 use crate::search::command_palette::files::search_item::FileSearchItem;
@@ -218,7 +215,6 @@ impl DataSourceStore {
                 path,
                 project_directory,
             } => {
-                // Create a directory search item from the summary
                 use fuzzy_match::FuzzyMatchResult;
 
                 use crate::search::command_palette::files::search_item::FileSearchItem;

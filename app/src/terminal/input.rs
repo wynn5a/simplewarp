@@ -290,7 +290,6 @@ pub fn get_input_box_top_border_width() -> f32 {
     0.0
 }
 
-pub const COMPLETIONS_MENU_WIDTH: f32 = 330.;
 pub const OPEN_COMPLETIONS_KEYBINDING_NAME: &str = "input:open_completion_suggestions";
 pub const INPUT_A11Y_LABEL: &str = "Command Input.";
 pub const INPUT_A11Y_HELPER: &str = "Input your shell command, press enter to execute. Press cmd-up to navigate to output of previously executed commands. Press cmd-l to re-focus command input.";
@@ -693,7 +692,6 @@ pub enum Event {
     /// The user typed into the input editor.
     UserTyped,
     AutosuggestionAccepted,
-    ClearSelectedBlock,
     PageUp,
     PageDown,
     SelectRecentBlocks {
@@ -737,9 +735,6 @@ pub enum Event {
     AttachDiffSetContext {
         diff_mode: DiffMode,
     },
-    OpenViewMCPPane,
-    OpenAddMCPPane,
-    OpenProjectRulesPane,
     OpenFilesPalette {
         source: PaletteSource,
     },
@@ -795,11 +790,6 @@ pub enum InputAction {
 
     /// Triggers the lightbulb button click behavior to enable/toggle auto-detection
     EnableAutoDetection,
-
-    /// Generate a new Next Command suggestion.
-    CycleNextCommandSuggestion,
-
-    /// A passive code diff action.
 
     /// Clears the AI context menu search query back to the @ character and resets menu state.
     ClearAndResetAIContextMenuQuery,
@@ -1205,15 +1195,7 @@ enum DenyExecutionReason {
     /// Can't execute command because there's an active command in control of the pty.
     ExistingActiveCommand,
 
-    /// With the exception of shared sessions, we should only execute commands if they can be
-    /// recorded in history.
-    ///
-    /// Gonna be honest, I (zach b) have the least amount of context on this one, don't really know
-    /// why this is the case.
-    ///
-    /// This is not returned as a `CancellationReason::No` for shared sessions even if it may be
-    /// true; we do not record shared sessions in the History model thus they are default not-
-    /// appendable.
+    /// Commands are only executed if they can be recorded in history.
     HistoryNotAppendable,
 }
 
@@ -2463,19 +2445,16 @@ impl Input {
             me.handle_slash_commands_menu_event(event, ctx);
         });
 
-        ctx.subscribe_to_model(&ai_input_model, move |me, _, event, ctx| {
-            match event {
-                BlocklistAIInputEvent::InputTypeChanged { .. }
-                | BlocklistAIInputEvent::LockChanged { .. } => {
-                    // Close slash command menu if we're now in locked shell mode
-                    if me.is_locked_in_shell_mode(ctx)
-                        && me.suggestions_mode_model.as_ref(ctx).is_slash_commands()
-                    {
-                        me.suggestions_mode_model.update(ctx, |m, ctx| {
-                            m.set_mode(InputSuggestionsMode::Closed, ctx);
-                        });
-                        ctx.notify();
-                    }
+        ctx.subscribe_to_model(&ai_input_model, move |me, _, event, ctx| match event {
+            BlocklistAIInputEvent::InputTypeChanged { .. }
+            | BlocklistAIInputEvent::LockChanged { .. } => {
+                if me.is_locked_in_shell_mode(ctx)
+                    && me.suggestions_mode_model.as_ref(ctx).is_slash_commands()
+                {
+                    me.suggestions_mode_model.update(ctx, |m, ctx| {
+                        m.set_mode(InputSuggestionsMode::Closed, ctx);
+                    });
+                    ctx.notify();
                 }
             }
         });
@@ -2747,7 +2726,6 @@ impl Input {
         let first_char_pos = at_symbol_position + 1;
         let num_chars = cursor_position.saturating_sub(first_char_pos);
 
-        // Extract text between @ and cursor
         let filter_text = buffer_text
             .chars()
             .skip(first_char_pos)
@@ -2766,7 +2744,6 @@ impl Input {
                     ctx,
                 );
             });
-            // Update the search bar in the AI context menu with the new filter text
             self.editor.update(ctx, |editor, ctx| {
                 if let Some(ai_context_menu) = editor.ai_context_menu() {
                     ai_context_menu.update(ctx, |menu, ctx| {
@@ -2813,7 +2790,6 @@ impl Input {
             return;
         }
 
-        // Reset the AI context menu to the main menu position when closing
         self.editor.update(ctx, |editor, ctx| {
             if let Some(ai_context_menu) = editor.ai_context_menu() {
                 ai_context_menu.update(ctx, |menu, ctx| {
@@ -2843,7 +2819,6 @@ impl Input {
 
                 // Only clear if cursor is after the @ symbol
                 if cursor_pos > at_pos {
-                    // Calculate the range to delete (from @ + 1 to cursor position)
                     let start_pos = at_pos + 1; // Keep the @ character
                     let end_pos = cursor_pos;
 
@@ -2857,7 +2832,6 @@ impl Input {
                     }
                 }
 
-                // Reset the AI context menu state
                 if let Some(ai_context_menu) = editor.ai_context_menu() {
                     ai_context_menu.update(ctx, |menu, ctx| {
                         menu.reset_menu_state(ctx);
@@ -3200,7 +3174,6 @@ impl Input {
                 skill_reference: skill_reference.clone(),
             });
 
-            // Close the skill selector menu and clear the buffer
             if self.suggestions_mode_model.as_ref(ctx).is_skill_menu() {
                 self.suggestions_mode_model.update(ctx, |model, ctx| {
                     model.set_mode(InputSuggestionsMode::Closed, ctx);
@@ -3518,10 +3491,7 @@ impl Input {
                 }
             }
             inline_history::InlineHistoryMenuEvent::NoResults => {
-                // Both the regular inline view and the cloud-mode V2 wrapper
-                // render their own "No results" placeholder UI when the
-                // mixer query produces zero rows. This handler is therefore
-                // a no-op; the user dismisses via Escape.
+                // The menu renders its own "No results" placeholder; the user dismisses via Escape.
             }
         }
     }
@@ -3550,14 +3520,12 @@ impl Input {
             return;
         };
 
-        // Close any other menus first
         if self.suggestions_mode_model.as_ref(ctx).is_visible() {
             self.suggestions_mode_model.update(ctx, |model, ctx| {
                 model.set_mode(InputSuggestionsMode::Closed, ctx);
             });
         }
 
-        // Clear the input buffer
         self.clear_buffer_and_reset_undo_stack(ctx);
 
         // Open the menu - conversation_id is stored in the mode and the view reads it from there
@@ -3588,17 +3556,14 @@ impl Input {
             return;
         };
 
-        // Close any other menus first
         if self.suggestions_mode_model.as_ref(ctx).is_visible() {
             self.suggestions_mode_model.update(ctx, |model, ctx| {
                 model.set_mode(InputSuggestionsMode::Closed, ctx);
             });
         }
 
-        // Clear the input buffer
         self.clear_buffer_and_reset_undo_stack(ctx);
 
-        // Open the rewind menu
         self.suggestions_mode_model.update(ctx, |model, ctx| {
             model.set_mode(
                 InputSuggestionsMode::UserQueryMenu {
@@ -3888,7 +3853,7 @@ impl Input {
             .count();
 
         // Image context is available whenever the feature flag is enabled and we're in AI input
-        // mode, including cloud mode
+        // mode.
         let image_context_options = if matches!(ai_input_model.input_type(), InputType::AI) {
             ImageContextOptions::Enabled {
                 unsupported_model: !vision_supported,
@@ -3959,14 +3924,12 @@ impl Input {
     fn handle_prompt_event(&mut self, event: &PromptDisplayEvent, ctx: &mut ViewContext<Self>) {
         match event {
             PromptDisplayEvent::OpenFile(file_name) => {
-                // Insert the filename into the terminal input
                 self.editor.update(ctx, |editor, ctx| {
                     editor.set_buffer_text(file_name, ctx);
                 });
                 ctx.notify();
             }
             PromptDisplayEvent::OpenTextFileInCodeEditor(file_name) => {
-                // Open text file in a new code editor pane
                 let result = self.open_file_in_code_editor(file_name, ctx);
                 if let Err(e) = result {
                     log::warn!("Failed to open file in code editor: {e}");
@@ -4036,7 +3999,6 @@ impl Input {
         }
 
         {
-            // Get the current working directory from the active terminal session
             let current_dir = self
                 .active_block_metadata
                 .as_ref()
@@ -4044,7 +4006,6 @@ impl Input {
                 .map(std::path::PathBuf::from)
                 .ok_or("Failed to get current working directory".to_string())?;
             let file_path = current_dir.join(_file_name);
-            // Create a CodeSource for the file
             let code_source = CodeSource::Link {
                 path: file_path,
                 range_start: None,
@@ -4518,7 +4479,6 @@ impl Input {
 
         // Now handle the default (empty prefix) placeholder
         if toggled_on && AISettings::as_ref(ctx).is_any_ai_enabled() {
-            // agent_mode_hint_text now handles caching internally
             let hint_text = self.agent_mode_hint_text(ctx);
             self.editor.update(ctx, |editor, ctx| {
                 editor.set_placeholder_text(hint_text, ctx);
@@ -4873,7 +4833,6 @@ impl Input {
                         predicted_command: response.most_likely_action.clone(),
                     });
             }
-            // Reset state for whether the user accepted the intelligent autosuggestion.
             self.was_intelligent_autosuggestion_accepted = false;
 
             if !command.is_empty() {
@@ -4895,10 +4854,8 @@ impl Input {
             did_execute = false;
         }
 
-        // Close the workflows info box if it was open.
         self.clear_selected_workflow(ctx);
 
-        // Close the input suggestions menu if it was open.
         self.close_input_suggestions(/*should_focus_input=*/ false, ctx);
         did_execute
     }
@@ -4909,7 +4866,6 @@ impl Input {
 
     /// Closes the workflows panel.
     fn clear_selected_workflow(&mut self, ctx: &mut ViewContext<Self>) {
-        // Clear the env var state if we had one.
         self.clear_selected_env_var_collection();
 
         // `take()` closes the Workflows panel because the panel is only
@@ -5095,7 +5051,6 @@ impl Input {
         history_command: &str,
         workflow_type: WorkflowType,
     ) -> CommandMatchesWorkflowTemplate {
-        // if let Some(history_command) = history_command {
         if let Some(display_data) = compute_workflow_display_data_for_history_command(
             history_command,
             workflow_type.as_workflow(),
@@ -5218,7 +5173,6 @@ impl Input {
                     );
                 });
 
-                // Get enum variants
                 let cloud_model = CloudModel::as_ref(ctx);
                 let enum_variants_map = argument_index_to_object_id_map
                     .iter()
@@ -5481,7 +5435,6 @@ impl Input {
                                 .get(&selected_workflow_state.currently_selected_argument());
 
                             selected_workflow_state.set_argument_cycling_enabled(true);
-                            // Get all of the highlighted ranges for the currently selected argument.
                             let byte_ranges = active_workflow_state
                                 .argument_index_to_highlight_index
                                 .get(&selected_workflow_state.currently_selected_argument())
@@ -5631,39 +5584,16 @@ impl Input {
                     | InputSuggestionsMode::DynamicWorkflowEnumSuggestions { .. } => {
                         // If in the future we want to replace the selected arguments with suggestion options as we cycle, this is where we do it
                     }
-                    InputSuggestionsMode::AIContextMenu { .. } => {
-                        // AI context menu selection is handled separately
-                        // This shouldn't be reached since AI context menu doesn't use InputSuggestions
-                    }
-                    InputSuggestionsMode::SlashCommands => {
-                        // Slash commands selection is handled separately
-                        // This shouldn't be reached since slash commands doesn't use InputSuggestions
-                    }
-                    InputSuggestionsMode::ConversationMenu => {
-                        // Conversation menu selection is handled separately
-                        // This shouldn't be reached since conversation menu doesn't use InputSuggestions
-                    }
-                    InputSuggestionsMode::ModelSelector => {
-                        // Model selector selection is handled separately
-                        // This shouldn't be reached since model selector doesn't use InputSuggestions
-                    }
-                    InputSuggestionsMode::ProfileSelector => {
-                        // Profile selector selection is handled separately.
-                        // This shouldn't be reached since profile selector doesn't use InputSuggestions
-                    }
-                    InputSuggestionsMode::SkillMenu => {
-                        // Skill menu selection is handled via InlineSkillSelectorView
-                    }
-                    InputSuggestionsMode::UserQueryMenu { .. } => {
-                        // User query menu selection is handled separately
-                    }
-                    InputSuggestionsMode::InlineHistoryMenu { .. } => {
-                        // Inline history menu selection is handled separately
-                        // This shouldn't be reached since inline history menu doesn't use InputSuggestions
-                    }
-                    InputSuggestionsMode::IndexedReposMenu => {
-                        // Repos menu selection is handled separately
-                    }
+                    // The remaining menus handle selection in their own views and never emit this event.
+                    InputSuggestionsMode::AIContextMenu { .. } => {}
+                    InputSuggestionsMode::SlashCommands => {}
+                    InputSuggestionsMode::ConversationMenu => {}
+                    InputSuggestionsMode::ModelSelector => {}
+                    InputSuggestionsMode::ProfileSelector => {}
+                    InputSuggestionsMode::SkillMenu => {}
+                    InputSuggestionsMode::UserQueryMenu { .. } => {}
+                    InputSuggestionsMode::InlineHistoryMenu { .. } => {}
+                    InputSuggestionsMode::IndexedReposMenu => {}
                     InputSuggestionsMode::Closed => {
                         log::warn!("Got a InputSuggestionsEvent::Select when the mode was Closed!");
                     }
@@ -5754,34 +5684,13 @@ impl Input {
                 // For now, just close the menu
                 false
             }
-            InputSuggestionsMode::ConversationMenu => {
-                // Conversation menu selection is handled separately
-                false
-            }
-            InputSuggestionsMode::ModelSelector => {
-                // Model selector selection is handled separately
-                false
-            }
-            InputSuggestionsMode::ProfileSelector => {
-                // Profile selector selection is handled separately
-                false
-            }
-            InputSuggestionsMode::SkillMenu => {
-                // Skill menu selection is handled via InlineSkillSelectorView
-                false
-            }
-            InputSuggestionsMode::UserQueryMenu { .. } => {
-                // User query menu selection is handled separately
-                false
-            }
-            InputSuggestionsMode::InlineHistoryMenu { .. } => {
-                // Inline history menu selection is handled separately
-                false
-            }
-            InputSuggestionsMode::IndexedReposMenu => {
-                // Repos menu selection is handled separately
-                false
-            }
+            InputSuggestionsMode::ConversationMenu => false,
+            InputSuggestionsMode::ModelSelector => false,
+            InputSuggestionsMode::ProfileSelector => false,
+            InputSuggestionsMode::SkillMenu => false,
+            InputSuggestionsMode::UserQueryMenu { .. } => false,
+            InputSuggestionsMode::InlineHistoryMenu { .. } => false,
+            InputSuggestionsMode::IndexedReposMenu => false,
         }
     }
 
@@ -6872,7 +6781,6 @@ impl Input {
                     ctx.notify();
                 }
 
-                // Update filter text for AI context menu when text changes
                 self.handle_ai_context_menu_search(false, ctx);
 
                 // Check if cursor is exactly at '@' position after deletion and reset menu state if appropriate
@@ -7031,7 +6939,6 @@ impl Input {
                         let last_buffer_text = self.editor.as_ref(ctx).last_buffer_text(ctx);
 
                         if !last_buffer_text.starts_with(TERMINAL_INPUT_PREFIX) {
-                            // Remove the prefix from the editor contents.
                             self.editor.update(ctx, |editor_view, ctx| {
                                 if let Some(command) = editor_view
                                     .buffer_text(ctx)
@@ -7194,24 +7101,12 @@ impl Input {
                     InputSuggestionsMode::AIContextMenu { .. } => {
                         self.handle_ai_context_menu_search(false, ctx);
                     }
-                    InputSuggestionsMode::SlashCommands => {
-                        // empty for now
-                    }
-                    InputSuggestionsMode::ConversationMenu => {
-                        // Conversation menu handles its own state
-                    }
-                    InputSuggestionsMode::ModelSelector => {
-                        // Model selector handles its own state
-                    }
-                    InputSuggestionsMode::ProfileSelector => {
-                        // Profile selector handles its own state
-                    }
-                    InputSuggestionsMode::SkillMenu => {
-                        // Skill menu handles its own state
-                    }
-                    InputSuggestionsMode::UserQueryMenu { .. } => {
-                        // User query menu handles its own state
-                    }
+                    InputSuggestionsMode::SlashCommands => {}
+                    InputSuggestionsMode::ConversationMenu => {}
+                    InputSuggestionsMode::ModelSelector => {}
+                    InputSuggestionsMode::ProfileSelector => {}
+                    InputSuggestionsMode::SkillMenu => {}
+                    InputSuggestionsMode::UserQueryMenu { .. } => {}
                     InputSuggestionsMode::InlineHistoryMenu { .. } => {
                         let mismatched = self
                             .inline_history_menu_view
@@ -7230,9 +7125,7 @@ impl Input {
                             ctx.notify();
                         }
                     }
-                    InputSuggestionsMode::IndexedReposMenu => {
-                        // Repos menu handles its own state
-                    }
+                    InputSuggestionsMode::IndexedReposMenu => {}
                 }
             }
             EditorEvent::BufferReplaced => {
@@ -7335,27 +7228,13 @@ impl Input {
                                 self.close_input_suggestions(true, ctx);
                             }
                         }
-                        InputSuggestionsMode::ConversationMenu => {
-                            // Conversation menu handles its own selection state
-                        }
-                        InputSuggestionsMode::ModelSelector => {
-                            // Model selector handles its own selection state
-                        }
-                        InputSuggestionsMode::ProfileSelector => {
-                            // Profile selector handles its own selection state
-                        }
-                        InputSuggestionsMode::SkillMenu => {
-                            // Skill menu handles its own selection state
-                        }
-                        InputSuggestionsMode::UserQueryMenu { .. } => {
-                            // User query menu handles its own selection state
-                        }
-                        InputSuggestionsMode::InlineHistoryMenu { .. } => {
-                            // Inline history menu handles its own selection state
-                        }
-                        InputSuggestionsMode::IndexedReposMenu => {
-                            // Repos menu handles its own selection state
-                        }
+                        InputSuggestionsMode::ConversationMenu => {}
+                        InputSuggestionsMode::ModelSelector => {}
+                        InputSuggestionsMode::ProfileSelector => {}
+                        InputSuggestionsMode::SkillMenu => {}
+                        InputSuggestionsMode::UserQueryMenu { .. } => {}
+                        InputSuggestionsMode::InlineHistoryMenu { .. } => {}
+                        InputSuggestionsMode::IndexedReposMenu => {}
                     }
                 }
             }
@@ -7563,7 +7442,6 @@ impl Input {
                 self.set_ai_context_menu_open(*open, ctx);
             }
             EditorEvent::SelectAIContextMenuCategory { .. } => {
-                // Get the at_symbol_position and clear the text
                 if let Some(at_pos) = if let InputSuggestionsMode::AIContextMenu {
                     at_symbol_position,
                     ..
@@ -7577,7 +7455,6 @@ impl Input {
                         editor.start_byte_index_of_last_selection(ctx)
                     });
 
-                    // Delete text from @ to cursor using system delete
                     let replacement_range =
                         ByteOffset::from(at_pos + 1)..ByteOffset::from(cursor_position.as_usize());
                     self.editor.update(ctx, |editor, ctx| {
@@ -7586,7 +7463,6 @@ impl Input {
                 }
             }
             EditorEvent::AcceptAIContextMenuItem(action) => {
-                // Handle different action types
                 match action {
                     AIContextMenuSearchableAction::InsertText { text } => {
                         // Only enter AI mode if we're in autodetect mode (not locked in terminal mode)
@@ -7602,7 +7478,6 @@ impl Input {
                         self.replace_at_symbol_with_text(text, ctx);
                     }
                     AIContextMenuSearchableAction::InsertFilePath { file_path } => {
-                        // Handle file/directory path insertion
                         let is_ai_mode = self.ai_input_model.as_ref(ctx).is_ai_input_enabled();
                         let file_path = if is_ai_mode {
                             file_path.to_string()
@@ -7614,7 +7489,6 @@ impl Input {
                                     .as_ref()
                                     .and_then(BlockMetadata::current_working_directory)
                                     .and_then(|pwd| {
-                                        // Find git repo and construct absolute path
                                         use repo_metadata::repositories::DetectedRepositories;
                                         use warp_util::local_or_remote_path::LocalOrRemotePath;
                                         let git_repo_path = DetectedRepositories::as_ref(ctx)
@@ -7680,7 +7554,6 @@ impl Input {
                 self.process_paste_event(ctx);
             }
             EditorEvent::DroppedImageFiles(image_filepaths) => {
-                // Handle image processing from EditorView drag-and-drop
                 let num_attached =
                     self.handle_pasted_or_dragdropped_image_filepaths(image_filepaths.clone(), ctx);
 
@@ -7725,7 +7598,6 @@ impl Input {
 
     /// Process paste event by checking clipboard for images and handling appropriately.
     fn process_paste_event(&mut self, ctx: &mut ViewContext<Self>) {
-        // Read from app clipboard
         let content = ctx.clipboard().read();
 
         // If AI is disabled, attachment isn't possible
@@ -7823,7 +7695,6 @@ impl Input {
         image_filepaths: Vec<String>,
         ctx: &mut ViewContext<Self>,
     ) -> usize {
-        // Return early if no image paths
         if image_filepaths.is_empty() {
             return 0;
         }
@@ -7945,10 +7816,8 @@ impl Input {
                 )
             });
 
-        // Calculate how many images we can add based on per-query limit
         let available_per_query = MAX_IMAGE_COUNT_FOR_QUERY.saturating_sub(num_images_attached);
 
-        // Calculate how many images we can add based on per-conversation limit
         let total_images_current = num_images_attached + num_images_in_conversation;
         let available_per_conversation =
             MAX_IMAGES_PER_CONVERSATION.saturating_sub(total_images_current);
@@ -7956,11 +7825,9 @@ impl Input {
         // Take the more restrictive limit
         let max_attachable = available_per_query.min(available_per_conversation);
 
-        // Determine how many we can actually attach
         let images_to_attach = num_images_to_add.min(max_attachable);
         let excess_images = num_images_to_add.saturating_sub(images_to_attach);
 
-        // Show toast for excess images if any
         if excess_images > 0 {
             let (limit_name, limit_value) = if available_per_query < available_per_conversation {
                 ("per query", MAX_IMAGE_COUNT_FOR_QUERY)
@@ -8975,12 +8842,10 @@ impl Input {
         // Get the highlighted text style ranges, which are used to determine where the workflow arguments are
         let text_style_ranges = self.get_text_style_ranges_for_workflow(ctx);
 
-        // Find a text range that contains the cursor position
         let highlight_index = text_style_ranges
             .iter()
             .position(|range| range.contains(&cursor_position));
 
-        // Find the argument that corresponds with this highlight index
         let arg_index = highlight_index.and_then(|index| {
             workflow_state
                 .argument_index_to_highlight_index
@@ -9040,11 +8905,9 @@ impl Input {
             .as_ref()
             .map(|state| &state.more_info_view)
         {
-            // Get the index of the argument we are currently selecting, if it exists
             let (current_argument, text_style_ranges) = self.get_current_argument(ctx);
 
             workflows_info_view.update(ctx, |info_view, ctx| {
-                // If we are selecting an argument, open that one
                 if let Some(index) = current_argument {
                     info_view.selected_workflow_state.set_argument_index(index);
                 }
@@ -9492,8 +9355,7 @@ impl Input {
             .enter_sends_queued_prompt(ctx)
         {
             // An empty-buffer Enter sends the top queued row, mirroring its send-now button.
-            // The locked initial cloud-mode head row is not sendable, so Enter does nothing
-            // while it sits at the head of the queue.
+            // A locked head row is not sendable, so Enter does nothing while it heads the queue.
             let conversation_id =
                 BlocklistAIHistoryModel::as_ref(ctx).active_conversation_id(self.terminal_view_id);
             let top_row = conversation_id.and_then(|conversation_id| {
@@ -10481,7 +10343,6 @@ impl Input {
         let (lprompt_top, lprompt_bottom, rprompt) = self
             .prompt_render_helper
             .render_prompt(&model, appearance, app);
-        // Separate this into a helper (follow-up PR?)
 
         let show_universal_developer_input = self.should_show_universal_developer_input(app);
 
@@ -11021,9 +10882,6 @@ impl TypedActionView for Input {
                 } else {
                     self.open_conversation_menu(ctx);
                 }
-            }
-            InputAction::CycleNextCommandSuggestion => {
-                self.cycle_next_command_suggestion(ctx);
             }
             InputAction::EnableAutoDetection => {
                 self.enable_auto_detection(ctx);

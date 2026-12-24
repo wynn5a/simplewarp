@@ -97,7 +97,6 @@ pub fn render_alias_expansion_banner(
                 aspect_ratio: 1.32,
                 ..Default::default()
             }),
-            vertical_align_title_content: false,
         },
     )
 }

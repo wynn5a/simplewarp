@@ -263,7 +263,7 @@ impl QueuedPromptsPanelView {
     }
 
     /// Whether the header shows the "⏎ to send" hint: Enter would send, no row is in inline
-    /// edit mode, and the head row is sendable (not the locked initial cloud-mode prompt).
+    /// edit mode, and the head row is sendable (not locked).
     fn should_show_enter_hint(&self, ctx: &AppContext) -> bool {
         let Some(conv_id) = self.active_conversation_id else {
             return false;
@@ -440,7 +440,7 @@ impl QueuedPromptsPanelView {
                 if !QueuedQueryModel::as_ref(ctx).has_queue(active_conv_id) {
                     self.collapsed = false;
                 }
-                // Removing the locked initial cloud-mode row re-enables the remaining rows.
+                // Removing a locked head row re-enables the remaining rows.
                 self.update_send_now_availability(ctx);
             }
             QueuedQueryEvent::EditEntered { query_id, .. } => {
@@ -642,8 +642,8 @@ impl TypedActionView for QueuedPromptsPanelView {
                 }
 
                 // Leave the row in the queue so the host can read its attachments by id when it
-                // fires; the host removes the fired row afterward. Locked rows (the initial
-                // cloud-mode prompt) are not send-now-able.
+                // fires; the host removes the fired row afterward. Locked rows are not
+                // send-now-able.
                 let row = QueuedQueryModel::as_ref(ctx)
                     .queue(conv_id)
                     .iter()

@@ -296,7 +296,6 @@ impl AssetCache {
             return vec![];
         }
 
-        // Collect all raw assets with their timestamps
         let mut raw_assets: Vec<_> = assets
             .iter()
             .filter_map(|(handle, state)| {
@@ -318,7 +317,6 @@ impl AssetCache {
 
         let mut evicted_image_ids = vec![];
 
-        // Evict until within the limit
         for (handle, _, size_in_bytes) in raw_assets {
             if total_size <= Self::MAX_RAW_ASSET_SIZE {
                 break;
@@ -536,7 +534,6 @@ impl AssetCache {
     ) {
         let (tx, rx) = futures::channel::oneshot::channel();
 
-        // Spawn the work on the background executor.
         self.background_executor
             .spawn(async move {
                 let result = future.await;
@@ -547,7 +544,6 @@ impl AssetCache {
             })
             .detach();
 
-        // Spawn a receiver on the foreground executor.
         let assets = Rc::downgrade(&self.inner);
         let image_cache = self.image_cache.clone();
         self.foreground_executor
@@ -566,7 +562,6 @@ impl AssetCache {
 
                 let mut assets = assets.borrow_mut();
 
-                // Populate the asset cache with the result.
                 let handle = AssetHandle {
                     source: asset_source.clone(),
                     asset_type: TypeId::of::<T>(),

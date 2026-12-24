@@ -89,7 +89,6 @@ impl ActiveAgentViewsModel {
         terminal_view_id: EntityId,
         ctx: &mut ModelContext<Self>,
     ) {
-        // Skip registering this controller if it is already registered.
         if let Some(existing) = self.agent_view_handles.get(&terminal_view_id)
             && existing
                 .controller
@@ -113,7 +112,6 @@ impl ActiveAgentViewsModel {
             } => {
                 model.last_opened_times.insert(*conversation_id, Utc::now());
 
-                // Update the focused conversation in whichever window owns this terminal view.
                 model.update_focused_conversation_for_terminal(
                     terminal_view_id,
                     Some(*conversation_id),
@@ -134,7 +132,6 @@ impl ActiveAgentViewsModel {
 
                 model.last_opened_times.remove(conversation_id);
 
-                // Clear the focused conversation in whichever window owns this terminal view.
                 model.update_focused_conversation_for_terminal(terminal_view_id, None);
                 // Emit so subscribers can move this conversation to the Past section.
                 ctx.emit(ActiveAgentViewsEvent::ConversationClosed);
@@ -155,7 +152,6 @@ impl ActiveAgentViewsModel {
                 .upgrade(ctx)
                 .and_then(|c| c.as_ref(ctx).agent_view_state().active_conversation_id());
 
-            // If the focused terminal is the one being unregistered, clear the focused state.
             self.focused_terminal_states
                 .retain(|_, state| state.focused_terminal_id != terminal_pane_id);
             if self
@@ -394,7 +390,6 @@ impl ActiveAgentViewsModel {
     pub fn get_all_open_conversation_ids(&self, ctx: &AppContext) -> HashSet<AIConversationId> {
         let mut ids = HashSet::new();
 
-        // Collect from interactive agent views (expanded).
         for handles in self.agent_view_handles.values() {
             if let Some(controller) = handles.controller.upgrade(ctx)
                 && let Some(conversation_id) = controller

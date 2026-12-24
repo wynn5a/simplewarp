@@ -79,16 +79,15 @@ impl WorkflowViewMode {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum AIWorkflowOrigin {
-    CommandSearch,
     AgentMode,
 }
 
-/// Wrapper type for a workflow that may be saved locally or using cloud sync.
+/// Wrapper type for a workflow from any source.
 #[derive(Clone, Debug, PartialEq)]
 pub enum WorkflowType {
     /// Saved workflows sourced from local, global, project, app collections, saved locally.
     Local(Workflow),
-    /// Saved workflows from personal or team collections, saved using cloud-sync.
+    /// Saved workflows from the local object store.
     Cloud(Box<CloudWorkflow>),
     /// Ephemeral/transient workflows created from Warp AI output
     AIGenerated {

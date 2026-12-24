@@ -270,7 +270,6 @@ impl Input {
             return;
         }
 
-        // Clear all decorations before applying the updated ones.
         self.clear_decorations(ctx);
 
         let theme = Appearance::as_ref(ctx).theme();

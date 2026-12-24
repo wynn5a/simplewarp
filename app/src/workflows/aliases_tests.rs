@@ -68,7 +68,6 @@ fn test_set_aliases() {
 
 #[test]
 fn test_set_aliases_replacement() {
-    // Test that replacing aliases works correctly.
     let workflow_1: SyncId = SyncId::from(1);
     let alias_1: WorkflowAlias = WorkflowAlias {
         alias: "alias1".to_string(),

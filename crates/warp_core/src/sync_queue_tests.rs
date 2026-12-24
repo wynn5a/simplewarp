@@ -67,7 +67,6 @@ fn has_queued_task_finds_matching_task() {
         queue.enqueue_with_result(blocker, None, "blocker"),
     ));
 
-    // Enqueue the tasks we want to check.
     drop(futures::executor::block_on(queue.enqueue_with_result(
         ungated_task(1),
         None,
@@ -132,7 +131,6 @@ fn cancel_all_cancels_running_and_queued_tasks() {
     // Give the processor time to start executing the first task.
     std::thread::sleep(Duration::from_millis(50));
 
-    // Cancel everything.
     queue.cancel_all();
 
     // Both receivers should resolve to Err(Canceled) since their senders

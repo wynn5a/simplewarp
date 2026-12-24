@@ -122,7 +122,6 @@ fn resolve_input_source(input: Option<String>, file: Option<String>) -> anyhow::
         (None, Some(file_path)) => {
             let content = fs::read_to_string(file_path.clone())
                 .map_err(|e| anyhow::anyhow!("Failed to read file '{}': {}", file_path, e))?;
-            // Trim trailing newline if present
             Ok(content.trim_end().to_string())
         }
         (Some(_), Some(_)) => Err(anyhow::anyhow!("Cannot specify both input string and file")),
@@ -197,7 +196,6 @@ async fn handle_verify(
     println!("Expected: {expected}");
     println!("Verification Results:");
 
-    // Generate all prefixes (1 character to full string)
     let prefixes: Vec<String> = (1..=input.len()).map(|i| input[..i].to_string()).collect();
 
     println!("Testing {} prefixes...", prefixes.len());
@@ -214,7 +212,6 @@ async fn handle_verify(
                 is_agent_follow_up: false,
             };
 
-            // Use classify_input to get probabilities
             let classification_result = classifier
                 .classify_input(parsed_input.clone(), &context)
                 .await;

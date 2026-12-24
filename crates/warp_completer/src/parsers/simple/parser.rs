@@ -50,7 +50,6 @@ where
         Span::new(start, self.tokens.pos())
     }
 
-    /// Skip over any whitespace tokens
     fn skip_whitespace(&mut self) {
         while let Some(Token::Whitespace(_)) = self.tokens.peek() {
             self.tokens.next();
@@ -163,14 +162,12 @@ where
                     if let Some(Token::OpenParen) = self.tokens.peekpeek() {
                         builder.add_part(self.parse_dollar_subshell());
                     } else {
-                        // Consume the dollar token
                         self.tokens.next();
                         builder.add_raw(Token::Dollar.as_str());
                     }
                 }
                 Some(Token::EscapeChar(c)) => {
                     let c = c.to_owned();
-                    // Consume the backslash
                     self.tokens.next();
                     // In non-quoted contexts, backslash escapes all characters except newlines
                     // Newline immediately following a backslash is treated as line continuation
@@ -204,7 +201,6 @@ where
                 // All tokens not handled specially are treated as literals
                 Some(literal) => {
                     builder.add_raw(literal.as_str());
-                    // Consume the token
                     self.tokens.next();
                 }
             }
@@ -219,7 +215,6 @@ where
     fn parse_backticked_subshell(&mut self) -> Spanned<Part> {
         let start = self.tokens.pos();
 
-        // Consume the backtick token
         let check = self.tokens.next();
         debug_assert!(matches!(check, Some(Token::Backtick)));
 
@@ -246,7 +241,6 @@ where
     fn parse_dollar_subshell(&mut self) -> Spanned<Part> {
         let start = self.tokens.pos();
 
-        // Consume the dollar and open paren tokens
         let check = self.tokens.next();
         debug_assert!(matches!(check, Some(Token::Dollar)));
         let check = self.tokens.next();
@@ -276,7 +270,6 @@ where
     fn parse_double_quoted_part(&mut self) -> Spanned<Part> {
         let mut builder = PartBuilder::new(self.tokens.pos());
 
-        // Consume the opening double quote
         let check = self.tokens.next();
         debug_assert!(matches!(check, Some(Token::DoubleQuote)));
 
@@ -284,13 +277,11 @@ where
             match self.tokens.peek() {
                 None => break,
                 Some(Token::DoubleQuote) => {
-                    // Consume the closing double quote
                     self.tokens.next();
                     break;
                 }
                 Some(Token::EscapeChar(c)) => {
                     let c = c.to_owned();
-                    // Consume the backslash
                     self.tokens.next();
                     // Check the following character for escape behavior
                     match self.tokens.next() {
@@ -323,14 +314,12 @@ where
                     if let Some(Token::OpenParen) = self.tokens.peekpeek() {
                         builder.add_part(self.parse_dollar_subshell());
                     } else {
-                        // Consume the dollar token
                         self.tokens.next();
                         builder.add_raw(Token::Dollar.as_str());
                     }
                 }
                 Some(token) => {
                     builder.add_raw(token.as_str());
-                    // Consume the token
                     self.tokens.next();
                 }
             }
@@ -347,7 +336,6 @@ where
         let start = self.tokens.pos();
         let mut buffer = String::new();
 
-        // Consume the starting single quote
         let check = self.tokens.next();
         debug_assert!(matches!(check, Some(Token::SingleQuote)));
 
@@ -426,7 +414,6 @@ impl PartBuilder {
         }
     }
 
-    /// Add a raw string value to the current part
     fn add_raw(&mut self, value: &str) {
         self.buffer.push_str(value);
     }
@@ -449,7 +436,6 @@ impl PartBuilder {
         }
     }
 
-    /// Check if the builder is empty.
     fn is_empty(&self) -> bool {
         self.buffer.is_empty() && self.sub_parts.is_empty()
     }

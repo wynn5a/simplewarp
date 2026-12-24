@@ -16,7 +16,7 @@ use crate::terminal::shell::ShellType;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum EnvVarCollectionType {
-    /// Saved env vars, saved using cloud-sync. Today, we only support cloud
+    /// Env vars saved in the local object store.
     Cloud(Box<CloudEnvVarCollection>),
 }
 

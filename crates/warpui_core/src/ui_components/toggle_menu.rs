@@ -185,7 +185,6 @@ impl ToggleMenuRenderer {
         if !self.is_disabled {
             hoverable = hoverable
                 .on_click(move |event_ctx, app, v2f| {
-                    // Trigger the callback if a new item is selected
                     if state_handle.get_selected_idx() != Some(item_idx) {
                         on_toggle_change(event_ctx, app, v2f);
 

@@ -279,7 +279,6 @@ impl GlobalRules {
         let was_added_or_modified = update.added_or_modified().any(|f| f.path == target_file)
             || update.moved.keys().any(|f| f.path == target_file);
 
-        // If the file was deleted, remove it from the cached content and emit a change event.
         if was_deleted && self.rules.remove(&target_file).is_some() {
             ctx.emit(ProjectContextModelEvent::GlobalRulesChanged(
                 GlobalRulesDelta {
@@ -289,7 +288,6 @@ impl GlobalRules {
             ));
         }
 
-        // If the file was added or modified, spawn a read to update the cached content.
         if was_added_or_modified {
             Self::spawn_global_rule_read(target_file, ctx);
         }

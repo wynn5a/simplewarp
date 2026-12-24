@@ -258,7 +258,6 @@ impl CodeReviewFindModel {
             }
         }
 
-        // If we still don't have a selection and we have matches, select the first one
         if self.selected_match.is_none() && !all_matches.is_empty() {
             let first_match = &all_matches[0];
             if let Some(searcher) = self.get_editor_searcher(first_match.editor_id, ctx) {

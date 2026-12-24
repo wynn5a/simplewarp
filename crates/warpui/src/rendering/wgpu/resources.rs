@@ -248,7 +248,6 @@ async fn select_adapter(
     );
 
     let adapters = sorted_adapters
-        // Filter out any unsupported adapters and log information about each one.
         .filter(|adapter| is_supported_adapter(adapter, surface))
         // While we don't strictly need to collect the iterator into a vector,
         // this ensures we log adapter information for all adapters.  (Omitting
@@ -285,10 +284,8 @@ pub(super) fn sort_adapters(
 ) -> impl Iterator<Item = wgpu::Adapter> {
     adapters
         .into_iter()
-        // Sort adapters by backend priority.
         .sorted_by_cached_key(|adapter| adapter_backend_sort_func(adapter, backend_preference))
         .sorted_by_cached_key(adapter_supported_features)
-        // Sort adapters based on low/high power preferences.
         .sorted_by_cached_key(power_preference_adapter_sort_func(gpu_power_preference))
         // Sort adapters that we know have some issues towards the end of the list.
         .sorted_by_cached_key(|adapter| {
@@ -310,7 +307,6 @@ fn is_supported_adapter(adapter: &wgpu::Adapter, surface: &wgpu::Surface) -> boo
         .map(|config| config.format);
     let supported_alpha_modes = surface.get_capabilities(adapter).alpha_modes;
 
-    // Log information about the adapter (to assist with debugging).
     let info = adapter.get_info();
     let device_type = &info.device_type;
     let device_name = &info.name;

@@ -119,7 +119,6 @@ impl Switch {
     }
 
     fn thumb_positioning(checked: bool) -> OffsetPositioning {
-        // If checked, right-align the thumb. If unchecked, left-align the thumb.
         let (parent_anchor, child_anchor) = if checked {
             (ParentAnchor::TopRight, ChildAnchor::TopRight)
         } else {
@@ -187,9 +186,7 @@ impl Switch {
         .with_height(hover_size)
         .finish();
 
-        // Compute the difference in radii between the hover and the thumb.
         let radius_diff = (hover_size - thumb_height) / 2.;
-        // Offset the hover so that it's centered around the thumb.
         let offset = OffsetType::Pixel(-radius_diff);
         stack.add_positioned_child(
             thumb_hover,

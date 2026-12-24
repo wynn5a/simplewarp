@@ -24,7 +24,6 @@ impl LanguageServerCandidate for GoPlsCandidate {
             return false;
         }
 
-        // Check if Go is installed
         executor
             .command("go")
             .arg("version")

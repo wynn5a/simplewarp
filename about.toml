@@ -40,7 +40,7 @@ workarounds = [
 # will be included automatically and we can add --fail back to the generate
 # invocation.
 #
-# Excluded crates (same as deny.toml exceptions):
+# Excluded crates:
 #   - command-corrections
 #   - warp-command-signatures
 #   - warp-completion-metadata

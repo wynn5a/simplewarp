@@ -72,11 +72,8 @@ impl LastPassSecret {
 /// Defines the data model for a single environment variable
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Default)]
 pub struct EnvVar {
-    // Variable name
     pub name: String,
-    // Variable value
     pub value: EnvVarValue,
-    // Description of variable
     pub description: Option<String>,
 }
 
@@ -107,14 +104,11 @@ impl EnvVar {
     }
 }
 
-/// Defines the data model for a cloud synced collection of environment variables.
+/// Defines the data model for a collection of environment variables.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Default)]
 pub struct EnvVarCollection {
-    // Collection title
     pub title: Option<String>,
-    // Description of collection
     pub description: Option<String>,
-    // Environment variables associated with this collection
     pub vars: Vec<EnvVar>,
 }
 

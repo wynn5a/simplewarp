@@ -184,8 +184,8 @@ impl Input {
         }
         match slash_command_selection_behavior(command) {
             SlashCommandSelectionBehavior::Execute => {
-                // TODO (zachbai): this is a hack for Oz launch. Caller
-                // should probably be invoking `execute_slash_command` in this case.
+                // TODO (zachbai): this is a hack. Caller should
+                // probably be invoking `execute_slash_command` in this case.
                 let argument = if command
                     .argument
                     .as_ref()
@@ -345,7 +345,6 @@ impl Input {
                 );
             }
             SlashCommandsEvent::SelectedSkill { name, reference: _ } => {
-                // Insert /{skill-name} into the buffer
                 self.editor.update(ctx, |editor, ctx| {
                     editor.set_buffer_text(format!("/{name} ").as_str(), ctx);
                 });
@@ -389,7 +388,6 @@ impl Input {
             return true;
         }
 
-        // Handle the slash command action based on its kind
         match command.kind {
             SlashCommandKind::AddMcp => {
                 ctx.dispatch_typed_action(&TerminalAction::OpenAddMCPPane);
@@ -649,7 +647,6 @@ impl Input {
                 ctx.clipboard()
                     .write(ClipboardContent::plain_text(conversation_text));
 
-                // Show a toast to confirm the export
                 let window_id = ctx.window_id();
                 ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                     let toast = DismissibleToast::default(String::from(
@@ -717,11 +714,9 @@ impl Input {
                 ctx.dispatch_typed_action(&TerminalAction::OpenRulesPane);
             }
             SlashCommandKind::EditSkill => {
-                // Open the skill selector menu - user will select a skill from the inline menu
                 self.open_skill_selector(ctx);
             }
             SlashCommandKind::InvokeSkill => {
-                // Open the skill selector menu for invocation - skill command will be inserted into buffer
                 self.open_invoke_skill_selector(ctx);
             }
             SlashCommandKind::Model => {

@@ -112,20 +112,15 @@ pub(super) struct ValidationError {
 /// Validation state for a single environment variable row
 #[derive(Debug, Clone, Default)]
 pub(super) struct RowValidationState {
-    /// Validation error for the variable name field
     pub(super) name_error: Option<ValidationError>,
-    /// Validation error for the variable value field
     pub(super) value_error: Option<ValidationError>,
-    /// Validation error for the variable description field
     pub(super) description_error: Option<ValidationError>,
 }
 
 /// Validation state for the entire form, including metadata fields
 #[derive(Debug, Clone, Default)]
 pub(super) struct FormValidationState {
-    /// Validation error for the form title field
     pub(super) title_error: Option<ValidationError>,
-    /// Validation error for the form description field
     pub(super) description_error: Option<ValidationError>,
 }
 
@@ -144,7 +139,6 @@ impl RowValidationState {
         }
     }
 
-    /// Gets validation error for the specified field
     pub(super) fn get_field_error(&self, field: EditorType) -> Option<&ValidationError> {
         match field {
             EditorType::Name => self.name_error.as_ref(),
@@ -153,7 +147,6 @@ impl RowValidationState {
         }
     }
 
-    /// Gets the first error in this row
     pub(super) fn get_first_error(&self) -> Option<&ValidationError> {
         [&self.name_error, &self.value_error, &self.description_error]
             .into_iter()
@@ -167,12 +160,10 @@ impl FormValidationState {
         self.title_error.is_some() || self.description_error.is_some()
     }
 
-    /// Sets validation error for the title field
     pub(super) fn set_title_error(&mut self, error: Option<ValidationError>) {
         self.title_error = error;
     }
 
-    /// Sets validation error for the description field
     pub(super) fn set_description_error(&mut self, error: Option<ValidationError>) {
         self.description_error = error;
     }
@@ -255,7 +246,6 @@ pub struct EnvVarCollectionView {
     // Contains data pertaining to the currently open EnvVarCollection,
     // such as as the current revision and saving status
     pub(super) active_env_var_collection_data: ModelHandle<ActiveEnvVarCollectionData>,
-    // State handles for buttons in the view
     pub(super) button_mouse_states: MouseStateHandles,
     // Editor view for the EnvVarCollection's title and description editor,
     // the two in conjunction often referred to as "metadata"
@@ -282,9 +272,7 @@ pub struct EnvVarCollectionView {
     // Save position id for the bounds of this view, used to calculate
     // offset for right clicks/displaying the pane context mneu
     pub(super) view_position_id: String,
-    // Validation state for the entire form
     pub(super) form_validation_state: FormValidationState,
-    // Alert used to display validation errors
     validation_alert: Alert,
 }
 
@@ -368,7 +356,6 @@ impl EnvVarCollectionView {
         ctx.notify();
     }
 
-    /// Updates validation state for the title field
     pub(super) fn update_title_validation(&mut self, text: &str, ctx: &mut ViewContext<Self>) {
         let should_validate = get_secret_obfuscation_mode(ctx).should_redact_secret();
 
@@ -382,7 +369,6 @@ impl EnvVarCollectionView {
         ctx.notify();
     }
 
-    /// Updates validation state for the description field
     pub(super) fn update_description_validation(
         &mut self,
         text: &str,
@@ -554,8 +540,7 @@ impl EnvVarCollectionView {
         ctx: &mut ViewContext<Self>,
     ) {
         // The model is restored from sqlite at startup, so the collection is either already
-        // in memory (load it) or it doesn't exist (not-found toast; there is no server to
-        // fetch it from).
+        // in memory (load it) or it doesn't exist (not-found toast).
         match CloudModel::as_ref(ctx)
             .get_env_var_collection(&env_var_collection_id)
             .cloned()
@@ -733,9 +718,6 @@ impl EnvVarCollectionView {
             })
             .collect();
 
-        // Validation errors should prevent saving - this is now handled by should_disable_save()
-        // The UI will show inline validation errors instead of toast messages
-
         let new_env_var_collection = EnvVarCollection::new(title, description, vars);
 
         let active_env_var_collection = self
@@ -744,8 +726,6 @@ impl EnvVarCollectionView {
             .active_env_var_collection();
 
         match active_env_var_collection {
-            // If the EVC has already been committed, then update the local
-            // memory and server data via update manager
             ActiveEnvVarCollection::CommittedEnvVarCollection(id) => UpdateManager::handle(ctx)
                 .update(ctx, |update_manager, ctx| {
                     update_manager.update_env_var_collection(new_env_var_collection, id, ctx);

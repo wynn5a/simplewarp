@@ -51,7 +51,6 @@ fn test_variable_row_addition_and_removal() {
             );
         });
 
-        // New EVCs should open with a new row
         env_var_collection_view.read(&app, |view, _| {
             assert_eq!(view.variable_rows.len(), 1);
         });

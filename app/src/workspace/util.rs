@@ -277,7 +277,6 @@ fn get_terminal_background_opacity(window_id: WindowId, app: &AppContext) -> u8 
     match theme.background_image() {
         Some(img) => {
             let opacity_ratio = background_opacity as f32 / 100.;
-            // Scale the overlay opacity with the background opacity ratio.
             (((100 - img.opacity) as f32) * opacity_ratio) as u8
         }
         _ => background_opacity,

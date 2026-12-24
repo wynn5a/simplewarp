@@ -74,7 +74,6 @@ impl PendingResponseStreams {
         ctx: &mut ModelContext<BlocklistAIController>,
     ) -> bool {
         if let Some(stream) = self.streams.remove(stream_id) {
-            // Look up which conversation owns this stream
             let Some(conversation_id) =
                 BlocklistAIHistoryModel::as_ref(ctx).conversation_for_response_stream(stream_id)
             else {

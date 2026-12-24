@@ -30,7 +30,6 @@ pub(crate) fn parse_markdown_content(content: &str) -> Result<ParsedMarkdown> {
     let captures = front_matter_regex.captures(content);
 
     if let Some(captures) = captures {
-        // Extract the YAML section (first capture group) and trim to handle extra blank lines
         let yaml_str = captures.get(1).unwrap().as_str().trim();
 
         // Parse the YAML into a map (empty front matter is valid — just yields no keys)
@@ -56,7 +55,6 @@ pub(crate) fn parse_markdown_content(content: &str) -> Result<ParsedMarkdown> {
             }
         };
 
-        // Get the content after the front matter
         let content_start = captures.get(0).unwrap().end();
 
         // Calculate line range for the markdown content (without front matter)

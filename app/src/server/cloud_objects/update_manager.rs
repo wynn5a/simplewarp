@@ -286,7 +286,6 @@ impl UpdateManager {
         );
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub fn create_notebook(
         &mut self,
         client_id: ClientId,
@@ -333,7 +332,6 @@ impl UpdateManager {
         duplicate_name
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub fn create_workflow(
         &mut self,
         workflow: Workflow,
@@ -386,7 +384,6 @@ impl UpdateManager {
         M: CloudModelType<IdType = K, CloudObjectType = GenericCloudObject<K, M>> + 'static,
     {
         let object_id = SyncId::from(client_id);
-        // Update in-memory model.
         CloudModel::handle(ctx).update(ctx, |cloud_model, ctx| {
             let object = GenericCloudObject::<K, M>::new_local(
                 model.clone(),
@@ -401,7 +398,6 @@ impl UpdateManager {
             }
         });
 
-        // Update sqlite.
         let cloud_model = CloudModel::as_ref(ctx);
         if let Some(object) = cloud_model.get_object_of_type::<K, M>(&object_id) {
             self.save_to_db([object.upsert_event()]);
@@ -413,20 +409,17 @@ impl UpdateManager {
         K: HashableId + std::fmt::Debug + Into<String> + Clone + Copy + Send + Sync + 'static,
         M: CloudModelType<IdType = K, CloudObjectType = GenericCloudObject<K, M>> + 'static,
     {
-        // Update in-memory model.
         CloudModel::handle(ctx).update(ctx, |cloud_model, ctx| {
             cloud_model.update_object_from_edit(model.clone(), object_id, ctx);
             ctx.notify();
         });
 
-        // Update sqlite.
         let cloud_model = CloudModel::as_ref(ctx);
         if let Some(object) = cloud_model.get_object_of_type::<K, M>(&object_id) {
             self.save_to_db([object.upsert_event()]);
         };
     }
 
-    // Takes a generic SyncId and records the action.
     pub fn record_object_action(
         &mut self,
         id_and_type: CloudObjectTypeAndId,
@@ -437,7 +430,6 @@ impl UpdateManager {
         // Take the action timestamp from the client.
         let action_timestamp = Utc::now();
 
-        // Update in-memory model.
         let object_action = ObjectActions::handle(ctx).update(ctx, |object_actions_model, ctx| {
             object_actions_model.insert_action(
                 id_and_type.uid(),
@@ -449,7 +441,6 @@ impl UpdateManager {
             )
         });
 
-        // Update sqlite.
         self.save_to_db([ModelEvent::InsertObjectAction { object_action }]);
     }
 
@@ -574,14 +565,12 @@ impl UpdateManager {
                 cloud_model.delete_objects_by_id(all_object_uids.clone(), ctx);
         });
 
-        // Deleted the actions associated with these objects too.
         ObjectActions::handle(ctx).update(ctx, |object_actions, ctx| {
             for uid in all_object_uids.clone() {
                 object_actions.delete_actions_for_object(&uid, ctx);
             }
         });
 
-        // Return early if empty
         if num_deleted_objects == 0 {
             return num_deleted_objects;
         }

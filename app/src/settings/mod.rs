@@ -122,8 +122,6 @@ use crate::user_config::WarpConfig;
 // The following are user preferences keys.
 pub const RESTORE_SESSION: &str = "RestoreSession";
 pub const INPUT_MODE: &str = "InputMode";
-pub const ACTIVATION_HOTKEY_ENABLED: &str = "ActivationHotkeyEnabled";
-pub const ACTIVATION_HOTKEY_KEYBINDING: &str = "ActivationHotkeyKeybinding";
 
 pub const QUAKE_WINDOW_AUTOHIDE_SUPPORTED: bool = cfg!(any(target_os = "macos", windows));
 
@@ -518,12 +516,6 @@ impl TerminalSpacing {
             subshell_separator_height: 1.1,
         }
     }
-}
-
-/// The argument type for set_extra_meta_keys action.
-#[derive(Clone)]
-pub struct ExtraMetaKeysChangedArg {
-    pub keys: ExtraMetaKeys,
 }
 
 /// Returns the path to the user preferences file.

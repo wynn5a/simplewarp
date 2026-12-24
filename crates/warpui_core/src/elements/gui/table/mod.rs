@@ -279,7 +279,6 @@ pub struct TableState {
     // Column dimension - stays as flat vectors since columns are typically small and always visible
     column_widths: Vec<f32>,
 
-    // Intrinsic column width cache
     /// Cached intrinsic widths for columns. Some(width) = measured, None = needs measurement.
     intrinsic_column_widths: Vec<Option<f32>>,
 
@@ -860,18 +859,15 @@ impl Element for Table {
 
         let cell_padding = self.config.cell_padding;
 
-        // Update viewport height
         let viewport_height = if constraint.max.y().is_finite() {
             constraint.max.y().into_pixels()
         } else {
             self.unconstrained_height.into_pixels()
         };
 
-        // Get render function and row count
         let render_fn = self.state.row_render_fn();
         let effective_row_count = self.state.row_count();
 
-        // Initialize or update sumtree if row count changed
         let mut state = self.state.inner.borrow_mut();
         let current_row_count = state.rows.summary().count;
         if current_row_count != effective_row_count {
@@ -974,7 +970,6 @@ impl Element for Table {
             return size;
         }
 
-        // Compute column widths
         let available_width = if constraint.max.x().is_finite() {
             constraint.max.x()
         } else {
@@ -982,7 +977,6 @@ impl Element for Table {
         };
         let column_widths = self.compute_column_widths(available_width, &intrinsic_widths);
 
-        // Layout header cells directly
         let mut header_content_height = 0.0f32;
         for (i, header) in self.headers.iter_mut().enumerate() {
             let col_width = column_widths.get(i).copied().unwrap_or(0.0);
@@ -996,7 +990,6 @@ impl Element for Table {
         }
         let header_height = (header_content_height + cell_padding * 2.0).into_pixels();
 
-        // Store header height in state
         let mut state = self.state.inner.borrow_mut();
         state.header_height = header_height;
 
@@ -1036,12 +1029,10 @@ impl Element for Table {
             }
         }
 
-        // Layout visible rows using sumtree seeking
         let mut rendered_height = Pixels::zero();
 
         let state = self.state.inner.borrow();
         let scroll_top = state.scroll_top;
-        // Determine starting row index from cursor
         let start_row_idx = scroll_top.row_index.0;
         drop(state);
 
@@ -1077,7 +1068,6 @@ impl Element for Table {
             }
         }
 
-        // Update sumtree with newly measured rows
         let measured_range = start_row_idx..(start_row_idx + measured_items.len());
         let mut state = self.state.inner.borrow_mut();
         let new_tree = {
@@ -1092,7 +1082,6 @@ impl Element for Table {
         state.rows = new_tree;
         state.last_measured_row_index = state.rows.summary().measured_count.saturating_sub(1);
 
-        // Store column info and visible range
         state.column_widths = column_widths.clone();
         state.visible_start_row_idx = start_row_idx;
 
@@ -1143,7 +1132,6 @@ impl Element for Table {
         let visible_start_row_idx = state.visible_start_row_idx;
         drop(state);
 
-        // Compute column left positions from widths
         let column_lefts = Self::compute_column_lefts(&column_widths);
 
         if column_widths.is_empty() {
@@ -1186,7 +1174,6 @@ impl Element for Table {
             (header_origin, content_origin, header_visible, clip)
         };
 
-        // Start clipping layer for body content
         ctx.scene
             .start_layer(ClipBounds::BoundedByActiveLayerAnd(body_clip_rect));
         ctx.scene.set_active_layer_click_through();
@@ -1217,7 +1204,6 @@ impl Element for Table {
             }
         }
 
-        // Paint rows
         let row_scroll_offset = if uses_fixed_header {
             scroll_offset
         } else {
@@ -1267,7 +1253,6 @@ impl Element for Table {
             current_y += row_height_f32;
         }
 
-        // Stop body clip layer
         ctx.scene.stop_layer();
 
         // In fixed mode, paint header OUTSIDE the clip so it stays on top while body scrolls

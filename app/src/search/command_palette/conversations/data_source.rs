@@ -159,7 +159,6 @@ impl SyncDataSource for DataSource {
             let conversations = self.searcher.searchable_conversations(app);
             let mut results = Vec::new();
 
-            // Group conversations by section.
             let mut grouped: HashMap<ConversationSection, Vec<ConversationNavigationData>> =
                 HashMap::new();
             for conversation in conversations {

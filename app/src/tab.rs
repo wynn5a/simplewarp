@@ -179,7 +179,7 @@ pub struct TabData {
     /// Color chosen manually by the user (e.g. right-click menu).
     pub selected_color: SelectedTabColor,
     pub indicator_hover_state: MouseStateHandle,
-    // Used by a later drag-tab branch to distinguish tabs that have moved into detached windows.
+    /// True while the tab is dragged out into its own window.
     pub detached: bool,
     /// Tab group this tab belongs to, if any
     pub group_id: Option<TabGroupId>,
@@ -1678,7 +1678,6 @@ impl UiComponent for TabComponent<'_> {
         let locator = self.locator;
         let is_in_multi_tab_selection = self.is_in_multi_tab_selection;
 
-        // Extract values before moving self into closure
         let tooltip_text = self.tooltip_message.clone();
         let tooltip_directory = self.tooltip_directory.clone();
         let tooltip_git_branch = self.tooltip_git_branch.clone();
@@ -1697,7 +1696,6 @@ impl UiComponent for TabComponent<'_> {
             let tooltip_directory_clone = tooltip_directory.clone();
             let tooltip_git_branch_clone = tooltip_git_branch.clone();
 
-            // Layer the tooltip hover on top
             tab = Hoverable::new(tooltip_mouse_state, move |tooltip_state| {
                 let base_tab = tab.finish();
 
@@ -1861,8 +1859,6 @@ impl UiComponent for TabComponent<'_> {
         tab = tab.on_middle_click(move |ctx, _app, _position| {
             ctx.dispatch_typed_action(WorkspaceAction::CloseTab(tab_index));
         });
-
-        // Note: Tooltip delay is now handled separately in the tooltip overlay
 
         let constrained_tab = if let Some(fixed_width) = hover_fixed_width {
             // Use fixed width when hovering over a close button

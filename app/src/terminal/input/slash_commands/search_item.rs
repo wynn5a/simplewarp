@@ -134,7 +134,6 @@ impl SearchItem for InlineItem {
                 Text::new_inline(description, appearance.ui_font_family(), font_size)
                     .with_color(secondary_color.into());
 
-            // Add bold highlighting for matching characters in the description
             if let Some(description_match) = &self.description_match_result
                 && !description_match.matched_indices.is_empty()
             {

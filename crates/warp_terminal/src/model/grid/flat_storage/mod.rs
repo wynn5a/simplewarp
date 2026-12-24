@@ -48,7 +48,6 @@ const DEFAULT_FG_COLOR: ansi::Color = ansi::Color::Named(ansi::NamedColor::Foreg
 /// A grid storage implementation that stores content in a flat buffer.
 #[derive(Debug, Clone, GetSize)]
 pub struct FlatStorage {
-    /// The grid content.
     content: Content,
 
     /// A helper structure for mapping a row index to an offset into the
@@ -154,7 +153,6 @@ impl FlatStorage {
     /// Truncates internal data structures based on the length of the grid (in
     /// rows).
     fn truncate(&mut self, new_len: usize) {
-        // Truncate the index.
         let new_content_len = self.index.truncate(new_len);
         // Using the new content length, truncate other internal structures.
         self.content.truncate(new_content_len);
@@ -288,9 +286,7 @@ impl FlatStorage {
         }
     }
 
-    /// Clears out the contents of flat storage.
     pub fn clear(&mut self) {
-        // Drop all rows from the index.
         self.truncate(0);
     }
 

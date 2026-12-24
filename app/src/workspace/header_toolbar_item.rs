@@ -58,12 +58,10 @@ impl HeaderToolbarItemKind {
         match self {
             Self::TabsPanel => *TabSettings::as_ref(app).use_vertical_tabs,
             Self::ToolsPanel => true,
-            // The agent management view was removed. The variant stays so persisted
-            // toolbar configs that name it keep deserializing.
+            // Kept so persisted toolbar configs that name it keep deserializing.
             Self::AgentManagement => false,
             Self::CodeReview => true,
-            // The notifications mailbox was removed. The variant stays so persisted
-            // toolbar configs that name it keep deserializing.
+            // Kept so persisted toolbar configs that name it keep deserializing.
             Self::NotificationsMailbox => false,
         }
     }

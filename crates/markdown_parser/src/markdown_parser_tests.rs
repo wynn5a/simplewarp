@@ -2001,11 +2001,9 @@ fn test_unordered_list_indentation_level_relative() {
     let result_2space = test_parse_markdown(source_2space);
     let result_4space = test_parse_markdown(source_4space);
 
-    // Both should have exactly 3 lines
     assert_eq!(result_2space.len(), 3);
     assert_eq!(result_4space.len(), 3);
 
-    // Verify expected structure for 2-space version
     if let FormattedTextLine::UnorderedList(item) = &result_2space[0] {
         assert_eq!(item.indent_level, 0, "Top level should have indent_level 0");
         assert_eq!(item.text[0].text, "top level");
@@ -2030,7 +2028,6 @@ fn test_unordered_list_indentation_level_relative() {
         panic!("Third line should be UnorderedList");
     }
 
-    // Both versions should be identical
     assert_eq!(
         result_2space, result_4space,
         "2-space and 4-space versions should be structurally identical"
@@ -2048,11 +2045,9 @@ fn test_task_list_indentation_level_relative() {
     let result_2space = test_parse_markdown(source_2space);
     let result_4space = test_parse_markdown(source_4space);
 
-    // Both should have exactly 3 lines
     assert_eq!(result_2space.len(), 3);
     assert_eq!(result_4space.len(), 3);
 
-    // Verify expected structure for 2-space version
     if let FormattedTextLine::TaskList(item) = &result_2space[0] {
         assert_eq!(
             item.indent_level, 0,
@@ -2086,7 +2081,6 @@ fn test_task_list_indentation_level_relative() {
         panic!("Third line should be TaskList");
     }
 
-    // Both versions should be identical
     assert_eq!(
         result_2space, result_4space,
         "2-space and 4-space task list versions should be structurally identical"
@@ -2102,11 +2096,9 @@ fn test_ordered_list_indentation_level_relative() {
     let result_2space = test_parse_markdown(source_2space);
     let result_4space = test_parse_markdown(source_4space);
 
-    // Both should have exactly 3 lines
     assert_eq!(result_2space.len(), 3);
     assert_eq!(result_4space.len(), 3);
 
-    // Verify expected structure for 2-space version
     if let FormattedTextLine::OrderedList(item) = &result_2space[0] {
         assert_eq!(
             item.indented_text.indent_level, 0,
@@ -2152,7 +2144,6 @@ fn test_ordered_list_indentation_level_relative() {
         panic!("Third line should be OrderedList");
     }
 
-    // Both versions should be identical
     assert_eq!(
         result_2space, result_4space,
         "2-space and 4-space ordered list versions should be structurally identical"
@@ -2168,13 +2159,9 @@ fn test_mixed_list_types_indentation_level_relative() {
     let result_2space = test_parse_markdown(source_2space);
     let result_4space = test_parse_markdown(source_4space);
 
-    // Both should have exactly 3 lines
     assert_eq!(result_2space.len(), 3);
     assert_eq!(result_4space.len(), 3);
 
-    // Verify expected structure for 2-space version
-
-    // Check first item (OrderedList)
     if let FormattedTextLine::OrderedList(item) = &result_2space[0] {
         assert_eq!(
             item.indented_text.indent_level, 0,
@@ -2190,7 +2177,6 @@ fn test_mixed_list_types_indentation_level_relative() {
         panic!("First line should be OrderedList");
     }
 
-    // Check second item (UnorderedList)
     if let FormattedTextLine::UnorderedList(item) = &result_2space[1] {
         assert_eq!(
             item.indent_level, 1,
@@ -2201,7 +2187,6 @@ fn test_mixed_list_types_indentation_level_relative() {
         panic!("Second line should be UnorderedList");
     }
 
-    // Check third item (TaskList)
     if let FormattedTextLine::TaskList(item) = &result_2space[2] {
         assert_eq!(
             item.indent_level, 2,
@@ -2213,7 +2198,6 @@ fn test_mixed_list_types_indentation_level_relative() {
         panic!("Third line should be TaskList");
     }
 
-    // Both versions should be identical
     assert_eq!(
         result_2space, result_4space,
         "2-space and 4-space mixed list versions should be structurally identical"
@@ -2237,10 +2221,8 @@ fn test_unordered_list_various_indentation_patterns() {
 
     let result = test_parse_markdown(source);
 
-    // Should have exactly 9 lines
     assert_eq!(result.len(), 9);
 
-    // Test each line's indentation level
     let expected_indents = [0, 0, 1, 2, 2, 1, 0, 0, 0];
     let expected_texts = [
         "0 space (0 indent)",

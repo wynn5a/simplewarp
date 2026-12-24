@@ -1352,7 +1352,6 @@ impl BlocklistAIController {
         );
 
         let request_params = api::RequestParams::new(
-            Some(self.terminal_view_id),
             SessionContext::from_session(self.active_session.as_ref(ctx), ctx),
             &request_input,
             conversation_data.clone(),
@@ -1496,7 +1495,6 @@ impl BlocklistAIController {
         reason: CancellationReason,
         ctx: &mut ModelContext<Self>,
     ) {
-        // Cancel any pending auto-resume for this conversation.
         if let Some(handle) = self.pending_auto_resume_handles.remove(&conversation_id) {
             handle.abort();
         }
@@ -1537,7 +1535,6 @@ impl BlocklistAIController {
                 }
             }
 
-            // Otherwise, cancel pending actions and update the input state.
             self.action_model.update(ctx, |action_model, ctx| {
                 action_model.cancel_all_pending_actions(conversation_id, Some(reason), ctx);
             });
@@ -1619,7 +1616,7 @@ impl BlocklistAIController {
         // If there was no in-flight stream to attach the error to (e.g. the agent
         // ran `exit` and no follow-up request was in flight), set the terminal
         // `Error` status directly, recording the structured shell-exit error so
-        // status consumers (Oz task sync and the ambient SDK driver) classify it
+        // status consumers (e.g. the agent SDK driver) classify it
         // as FAILED rather than a generic ERROR.
         if !had_in_flight_stream {
             history_model.update(ctx, |history_model, ctx| {
@@ -1699,10 +1696,8 @@ impl BlocklistAIController {
                                         ctx,
                                     );
 
-                                    // Clear the forked_from token after the first Init event.
-                                    // For forked conversations, we only need to send this once so
-                                    // viewers can update their conversation's server token. After
-                                    // that, the viewer's conversation uses the new token directly.
+                                    // From the first Init event on, a forked conversation has its
+                                    // own server token.
                                     if let Some(conversation) =
                                         history_model.conversation_mut(&conversation_id)
                                     {
@@ -2249,7 +2244,6 @@ fn validate_tool_call_results<'a>(
     tasks: &[Task],
     server_conversation_token: &Option<ServerConversationToken>,
 ) {
-    // Create a mapping from tool call IDs to their task IDs
     let mut tool_call_to_task_map: HashMap<String, String> = HashMap::new();
     for task in tasks {
         for message in &task.messages {
@@ -2260,7 +2254,6 @@ fn validate_tool_call_results<'a>(
         }
     }
 
-    // Check each input for tool call results and validate they have corresponding tool calls
     for input in inputs {
         if let AIAgentInput::ActionResult { result, .. } = input {
             let action_id_str = result.id.to_string();

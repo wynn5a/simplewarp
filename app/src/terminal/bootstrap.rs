@@ -270,7 +270,6 @@ fn init_subshell_script_for_shell(
     let honor_ps1 = *SessionSettings::as_ref(ctx).honor_ps1;
     let honor_ps1_env_var_value = if honor_ps1 { "1" } else { "0" };
 
-    // Prepend environment variable settings to the script
     let env_setup_script = format!(
         "export WARP_HONOR_PS1={}; {}",
         honor_ps1_env_var_value,
@@ -281,7 +280,6 @@ fn init_subshell_script_for_shell(
             .join(" ")
     );
 
-    // Load and escape the shell-specific init script
     let shell_init_script = match shell_type {
         ShellType::Zsh => load_and_escape_script("bundled/bootstrap/zsh_init_subshell.sh", assets),
         ShellType::Bash => {
@@ -296,7 +294,6 @@ fn init_subshell_script_for_shell(
     let shell_init_script =
         shell_init_script.replace(SESSION_ID_PLACEHOLDER, &session_id.as_u64().to_string());
 
-    // Combine the environment setup script with the shell-specific init script
     format!("{env_setup_script} {shell_init_script}")
 }
 
@@ -308,7 +305,6 @@ fn init_subshell_script_for_unknown_shell(
     assets: &dyn AssetProvider,
     session_id: SessionId,
 ) -> String {
-    // Load and escape the shell-specific init script
     load_and_escape_script("bundled/bootstrap/unknown_init_subshell.sh", assets)
         .replace("HOOK_NAME", "InitSubshell")
         .replace(SESSION_ID_PLACEHOLDER, &session_id.as_u64().to_string())

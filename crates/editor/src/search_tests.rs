@@ -61,7 +61,6 @@ fn test_navigate_search_results() {
             // With auto-selection, the first match should be selected (cursor is at start)
             assert_eq!(search.selected_match(), Some(0));
 
-            // Move to the next result.
             search.select_next_result(ctx);
             assert_eq!(search.selected_match(), Some(1));
 

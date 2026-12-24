@@ -29,7 +29,6 @@ use warpui::units::{IntoLines, Lines};
 
 pub use super::BlockId;
 use super::bootstrap::BootstrapStage;
-use super::find::RegexDFAs;
 use super::grid::grid_handler::{GridHandler, PerformResetGridChecks};
 use super::grid::{Cursor, RespectDisplayedOutput};
 use super::header_grid::{HeaderGrid, PromptEndPoint};
@@ -350,10 +349,6 @@ pub struct Block {
     /// Blocks for in-band commands are hidden by default, but still created and stored in the
     /// model because they may be shown for debugging purposes.
     pub(super) is_for_in_band_command: bool,
-
-    /// `true` if this command block corresponds to a startup command in an oz environment executed
-    /// in cloud mode.
-    is_oz_environment_startup_command: bool,
 
     /// Blocklist Env var metadata associated with this block, if any.
     env_var_metadata: Option<BlocklistEnvVarMetadata>,
@@ -871,7 +866,6 @@ impl Block {
                 None => AgentViewVisibility::new_from_terminal(),
             },
             nld_overridden: false,
-            is_oz_environment_startup_command: false,
             visible_bootstrap_block_event_sent: false,
         }
     }
@@ -1035,7 +1029,6 @@ impl Block {
         self.wakeup_after_delay();
     }
 
-    /// Returns the `env_var_metadata` associated with this block, if any.
     pub fn env_var_metadata(&self) -> Option<&BlocklistEnvVarMetadata> {
         self.env_var_metadata.as_ref()
     }
@@ -1289,14 +1282,6 @@ impl Block {
         self.hidden = true;
     }
 
-    pub fn is_oz_environment_startup_command(&self) -> bool {
-        self.is_oz_environment_startup_command
-    }
-
-    pub(super) fn set_is_oz_environment_startup_command(&mut self, is_startup_command: bool) {
-        self.is_oz_environment_startup_command = is_startup_command;
-    }
-
     /// Reset the block so it's no longer hidden. Undoes the effects of Self::hide().
     pub fn unhide(&mut self) {
         self.hidden = false;
@@ -1350,7 +1335,6 @@ impl Block {
     /// The last part of the lifecycle for the block. After this, its contents
     /// are immutable.
     pub fn finish(&mut self, exit_code: impl Into<ExitCode>) {
-        // Make sure all grids are marked as finished.
         self.header_grid.finish_command(self.bootstrap_stage);
         self.rprompt_grid.finish();
         self.output_grid.finish();
@@ -1626,20 +1610,6 @@ impl Block {
         &self.output_grid
     }
 
-    pub fn find_prompt_and_command_grid_matches<'a>(
-        &'a self,
-        dfas: &'a RegexDFAs,
-    ) -> Vec<RangeInclusive<Point>> {
-        self.header_grid.prompt_and_command_find(dfas).collect()
-    }
-
-    pub fn find_output_grid_matches<'a>(
-        &'a self,
-        dfas: &'a RegexDFAs,
-    ) -> Vec<RangeInclusive<Point>> {
-        self.output_grid.find(dfas).collect()
-    }
-
     pub fn prompt_grid_offset(&self) -> Lines {
         self.padding_top()
     }
@@ -1716,7 +1686,6 @@ impl Block {
         }
     }
 
-    /// Returns prompt height in lines.
     pub fn prompt_height(&self) -> Lines {
         if !self.ready_to_render() {
             Lines::zero()
@@ -1895,7 +1864,6 @@ impl Block {
     ///
     /// TODO: this doesn't yet handle transitive aliases.
     pub fn top_level_command(&self, sessions: &Sessions) -> Option<String> {
-        // Get the session associated to the block.
         let session = sessions.get(self.session_id?)?;
         let escape_char = session.shell_family().escape_char();
 
@@ -1905,7 +1873,6 @@ impl Block {
             escape_char,
         )?;
 
-        // Check for aliases.
         session
             .alias_value(command.as_str())
             .map(|s| s.to_owned())
@@ -3079,7 +3046,6 @@ impl ansi::Handler for Block {
                         }
                     }
                 }
-                // Reset the indicator for receiving prompt characters.
                 self.header_grid.receiving_chars_for_prompt = None;
                 self.event_proxy.send_terminal_event(Event::PromptUpdated);
             }

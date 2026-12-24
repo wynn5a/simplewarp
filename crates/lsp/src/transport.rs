@@ -67,7 +67,6 @@ impl ProcessTransport {
                     Ok(0) => break, // EOF
                     Ok(_) => {
                         let message = buffer.trim_end();
-                        // Log to file if logger is available
                         if let Some(ref logger) = logger {
                             logger.log(format!("[stderr] {message}"));
                         }

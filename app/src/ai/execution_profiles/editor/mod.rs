@@ -966,7 +966,7 @@ impl View for ExecutionProfileEditorView {
                 &self.profile_name_editor,
                 profile_data.is_default_profile,
             ))
-            .with_child(render_models_section(appearance, self, app))
+            .with_child(render_models_section(appearance, self))
             .with_child(render_permissions_section(
                 appearance,
                 self,

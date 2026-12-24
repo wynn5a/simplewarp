@@ -491,7 +491,6 @@ impl ShellType {
                     // ZSH considers a command to be multi-line if it ends in a backslash, see
                     // https://github.com/johan/zsh/blob/master/Src/hist.c#L2192-L2220.
                     if line.ends_with('\\') {
-                        // Replace the last backslash with a new line.
                         current_line.pop();
                         current_line.push('\n');
                     } else if !current_line.is_empty() {
@@ -573,7 +572,6 @@ impl ShellType {
         }
     }
 
-    /// The name of the shell
     pub fn name(self) -> &'static str {
         match self {
             ShellType::Zsh => "zsh",
@@ -653,7 +651,6 @@ impl ShellType {
                         // TODO add this to fish
                         output_string
                             .lines()
-                            // Remove all `.dll` files.
                             .filter(|line| !line.to_lowercase().ends_with("dll"))
                             .flat_map(|line| {
                                 // Those suffixes are contained in `PATHEXT`.

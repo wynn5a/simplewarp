@@ -48,7 +48,6 @@ impl FeatureFlag {
             .unwrap_or(false)
     }
 
-    #[allow(dead_code)]
     pub fn set_enabled(self, enabled: bool) {
         // Allow calling this in integration tests because we sometimes use it in the app
         // during flows that integration tests cover.

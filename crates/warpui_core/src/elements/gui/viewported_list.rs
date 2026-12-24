@@ -136,7 +136,6 @@ impl<T> ListState<T> {
     ) -> bool {
         let inner = self.0.borrow();
 
-        // Get absolute positions of the targets
         let (start_absolute, end_absolute) = {
             let mut cursor = inner.content.cursor::<Count, Height>();
             cursor.seek(&Count(item_index), sum_tree::SeekBias::Right);
@@ -144,7 +143,6 @@ impl<T> ListState<T> {
             (item_start + start_offset, item_start + end_offset)
         };
 
-        // Get absolute viewport range
         let viewport_top = inner.scroll_top_pixels();
         let viewport_bottom = viewport_top + inner.viewport_height;
 
@@ -236,7 +234,6 @@ impl<T: 'static> List<T> {
         let cursor_start = *cursor.start();
 
         for (index, _) in cursor.enumerate() {
-            // Break if we've filled the viewport.
             if rendered_height >= list_state.viewport_height.as_f32() {
                 break;
             }

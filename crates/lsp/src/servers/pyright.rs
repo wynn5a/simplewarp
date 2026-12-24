@@ -43,7 +43,6 @@ impl PyrightCandidate {
         let install_dir = warp_core::paths::data_dir().join("pyright");
         let langserver_js = install_dir.join(Self::LANGSERVER_JS_PATH);
 
-        // Check if the JS file exists
         if !langserver_js.is_file() {
             log::info!(
                 "Pyright langserver.index.js not found at {}",
@@ -131,7 +130,6 @@ impl LanguageServerCandidate for PyrightCandidate {
 
         let install_dir = warp_core::paths::data_dir().join("pyright");
 
-        // Create the installation directory
         async_fs::create_dir_all(&install_dir)
             .await
             .context("Failed to create pyright installation directory")?;

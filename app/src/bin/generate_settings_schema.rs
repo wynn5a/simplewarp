@@ -94,7 +94,6 @@ fn ensure_hierarchy<'a>(
     let mut current = root_properties;
 
     for segment in segments {
-        // Ensure the segment object exists
         let entry = current.entry(segment.to_string()).or_insert_with(|| {
             Value::Object({
                 let mut m = Map::new();
@@ -104,7 +103,6 @@ fn ensure_hierarchy<'a>(
             })
         });
 
-        // Navigate into its properties
         current = entry
             .as_object_mut()
             .expect("hierarchy node should be an object")
@@ -144,12 +142,10 @@ fn main() {
     let mut entry_count = 0;
 
     for entry in inventory::iter::<SettingSchemaEntry> {
-        // Skip private settings
         if entry.is_private {
             continue;
         }
 
-        // Skip settings whose feature flag is not active
         if let Some(flag) = entry.feature_flag
             && !active_flags.contains(&flag)
         {
@@ -167,7 +163,6 @@ fn main() {
                 Value::Array(setting_surface_names((entry.surfaces_fn)())),
             );
 
-        // Compute default value — prefer file default over serde default
         let default_json = (entry.file_default_value_fn)();
 
         if let Ok(default_value) = serde_json::from_str::<Value>(&default_json)
@@ -176,7 +171,6 @@ fn main() {
             obj.insert("default".to_string(), default_value);
         }
 
-        // Always overwrite description with the macro-provided one
         if !entry.description.is_empty()
             && let Some(obj) = schema_value.as_object_mut()
         {
@@ -186,7 +180,6 @@ fn main() {
             );
         }
 
-        // Place the setting in the hierarchy
         let target = if let Some(hierarchy) = entry.hierarchy {
             ensure_hierarchy(&mut root_properties, hierarchy)
         } else {
@@ -197,10 +190,8 @@ fn main() {
         entry_count += 1;
     }
 
-    // Collect $defs from the generator
     let defs_map = generator.take_definitions(true);
 
-    // Assemble the root document
     let mut root = Map::new();
     root.insert(
         "$schema".to_string(),

@@ -21,9 +21,6 @@ pub struct SelectableSkill {
 }
 
 /// Returns skills available for selection in the active input surface.
-///
-/// This owns the shared discovery, bundled-skill policy, fuzzy matching, and
-/// ordering used by both frontend adapters.
 pub fn query_selectable_skills(
     working_directory: Option<&LocalOrRemotePath>,
     include_bundled: bool,

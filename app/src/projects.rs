@@ -57,11 +57,9 @@ impl ProjectManagementModel {
         let now = Utc::now().naive_utc();
 
         let project = if let Some(existing_project) = self.projects.get_mut(&path) {
-            // Update existing project's last opened time
             existing_project.last_opened_ts = Some(now);
             existing_project.clone()
         } else {
-            // Create new project
             let project = Project {
                 path: path.to_string_lossy().to_string(),
                 added_ts: now,

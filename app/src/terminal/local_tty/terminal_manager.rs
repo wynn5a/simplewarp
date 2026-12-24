@@ -153,7 +153,6 @@ impl TerminalManager {
 
         let channel_event_proxy = ChannelEventListener::new(wakeups_tx, events_tx, pty_reads_tx);
 
-        // Initialize the sessions model.
         let sessions = ctx.add_model(|_| Sessions::new(executor_command_tx.clone()));
 
         let model_events =
@@ -191,7 +190,6 @@ impl TerminalManager {
         let colors = model.colors();
         let model = Arc::new(FairMutex::new(model));
 
-        // Initialize the PtyController.
         let pty_controller = init_pty_controller_model(
             event_loop_tx.clone(),
             executor_command_rx,
@@ -624,7 +622,6 @@ impl TerminalManager {
         model: Arc<FairMutex<TerminalModel>>,
         channel_event_proxy: ChannelEventListener,
     ) -> JoinHandle<()> {
-        // Create the event loop and get a handle to the injector.
         let event_loop = EventLoop::new(model, channel_event_proxy, pty, rx);
 
         // Spawn the event loop on a separate thread to interact with the PTY and write the data back

@@ -125,7 +125,6 @@ impl UpdateModalBody {
         let theme = appearance.theme();
         let name = self.server_name.as_deref().unwrap_or("Server");
 
-        // Renders MCP avatar icon
         let avatar_content = if let Some(icon) = ExternalProductIcon::from_string(name) {
             AvatarContent::ExternalProductIcon(icon)
         } else {
@@ -151,7 +150,6 @@ impl UpdateModalBody {
         .build()
         .finish();
 
-        // Renders MCP title text
         let title = Text::new(
             format!("Update {name}"),
             appearance.ui_font_family(),
@@ -161,7 +159,6 @@ impl UpdateModalBody {
         .with_style(Properties::default().weight(Weight::Bold))
         .finish();
 
-        // Renders 'X' icon for closing the modal
         let escape_icon = Shrinkable::new(
             1.,
             Align::new(
@@ -192,7 +189,6 @@ impl UpdateModalBody {
         )
         .finish();
 
-        // Renders 'ESC' text for closing the modal
         let escape_button = Container::new(
             Text::new_inline(
                 "ESC".to_string(),
@@ -207,7 +203,6 @@ impl UpdateModalBody {
         .with_padding(Padding::uniform(4.))
         .finish();
 
-        // Renders title row
         let title_row = Flex::row()
             .with_children(vec![avatar, title, escape_icon, escape_button])
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
@@ -381,7 +376,6 @@ impl View for UpdateModalBody {
         content_column.add_child(self.render_title(appearance));
         content_column.add_child(self.render_description(appearance));
 
-        // Add update options
         if self.update_options.is_empty() {
             let no_updates_text = Text::new(
                 "No updates available",
@@ -421,7 +415,6 @@ impl TypedActionView for UpdateModalBody {
         match action {
             UpdateModalBodyAction::Cancel => ctx.emit(UpdateModalBodyEvent::Cancel),
             UpdateModalBodyAction::Update => {
-                // Collect all selected updates and emit events for each
                 for (index, &is_selected) in self.selected_updates.iter().enumerate() {
                     if is_selected {
                         ctx.emit(UpdateModalBodyEvent::Update {

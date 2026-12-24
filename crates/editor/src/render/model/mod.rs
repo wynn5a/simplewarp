@@ -2101,10 +2101,8 @@ impl RenderState {
 
         let viewport_end_height = self.viewport.scroll_top() + self.viewport().height();
 
-        // Track the current range being built
         let mut current_range_start: Option<CharOffset> = None;
 
-        // Iterate through all items in the viewport
         loop {
             let item = cursor.positioned_item();
             if let Some(positioned_item) = item {
@@ -2130,10 +2128,8 @@ impl RenderState {
                     }
                 }
 
-                // Move to the next item
                 cursor.next();
             } else {
-                // No more items
                 break;
             }
         }
@@ -2858,7 +2854,6 @@ impl RenderState {
                 AutoScrollMode::PositionOffsetInViewportCenter(offset) => {
                     let (char_start, char_end) = self.character_width_height_range(offset);
 
-                    // Calculate half the viewport dimensions
                     let half_viewport_width = self.viewport.width().as_f32() / 2.0;
                     let half_viewport_height = self.viewport.height().as_f32() / 2.0;
 
@@ -4210,7 +4205,6 @@ impl<'a> Positioned<'a, Paragraph> {
             return None;
         }
 
-        // Skip lines that don't intersect the range
         if line_end_within_buffer <= start {
             return None;
         }
@@ -4243,7 +4237,6 @@ impl<'a> Positioned<'a, Paragraph> {
                 if line_start_within_buffer >= end {
                     break;
                 }
-                // Otherwise, skip this line
                 continue;
             };
 
@@ -4298,7 +4291,6 @@ impl<'a> Positioned<'a, Paragraph> {
                 if line_start_within_buffer >= end {
                     break;
                 }
-                // Otherwise, skip this line
                 continue;
             };
 

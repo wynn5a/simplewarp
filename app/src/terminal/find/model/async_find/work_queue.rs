@@ -57,7 +57,6 @@ pub struct FindWorkQueue {
 }
 
 impl FindWorkQueue {
-    /// Creates a new empty work queue.
     pub fn new() -> Self {
         Self {
             inner: Arc::new(Mutex::new(FindWorkQueueInner {

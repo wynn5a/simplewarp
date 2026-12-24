@@ -732,7 +732,6 @@ impl CodeEditorFind {
         editor_height: f32,
         app: &AppContext,
     ) -> Box<dyn Element> {
-        // Create the query editor row with find editor and icons
         let regex_icon = self.render_hoverable_icon_in_editor(
             appearance,
             Icon::Regex,
@@ -783,7 +782,6 @@ impl CodeEditorFind {
         query_editor_row.add_child(regex_icon);
         query_editor_row.add_child(case_sensitive_icon);
 
-        // Create the find row with replace toggle, query editor, and select all button
         let mut find_row = Flex::row()
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
             .with_child(
@@ -838,7 +836,6 @@ impl CodeEditorFind {
     }
 
     fn render_replace_row(&self, appearance: &Appearance, editor_height: f32) -> Box<dyn Element> {
-        // Create the replace editor row with preserve case toggle
         let mut replace_editor_row = Flex::row()
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
             .with_child(
@@ -864,7 +861,6 @@ impl CodeEditorFind {
         );
         replace_editor_row.add_child(preserve_case_icon);
 
-        // Create the replace row with replacement query editor and replace all button
         let mut replace_row = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
         replace_row.add_child(
             Shrinkable::new(

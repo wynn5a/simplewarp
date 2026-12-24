@@ -168,10 +168,6 @@ impl EditorModal {
             .to_chip()
             .map(|chip| chip.availability(&self.chip_runtime_capabilities))
             .unwrap_or(ChipAvailability::Enabled);
-        if matches!(availability, ChipAvailability::Hidden) {
-            return None;
-        }
-
         ContextChipRenderer::default_from_kind(kind, availability, appearance)
     }
 

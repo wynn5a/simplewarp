@@ -306,7 +306,6 @@ impl BlocklistAIContextModel {
 
         let mut context = Vec::new();
 
-        // Always include directory context
         context.push(AIAgentContext::Directory {
             pwd,
             home_dir: self.home_directory(),
@@ -336,7 +335,6 @@ impl BlocklistAIContextModel {
             context.push(pull_request_context);
         }
 
-        // Always include project rules if available
         if let Some(rules) = project_rules {
             context.push(AIAgentContext::ProjectRules {
                 root_path: rules.root_path.display_path(),
@@ -358,16 +356,13 @@ impl BlocklistAIContextModel {
             });
         }
 
-        // If this is a user query, add user-selected contexts
         if is_user_query {
-            // Add selected blocks (manually attached)
             for block_id in &self.pending_context_block_ids {
                 if let Some(block_context) = self.transform_block_to_context(block_id, false) {
                     context.push(block_context);
                 }
             }
 
-            // Add auto-attached user-executed blocks.
             for block_id in &self.auto_attached_agent_view_user_block_ids {
                 // Skip if already in pending_context_block_ids to avoid duplicates
                 if !self.pending_context_block_ids.contains(block_id)
@@ -377,7 +372,6 @@ impl BlocklistAIContextModel {
                 }
             }
 
-            // Add selected text
             if let Some(selected_text) = &self.pending_context_selected_text {
                 context.push(AIAgentContext::SelectedText(selected_text.clone()));
             }
@@ -438,7 +432,6 @@ impl BlocklistAIContextModel {
         requires_visual_resync: bool,
         ctx: &mut ModelContext<Self>,
     ) {
-        // Filter out blocks that can't be used as AI context
         let filtered_ids: Vec<BlockId> = {
             let terminal_model = self.terminal_model.lock();
             ids.into_iter()

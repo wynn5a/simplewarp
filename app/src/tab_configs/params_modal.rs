@@ -180,7 +180,7 @@ impl TabConfigParamsModal {
         self.title = title;
     }
 
-    /// Called by the workspace before making the modal visible.
+    /// Prepares the modal to be shown.
     ///
     /// Builds one field per param in `config`. `cwd` is the active terminal's
     /// working directory, used to seed the branch picker's git lookup.
@@ -328,14 +328,13 @@ impl TabConfigParamsModal {
         ctx.notify();
     }
 
-    /// Called by the workspace when the modal is dismissed. Clears all dynamic state.
+    /// Clears all dynamic state.
     pub fn on_close(&mut self, ctx: &mut ViewContext<Self>) {
         self.param_fields.clear();
         self.pending_config = None;
         ctx.notify();
     }
 
-    /// Called by the workspace after the user adds a new repo via the folder picker.
     /// Refreshes the repo picker at `param_index` and pre-selects the new path.
     pub fn on_new_repo_selected(
         &mut self,

@@ -247,7 +247,6 @@ pub enum FlagType {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Flag {
-    /// The name of the flag.
     pub name: String,
     pub name_span: Span,
     pub flag_type: FlagType,

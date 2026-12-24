@@ -131,10 +131,8 @@ impl LocalCodeEditorView {
     /// Refresh diagnostics from the LSP server.
     /// This updates the cached processed diagnostics and creates decorations for the editor.
     pub(super) fn refresh_diagnostics(&mut self, ctx: &mut ViewContext<Self>) {
-        // Update cached processed diagnostics.
         self.processed_diagnostics = self.compute_processed_diagnostics(ctx);
 
-        // Convert processed diagnostics to decorations.
         let appearance = Appearance::as_ref(ctx);
         let error_color = appearance.theme().ui_error_color();
         let warning_color = appearance.theme().ui_warning_color();
@@ -164,7 +162,6 @@ impl LocalCodeEditorView {
 
     /// Update the editor's text decorations with diagnostic decorations.
     fn update_editor_decorations(&self, ctx: &mut ViewContext<Self>) {
-        // Pass diagnostic decorations to the render state.
         let decorations = self.diagnostic_decorations.clone();
         self.editor.update(ctx, |editor, ctx| {
             editor.set_diagnostic_decorations(decorations, ctx);
@@ -229,7 +226,6 @@ impl LocalCodeEditorView {
             .diagnostics
             .iter()
             .filter_map(|diagnostic| {
-                // Only include errors and warnings.
                 let severity = diagnostic.severity?;
                 if !matches!(
                     severity,
@@ -238,7 +234,6 @@ impl LocalCodeEditorView {
                     return None;
                 }
 
-                // Convert LSP range to CharOffset range.
                 let range: lsp::types::Range = diagnostic.range.into();
                 let mut start_offset = self
                     .editor
@@ -336,13 +331,11 @@ impl LocalCodeEditorView {
                 // We always check for diagnostics, regardless of the LSP hover result.
                 let diagnostics = me.diagnostics_at_offset(offset);
 
-                // Extract hover range and contents from the LSP result (if available).
                 let (hover_range, hover_contents) = match result {
                     Ok(Some(hover_result)) => (hover_result.range, Some(hover_result.contents)),
                     _ => (None, None),
                 };
 
-                // Create hover segments if we have non-empty contents.
                 let segments = match hover_contents {
                     Some(contents) if !contents.is_empty() => {
                         me.create_hover_content_segments(contents, ctx)
@@ -356,7 +349,6 @@ impl LocalCodeEditorView {
                 } else {
                     let editor = me.editor().as_ref(ctx);
 
-                    // Determine the offset range for positioning the tooltip.
                     let offset_range = match hover_range {
                         Some(range) => {
                             let start = editor.lsp_location_to_offset(&range.start, ctx);
@@ -466,7 +458,6 @@ impl LocalCodeEditorView {
             _ => return None,
         };
 
-        // Don't show tooltip if there's no content.
         if segments.is_empty() && diagnostics.is_empty() {
             return None;
         }
@@ -479,7 +470,6 @@ impl LocalCodeEditorView {
             Flex::column().with_cross_axis_alignment(CrossAxisAlignment::Stretch);
         let mut is_first = true;
 
-        // Render diagnostics first (if any).
         for diagnostic in diagnostics {
             if !is_first {
                 content_column.add_child(Self::render_separator(theme));
@@ -490,7 +480,6 @@ impl LocalCodeEditorView {
             content_column.add_child(Self::render_diagnostic(diagnostic, appearance));
         }
 
-        // Render hover info segments after diagnostics.
         for segment in segments {
             if !is_first {
                 content_column.add_child(Self::render_separator(theme));
@@ -499,7 +488,6 @@ impl LocalCodeEditorView {
             }
             match segment {
                 HoverContentSegment::Text(formatted_text) => {
-                    // Render text content using FormattedTextElement.
                     let text_element = FormattedTextElement::new(
                         formatted_text.clone(),
                         appearance.monospace_font_size(),
@@ -512,7 +500,6 @@ impl LocalCodeEditorView {
                     content_column.add_child(text_element);
                 }
                 HoverContentSegment::CodeBlock { view, .. } => {
-                    // Render code block using the embedded CodeEditorView.
                     let code_element = Container::new(ChildView::new(view).finish())
                         .with_padding_top(4.)
                         .with_horizontal_padding(8.)
@@ -522,7 +509,6 @@ impl LocalCodeEditorView {
             }
         }
 
-        // Make content scrollable if it exceeds max height.
         let scrollable_content = ClippedScrollable::vertical(
             scroll_state,
             content_column.finish(),
@@ -546,9 +532,8 @@ impl LocalCodeEditorView {
             .with_border(Border::all(1.).with_border_fill(internal_colors::neutral_4(theme)))
             .finish();
 
-        // Wrap in Hoverable so we can track whether the mouse is over the tooltip.
-        // This is used by LocalCodeEditorView to avoid clearing hover state when
-        // the mouse moves over the tooltip itself.
+        // Wrap in Hoverable so hover state is not cleared when the mouse moves over the
+        // tooltip itself.
         let hoverable_tooltip = Hoverable::new(mouse_state, |_| tooltip).finish();
 
         Some(hoverable_tooltip)
@@ -576,7 +561,6 @@ impl LocalCodeEditorView {
     ) -> Box<dyn Element> {
         let theme = appearance.theme();
 
-        // Create the diagnostic text with bold severity prefix.
         let severity_text = match diagnostic.severity {
             lsp_types::DiagnosticSeverity::ERROR => "Error",
             lsp_types::DiagnosticSeverity::WARNING => "Warning",
@@ -590,7 +574,6 @@ impl LocalCodeEditorView {
             FormattedTextFragment::plain_text(&diagnostic.message),
         ])]);
 
-        // Use error or warning color for the entire diagnostic text.
         let text_color = match diagnostic.severity {
             lsp_types::DiagnosticSeverity::ERROR => theme.ui_error_color(),
             lsp_types::DiagnosticSeverity::WARNING => theme.ui_warning_color(),

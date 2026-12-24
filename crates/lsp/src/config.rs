@@ -230,7 +230,6 @@ pub(crate) fn path_to_lsp_uri(path: &Path) -> Result<Uri> {
 }
 
 pub(crate) fn lsp_uri_to_path(uri: &Uri) -> Result<PathBuf> {
-    // Validate this is a file URI
     let scheme = uri.scheme().map(|s| s.as_str());
     if scheme != Some("file") {
         return Err(anyhow::anyhow!("Invalid file URI: {}", uri.as_str()));

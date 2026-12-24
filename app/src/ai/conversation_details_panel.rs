@@ -113,7 +113,6 @@ impl ConversationDetailsData {
     pub fn from_conversation(conversation: &AIConversation) -> Self {
         let mut directory = None;
 
-        // Calculate run time from exchanges
         let first_exchange = conversation.first_exchange();
         let last_exchange = conversation.latest_exchange();
         let mut run_time = None;
@@ -125,11 +124,9 @@ impl ConversationDetailsData {
                     run_time = Some(duration);
                 }
             }
-            // Created at from first exchange
             created_at = Some(first.start_time);
         }
 
-        // Working directory from first exchange
         if let Some(first_exchange) = first_exchange {
             directory = first_exchange.working_directory.clone();
         }
@@ -300,7 +297,6 @@ impl ConversationDetailsPanel {
         let theme = appearance.theme();
         let ui_font_size = appearance.ui_font_size();
 
-        // Section header
         let header = Text::new(
             "Status".to_string(),
             appearance.ui_font_family(),
@@ -661,7 +657,6 @@ impl View for ConversationDetailsPanel {
             .with_cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with_main_axis_size(MainAxisSize::Min);
 
-        // Header row with optional action buttons and close button
         let close_button = icon_button(
             appearance,
             Icon::X,
@@ -686,7 +681,6 @@ impl View for ConversationDetailsPanel {
                 .finish(),
         );
 
-        // Title
         let ui_font_size = appearance.ui_font_size();
         let title_font_size = ui_font_size + 2.;
         let skill_section = self.render_skill_section(appearance);
@@ -709,7 +703,6 @@ impl View for ConversationDetailsPanel {
                 .finish(),
         );
 
-        // Skill section
         if let Some(skill_section) = skill_section {
             content.add_child(
                 Container::new(skill_section)
@@ -718,7 +711,6 @@ impl View for ConversationDetailsPanel {
             );
         }
 
-        // Divider
         content.add_child(
             Container::new(
                 Container::new(Empty::new().finish())
@@ -729,7 +721,6 @@ impl View for ConversationDetailsPanel {
             .finish(),
         );
 
-        // Status section
         if let Some(status_section) = self.render_status_section(appearance) {
             content.add_child(
                 Container::new(status_section)
@@ -754,7 +745,6 @@ impl View for ConversationDetailsPanel {
             );
         }
 
-        // Mode-specific fields
         match &self.data.mode {
             PanelMode::Conversation { directory, .. } => {
                 if let Some(directory) = directory {

@@ -260,11 +260,9 @@ fn test_case_insensitive_editor_matching() {
         column_num: Some(7),
     });
 
-    // Test uppercase
     let result = generate_editor_command(&path, line_col, Some("VIM"));
     assert_eq!(result, "VIM +33:7 /path/to/file.txt");
 
-    // Test mixed case
     let result = generate_editor_command(&path, line_col, Some("Emacs"));
     assert_eq!(result, "Emacs +33:7 /path/to/file.txt");
 }
@@ -273,30 +271,25 @@ fn test_case_insensitive_editor_matching() {
 fn test_editor_try_from_supported_editors() {
     use super::Editor;
 
-    // Test VSCode variants
     assert_eq!(Editor::try_from("code"), Ok(Editor::VSCode));
     assert_eq!(
         Editor::try_from("code-insiders"),
         Ok(Editor::VSCodeInsiders)
     );
 
-    // Test Zed variants
     assert_eq!(Editor::try_from("zed"), Ok(Editor::Zed));
     assert_eq!(Editor::try_from("zed-preview"), Ok(Editor::ZedPreview));
 
-    // Test other popular editors
     assert_eq!(Editor::try_from("cursor"), Ok(Editor::Cursor));
     assert_eq!(Editor::try_from("windsurf"), Ok(Editor::Windsurf));
     assert_eq!(Editor::try_from("clion"), Ok(Editor::CLion));
 
-    // Test with paths
     assert_eq!(Editor::try_from("/usr/local/bin/code"), Ok(Editor::VSCode));
     assert_eq!(
         Editor::try_from("/Applications/Zed.app/Contents/MacOS/zed"),
         Ok(Editor::Zed)
     );
 
-    // Test case insensitivity
     assert_eq!(Editor::try_from("CODE"), Ok(Editor::VSCode));
     assert_eq!(Editor::try_from("Zed"), Ok(Editor::Zed));
 }
@@ -305,7 +298,6 @@ fn test_editor_try_from_supported_editors() {
 fn test_editor_try_from_unsupported_editors() {
     use super::Editor;
 
-    // Test unsupported terminal editors
     assert!(Editor::try_from("vim").is_err());
     assert!(Editor::try_from("emacs").is_err());
     assert!(Editor::try_from("nano").is_err());

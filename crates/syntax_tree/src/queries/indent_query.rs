@@ -73,7 +73,7 @@ pub fn indentation_delta(
     //
     // The total indentation level should be 2 because (parent 1) has a delta of 1, and (parent 2) has a delta of 1.
     loop {
-        // Similar to above, there could be multiple nodes in a single line, we also want to cap the max indent/outdent.
+        // Similar to above, there could be multiple nodes in a single line, we also want to cap the max indent/outdent
         // returned to 1.
         if let Some(line_delta) = delta_with_node.remove(&node.id()) {
             let current_line = node.start_position().row;

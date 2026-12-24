@@ -86,9 +86,7 @@ pub enum FindTaskMessage {
 /// Configuration for an async find run.
 #[derive(Debug, Clone)]
 pub struct AsyncFindConfig {
-    /// The search query.
     pub query: Arc<String>,
-    /// Whether the search is case-sensitive.
     pub is_case_sensitive: bool,
     /// Whether the query should be interpreted as a regex.
     pub is_regex_enabled: bool,
@@ -262,7 +260,6 @@ pub struct AsyncBlockGridMatch {
     pub grid_type: GridType,
     /// The match range in absolute coordinates.
     pub range: AbsoluteMatch,
-    /// The index of the containing block.
     pub block_index: BlockIndex,
 }
 
@@ -332,7 +329,6 @@ impl BlockFindResults {
         terminal_count + ai_count
     }
 
-    /// Clears all results.
     fn clear(&mut self) {
         self.terminal_matches.clear();
         self.ai_matches.clear();
@@ -439,16 +435,13 @@ pub enum BlockInfo {
 /// This model manages background find tasks, processes results, and maintains
 /// find state for the terminal view.
 pub struct AsyncFindController {
-    /// Reference to the terminal model.
     terminal_model: Arc<FairMutex<TerminalModel>>,
 
-    /// Current find configuration, if any.
     current_config: Option<AsyncFindConfig>,
 
     /// Per-block results for the current find run.
     block_results: BlockFindResults,
 
-    /// Current status of the find operation.
     status: AsyncFindStatus,
 
     /// Sender for the result channel. The receiver is consumed by
@@ -492,7 +485,6 @@ pub struct AsyncFindController {
 }
 
 impl AsyncFindController {
-    /// Creates a new AsyncFindController.
     pub fn new(terminal_model: Arc<FairMutex<TerminalModel>>) -> Self {
         Self {
             terminal_model,
@@ -512,12 +504,10 @@ impl AsyncFindController {
         }
     }
 
-    /// Returns the current find status.
     pub fn status(&self) -> &AsyncFindStatus {
         &self.status
     }
 
-    /// Returns the current config, if any.
     pub fn current_config(&self) -> Option<&AsyncFindConfig> {
         self.current_config.as_ref()
     }
@@ -758,7 +748,6 @@ impl AsyncFindController {
         block_sort_direction: BlockSortDirection,
         ctx: &mut ModelContext<TerminalFindModel>,
     ) {
-        // Cancel any existing find operation.
         self.cancel_current_find();
 
         // Check for query refinement optimization.
@@ -774,7 +763,6 @@ impl AsyncFindController {
             return;
         }
 
-        // Create new config.
         let Some(config) = AsyncFindConfig::from_options(options, block_sort_direction) else {
             // No query — clear results and return.
             self.clear_results(ctx);
@@ -789,7 +777,6 @@ impl AsyncFindController {
         self.current_find_options = Some(options.clone());
         self.status = AsyncFindStatus::Scanning;
 
-        // Build the work queue from the current block list.
         let queue = FindWorkQueue::new();
         let block_info = {
             let mut model = self.terminal_model.lock();
@@ -832,12 +819,10 @@ impl AsyncFindController {
             }
         }
 
-        // Create result channel and spawn streams.
         let (result_tx, result_rx) = async_channel::unbounded();
         self.result_tx = Some(result_tx.clone());
         self.spawn_result_and_throttle_streams(result_rx, ctx);
 
-        // Spawn background task.
         self.task_handle = Some(spawn_find_task(
             config,
             self.terminal_model.clone(),
@@ -990,7 +975,6 @@ impl AsyncFindController {
         self.status = AsyncFindStatus::Idle;
         self.current_find_options = None;
 
-        // Clear matches in AI blocks.
         for view in self.rich_content_views.values() {
             view.clear_matches(ctx);
         }
@@ -1154,7 +1138,6 @@ impl AsyncFindController {
         // A future optimization could filter existing matches without rescanning,
         // and update the query for pending queue items.
 
-        // Create new config.
         let Some(config) = AsyncFindConfig::from_options(options, block_sort_direction) else {
             self.clear_results(ctx);
             return;
@@ -1172,7 +1155,6 @@ impl AsyncFindController {
         self.current_find_options = Some(options.clone());
         self.status = AsyncFindStatus::Scanning;
 
-        // Build the work queue from the current block list.
         let queue = FindWorkQueue::new();
         let block_info = {
             let mut model = self.terminal_model.lock();
@@ -1212,12 +1194,10 @@ impl AsyncFindController {
             }
         }
 
-        // Create result channel and spawn streams.
         let (result_tx, result_rx) = async_channel::unbounded();
         self.result_tx = Some(result_tx.clone());
         self.spawn_result_and_throttle_streams(result_rx, ctx);
 
-        // Spawn background task.
         self.task_handle = Some(spawn_find_task(
             config,
             self.terminal_model.clone(),

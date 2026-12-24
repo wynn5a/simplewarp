@@ -269,8 +269,7 @@ pub trait RenderableBlock {
 
     /// The overlay decoration color for this block, if any.
     ///
-    /// Used by `EditorWrapper` to draw consolidated full-width background rects
-    /// for diff highlighting, replacing the per-block drawing.
+    /// Drawn as consolidated full-width background rects rather than per block.
     fn overlay_decoration(&self) -> Option<ThemeFill> {
         None
     }

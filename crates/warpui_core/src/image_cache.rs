@@ -821,7 +821,6 @@ impl ImageCache {
     /// `bounds` and `fit_type` must match the resolved values used as the
     /// cache key inside `image()` (i.e., after any `max_dimension`
     /// adjustment), not only the originally requested bounds.
-    // Called by the debounce eviction pass added in the main changeset.
     /// TODO(APP-3877): remove `#[allow(dead_code)]` once the debounce eviction pass wires this up.
     #[allow(dead_code)]
     fn evict_size(

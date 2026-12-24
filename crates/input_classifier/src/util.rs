@@ -38,7 +38,6 @@ pub fn is_one_off_natural_language_word_or_prefix(word: &str) -> bool {
     is_one_off_natural_language_word(word) || is_prefix_of_natural_language_word(word)
 }
 
-// Returns true if the word is a one-off natural language word.
 pub fn is_one_off_natural_language_word(word: &str) -> bool {
     ONE_OFF_NATURAL_LANGUAGE_WORDS.contains(word)
 }

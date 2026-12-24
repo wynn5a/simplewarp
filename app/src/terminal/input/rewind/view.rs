@@ -68,9 +68,7 @@ impl RewindMenuView {
                     exchange_id: item.exchange_id,
                 });
             }
-            InlineMenuEvent::SelectedItem { .. } => {
-                // Could emit a preview event if needed
-            }
+            InlineMenuEvent::SelectedItem { .. } => {}
             InlineMenuEvent::NoResults | InlineMenuEvent::TabChanged => {}
             InlineMenuEvent::Dismissed => {
                 ctx.emit(RewindMenuEvent::Dismissed);

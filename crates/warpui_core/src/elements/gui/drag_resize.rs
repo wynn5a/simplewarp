@@ -128,7 +128,6 @@ impl Element for DragResizeElement {
                 if child_handled {
                     return true;
                 }
-                // Check if the click is within our bounds.
                 if let (Some(origin), Some(size)) = (self.origin, self.size())
                     && let Some(rect) = ctx.visible_rect(origin, size)
                     && rect.contains_point(*position)

@@ -1114,7 +1114,6 @@ impl CrossWindowTabDrag {
             ctx.windows().show_window_and_focus_app(target.window_id);
             ctx.windows().set_window_alpha(preview_window_id, 0.0);
 
-            // Notify the target workspace to render the ghost visuals.
             if let Some(ws) = WorkspaceRegistry::as_ref(ctx).get(target.window_id, ctx) {
                 ws.update(ctx, |_, ctx| ctx.notify());
             }

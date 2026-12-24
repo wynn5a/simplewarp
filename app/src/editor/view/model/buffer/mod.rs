@@ -246,8 +246,8 @@ pub enum EditOrigin {
     /// The user didn't type a character but the user did initiate the change (e.g. backspace, paste, etc.).
     UserInitiated,
 
-    /// The user didn't initiate this change. For example, an unsolicited update
-    /// from the server replaces some client-side buffer.
+    /// The user didn't initiate this change. For example, a programmatic reset of the buffer's
+    /// contents.
     SystemEdit,
 
     /// The change is caused by a change in a synced terminal input
@@ -1643,7 +1643,6 @@ impl Buffer {
 
     #[cfg(test)]
     fn apply_op(&mut self, op: Operation) -> Result<()> {
-        // Apply the operation based on its type.
         match op {
             Operation::Edit(EditOperation {
                 start_id,
@@ -2135,7 +2134,6 @@ impl Buffer {
                 // the loop and find the first fragment that the range does not contain fully.
                 if range.end <= chars_to_fragment_end {
                     ops.push(operation_edit_args.try_into()?);
-                    // We move onto the next range.
                     cur_range = old_ranges.next();
                     // For more precise timestamps on edits (since this loop will take some
                     // time to execute).
@@ -2187,7 +2185,6 @@ impl Buffer {
                 if range_ends_at_fragment_boundary {
                     ops.push(operation_edit_args.try_into()?);
 
-                    // Move onto the next range + start a new edit operation.
                     cur_range = old_ranges.next();
                     if cur_range.is_some() {
                         version = self.tick();
@@ -2592,7 +2589,6 @@ impl Buffer {
                 // We still want to keep track of the fully deleted fragment in our
                 // new SumTree.
                 new_fragments.push(new_fragment);
-                // Move onto the next fragment.
                 cursor.next();
                 // If the range's end lines up with the current fragment's end,
                 // we're done looping and can update our edit operation.

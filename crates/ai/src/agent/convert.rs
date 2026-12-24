@@ -5,8 +5,6 @@ pub enum ConvertToAPITypeError {
     /// This means the value just be ignored during request construction.
     #[error("Ignoring value when constructing API type.")]
     Ignore,
-    #[error("Conversion from type {0} is unimplemented.")]
-    Unimplemented(String),
     #[error("Encountered error converting types for MultiAgentApi request: {0:?}")]
     Other(#[from] anyhow::Error),
 }

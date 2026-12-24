@@ -679,7 +679,6 @@ impl CodeEditorModel {
         };
         let total = self.diff().as_ref(ctx).diff_hunk_count();
 
-        // Cycle down to the end if navigating up at index 0.
         let new_index = if selected_index == total.saturating_sub(1) {
             0
         } else {
@@ -772,7 +771,6 @@ impl CodeEditorModel {
                     (false, String::new())
                 };
 
-                // Prepend '+' for modified lines
                 if modified {
                     content = format!("+{content}");
                 }
@@ -794,7 +792,6 @@ impl CodeEditorModel {
                     .deleted_line_content(line)
                     .unwrap_or_default();
 
-                // Prepend '-' for removed lines
                 content = format!("-{content}");
 
                 LineDiffContent {
@@ -1226,7 +1223,6 @@ impl CodeEditorModel {
             let buffer_snapshot = content.buffer_snapshot();
             let precise_deltas = delta.precise_deltas.clone();
 
-            // Update syntax tree with the delta to trigger syntax tree parsing
             self.syntax_tree.update(ctx, move |syntax_tree, ctx| {
                 syntax_tree.update_internal_state_with_delta(
                     &precise_deltas,
@@ -1240,7 +1236,6 @@ impl CodeEditorModel {
         if let Some(delay_rendering) = &mut self.delay_rendering {
             delay_rendering.edits.push((delta.clone(), buffer_version));
         } else {
-            // Update render state to rebuild the layout
             self.render_state.update(ctx, move |render_state, _| {
                 render_state.add_pending_edit(delta, buffer_version);
             });
@@ -1325,7 +1320,6 @@ impl CodeEditorModel {
         if let Some(context_line) = self.hide_lines_outside_of_active_diff {
             let line_count = self.line_count(ctx);
 
-            // Calculate the visible line ranges (with context)
             let mut visible_ranges: RangeSet<warp_editor::content::text::LineCount> =
                 RangeSet::new();
 
@@ -1800,7 +1794,7 @@ impl CodeEditorModel {
 
     pub fn reset_content(&mut self, state: InitialBufferState, ctx: &mut ModelContext<Self>) {
         self.set_base(state.text, false, ctx);
-        // Line ending is now inferred automatically by Buffer::reset.
+        // Line ending is inferred automatically by Buffer::reset.
         self.reset(state, ctx);
     }
 
@@ -1927,8 +1921,6 @@ impl CodeEditorModel {
     /// Expand the current selection(s) for a visual-mode operation using stored visual tails.
     /// Charwise visual mode includes the character under the block cursor; linewise visual mode
     /// expands to the full line bounds.
-    ///
-    /// This is used by operators to get the actual selection range for visual operations.
     pub fn vim_visual_selection_range(
         &mut self,
         motion_type: MotionType,
@@ -2222,7 +2214,6 @@ impl CodeEditorModel {
                 },
                 ctx,
             );
-            // Update selections to the computed positions
             if let Ok(new_selections) = vec1::Vec1::try_from_vec(new_selections_vec) {
                 self.vim_set_selections(new_selections, AutoScrollBehavior::Selection, ctx);
             }
@@ -2467,7 +2458,6 @@ impl CodeEditorModel {
                                     }
                                 }
                             } else {
-                                // Normal move
                                 head = prev;
                             }
                         }
@@ -3620,7 +3610,6 @@ impl CodeEditorModel {
             );
         }
 
-        // Clear selection after transformation
         self.vim_clear_selections(ctx);
     }
 
@@ -3671,17 +3660,14 @@ impl CodeEditorModel {
         let max_count = line_len.saturating_sub(point.column);
         let chars_to_toggle = u32::min(count, max_count);
 
-        // Select from current cursor position forward by chars_to_toggle
         let new_selections = self.selections(ctx).mapped(|selection| SelectionOffsets {
             head: selection.head,
             tail: selection.head + chars_to_toggle as usize,
         });
         self.vim_set_selections(new_selections, AutoScrollBehavior::None, ctx);
 
-        // Apply toggle-case to the current selections
         self.transform_current_selections_case(CaseTransform::Toggle, ctx);
 
-        // Move the cursor to the right by the number of toggled characters
         if chars_to_toggle > 0 {
             self.vim_move_horizontal_by_offset(
                 chars_to_toggle,
@@ -3832,7 +3818,6 @@ impl CodeEditorModel {
             EditorLineLocation::Collapsed { .. } => location.clone(),
         };
 
-        // Get the new content for the updated location
         let content = if used_fallback {
             LineDiffContent::from_content(line_text.as_str())
         } else {
@@ -3977,9 +3962,7 @@ impl CoreEditorModel for CodeEditorModel {
             &mut ModelContext<Self::T>,
         ),
     {
-        // Use the shared method to compute ranges for deletion
         if let Some(ranges) = self.replacement_range_for_deletion(direction, unit, ctx) {
-            // Check if any range would affect hidden sections
             if ranges.iter().any(|range| {
                 self.hidden_lines
                     .as_ref(ctx)

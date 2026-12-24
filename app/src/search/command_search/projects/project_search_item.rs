@@ -31,7 +31,6 @@ pub struct ProjectSearchItem {
 fn project_display_name(project_path: &str) -> String {
     let path = PathBuf::from(project_path);
 
-    // Try to create a relative path from the user's home directory
     dirs::home_dir()
         .and_then(|home| path.strip_prefix(&home).ok())
         .map(|relative_path| format!("~/{}", relative_path.display()))

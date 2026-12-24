@@ -7,7 +7,6 @@ use futures_util::stream::AbortHandle;
 
 mod native;
 pub use futures_util::future::LocalBoxFuture;
-// Re-export a variety of symbols from the internal implementation modules.
 pub use imp::{BoxFuture, Spawnable, SpawnableOutput, Stream, Timer, TransportStream, block_on};
 use native as imp;
 use thiserror::Error;

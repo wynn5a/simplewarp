@@ -54,7 +54,4 @@ plutil -replace CFBundleIconFile -string "AppIcon" "$APP_BUNDLE_PATH/Contents/In
 plutil -insert CFBundleIconName -string "AppIcon" "$APP_BUNDLE_PATH/Contents/Info.plist" 2>/dev/null || \
   plutil -replace CFBundleIconName -string "AppIcon" "$APP_BUNDLE_PATH/Contents/Info.plist"
 
-# Get the app name from the bundle
-APP_NAME=$(basename "$APP_BUNDLE_PATH" .app)
-
 echo "Icon compiled successfully."

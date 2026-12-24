@@ -540,7 +540,6 @@ impl<'a> Frame<'a> {
             self.render_image_or_icon(Some(image), None);
         }
 
-        // Another iteration for rendering icons.
         for icon in &layer.icons {
             self.render_image_or_icon(None, Some(icon));
         }

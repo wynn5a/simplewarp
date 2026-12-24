@@ -383,7 +383,7 @@ impl BlocklistAIStatusBar {
             return;
         };
 
-        // Show confirmation dialog if summarization is active and feature flag enabled
+        // Show confirmation dialog if summarization is active
         if model.is_conversation_summarization_active(ctx) {
             // If the dialog is already open, treat Ctrl-C as confirm-cancel
             if self.is_summarization_cancel_dialog_open {
@@ -397,7 +397,6 @@ impl BlocklistAIStatusBar {
             return;
         }
 
-        // If summarization isn't active, fall back to canceling the running request/action directly
         self.cancel_active_request_or_action(ctx);
         ctx.notify();
     }
@@ -500,9 +499,7 @@ impl BlocklistAIStatusBar {
     }
 
     fn handle_updated_output(&mut self, output: &AIAgentOutput, ctx: &mut ViewContext<Self>) {
-        // Register element state for reasoning messages and track summarization timing.
         for message in &output.messages {
-            // Track summarization start time and token count when summarization message arrives
             if let AIAgentOutputMessageType::Summarization {
                 finished_duration,
                 summarization_type,
@@ -512,7 +509,6 @@ impl BlocklistAIStatusBar {
                 // Only track conversation summarization, not tool call result summarization
                 if matches!(summarization_type, SummarizationType::ConversationSummary) {
                     if finished_duration.is_none() {
-                        // Starting summarization - record start time and start periodic updates
                         if self.summarization_start_time.is_none() {
                             self.summarization_start_time = Some(instant::Instant::now());
                             self.start_summarization_timer(ctx);
@@ -575,7 +571,7 @@ impl BlocklistAIStatusBar {
                 .is_some_and(|c| c.status().is_in_progress())
             {
                 // No streaming request or pending action, but conversation is still in progress.
-                // This happens when a subagent (e.g., computer use or advice) is running.
+                // This happens when a subagent is running.
                 // Cancel the entire conversation's progress.
                 self.controller.update(ctx, |controller, ctx| {
                     controller.cancel_conversation_progress(
@@ -590,12 +586,10 @@ impl BlocklistAIStatusBar {
 
     /// Starts the periodic timer that updates the summarization UI while summarization is active.
     fn start_summarization_timer(&mut self, ctx: &mut ViewContext<Self>) {
-        // Don't start a new timer if one is already running
         if self.summarization_timer_handle.is_some() {
             return;
         }
 
-        // Start a new timer that keeps the elapsed-time indicator fresh.
         let handle = ctx.spawn(
             async move {
                 Timer::after(Duration::from_secs(1)).await;
@@ -604,10 +598,8 @@ impl BlocklistAIStatusBar {
                 // Clear the handle first so we can restart
                 me.summarization_timer_handle = None;
 
-                // Check if summarization is still active
                 if me.summarization_start_time.is_some() {
                     ctx.notify();
-                    // Restart the timer for the next update
                     me.start_summarization_timer(ctx);
                 }
             },
@@ -666,20 +658,10 @@ impl BlocklistAIStatusBar {
 
     fn update_agent_tip(&mut self, ctx: &mut ViewContext<Self>) {
         if *InputSettings::as_ref(ctx).show_agent_tips {
-            let current_working_directory = self
-                .terminal_model
-                .lock()
-                .active_block_metadata()
-                .current_working_directory()
-                .map(|cwd| cwd.to_string());
-
-            // Update the tip using the model's cooldown-based API
             let tip_model = AITipModel::<AgentTip>::handle(ctx);
             tip_model.update(ctx, |model, model_ctx| {
-                model.maybe_refresh_tip(current_working_directory.as_deref(), model_ctx);
+                model.maybe_refresh_tip(model_ctx);
             });
-
-            // Get the current tip from the model
             self.current_tip = tip_model.as_ref(ctx).current_tip().cloned();
         } else {
             self.current_tip = None;
@@ -1024,9 +1006,6 @@ impl View for BlocklistAIStatusBar {
                 (Some(warping_indicator), true) => warping_indicator,
                 _ => {
                     if agent_view_controller.is_active() {
-                        // The orchestration pill bar in the agent view header
-                        // replaces the legacy child-agent status card rows;
-                        // render only the message bar here.
                         return Flex::column()
                             .with_child(ChildView::new(&self.agent_message_bar).finish())
                             .finish();

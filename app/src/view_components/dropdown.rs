@@ -105,10 +105,7 @@ pub struct Dropdown<A: DropdownItemAction = ()> {
     font_size: Option<f32>,
     padding: Option<Coords>,
     /// Optional override for the top-bar background fill, applied on top
-    /// of the variant's default style. Used by callers that need a
-    /// per-call appearance distinct from the shared `DropdownStyle`
-    /// variants (e.g. orchestrate confirmation card pickers per Figma
-    /// 4340:117057).
+    /// of the variant's default style.
     background: Option<Fill>,
     /// Optional override for the top-bar border fill. See `background`.
     border_color: Option<Fill>,
@@ -122,17 +119,14 @@ pub struct Dropdown<A: DropdownItemAction = ()> {
     /// stack via `add_positioned_overlay_child`, painting it in an
     /// `Overlay` layer that escapes parent clip bounds. When false, the
     /// menu is attached via `add_positioned_child` and paints in the
-    /// parent's Normal layer, the same way other AIBlock-internal
-    /// menus (e.g. the accept-and-autoexecute split-button menu in
-    /// `requested_command.rs` / `code_diff_view.rs`) do.
+    /// parent's Normal layer.
     ///
     /// Setting this to `false` is required for dropdowns rendered
     /// inside a `SelectableArea` whose menu items would otherwise lose
     /// `LeftMouseDown` / `LeftMouseUp` (hover still works) due to an
     /// interaction between `Menu`'s `prevent_interaction_with_other_elements`
     /// full-window hit-recording rect and the surrounding
-    /// `SelectableArea`. Tracked as P1.1 for the orchestrate
-    /// confirmation card pickers.
+    /// `SelectableArea`.
     use_overlay_layer: bool,
     match_menu_width_to_top_bar: bool,
     /// When true, the Dropdown skips rendering the open menu popup internally.
@@ -147,7 +141,6 @@ pub struct Dropdown<A: DropdownItemAction = ()> {
 
 #[derive(Clone)]
 pub struct DropdownItem<A: DropdownItemAction = ()> {
-    /// Text to display for the item
     pub display_text: String,
     /// Constructor for the typed action object
     action: A,
@@ -225,7 +218,6 @@ where
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum DropdownAction {
-    Focus(usize),
     Close,
     SelectActionAndClose(Box<dyn DropdownItemAction>),
     ToggleExpanded,
@@ -525,11 +517,6 @@ where
             .read(ctx, |dropdown, _| dropdown.selected_item())
     }
 
-    fn focus(&mut self, _delta: usize, ctx: &mut ViewContext<Self>) {
-        ctx.focus(&self.dropdown);
-        ctx.notify();
-    }
-
     fn select_action_and_close(
         &mut self,
         action: &dyn DropdownItemAction,
@@ -662,7 +649,6 @@ where
 
     fn handle_action(&mut self, action: &DropdownAction, ctx: &mut ViewContext<Self>) {
         match action {
-            DropdownAction::Focus(delta) => self.focus(*delta, ctx),
             DropdownAction::Close => self.close(ctx),
             DropdownAction::SelectActionAndClose(action) => {
                 self.select_action_and_close(action.as_ref(), ctx)

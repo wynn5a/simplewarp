@@ -531,8 +531,8 @@ impl BlocklistAIActionExecutor {
                 std::backtrace::Backtrace::force_capture()
             );
             if running.is_shell_command_action() {
-                self.shell_command_executor.update(ctx, |executor, ctx| {
-                    executor.cancel_execution(&running.action.id, ctx);
+                self.shell_command_executor.update(ctx, |executor, _| {
+                    executor.cancel_execution(&running.action.id);
                 });
             }
             let result = running.action.action.cancelled_result();

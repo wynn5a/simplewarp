@@ -204,7 +204,6 @@ impl ConversationListView {
             me.sync_list_items(ctx);
         });
 
-        // Editor for the search query.
         let query_editor = ctx.add_typed_action_view(|ctx| {
             let appearance = Appearance::as_ref(ctx);
             let mut editor = EditorView::single_line(
@@ -374,7 +373,6 @@ impl ConversationListView {
         let mut items = Vec::new();
         let has_content = !active_items.is_empty() || !past_items.is_empty();
 
-        // If the section is not empty, add the section header + items.
         if !active_items.is_empty() {
             items.push(ListItem::SectionHeader(ConversationSection::Active));
             if !self
@@ -612,17 +610,14 @@ impl ConversationListView {
         let model = self.view_model.as_ref(ctx);
         let current_ids: std::collections::HashSet<_> = model.current_ids().cloned().collect();
 
-        // Remove stale entries
         self.state_handles
             .item_states
             .retain(|id, _| current_ids.contains(id));
 
-        // Add new entries
         for id in current_ids {
             self.state_handles.item_states.entry(id).or_default();
         }
 
-        // Rebuild list_items with current collapse state
         self.rebuild_list_items(ctx);
 
         // Adjust selection if it's now invalid.
@@ -710,7 +705,7 @@ impl ConversationListView {
 }
 
 /// Renders the zero state for the conversation list view
-/// (i.e. when there are no local or ambient conversations).
+/// (i.e. when there are no conversations).
 fn render_zero_state(
     zero_state_button_mouse_state: MouseStateHandle,
     app: &AppContext,

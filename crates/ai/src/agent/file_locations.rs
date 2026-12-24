@@ -63,7 +63,6 @@ impl FileLocations {
             return;
         }
 
-        // Expand each range by context_line in both directions
         let mut expanded: Vec<Range<usize>> = self
             .lines
             .iter()
@@ -74,10 +73,8 @@ impl FileLocations {
             })
             .collect();
 
-        // Sort by start
         expanded.sort_by_key(|r| r.start);
 
-        // Merge overlapping or adjacent ranges
         let mut merged: Vec<Range<usize>> = Vec::with_capacity(expanded.len());
         for range in expanded {
             if let Some(last) = merged.last_mut() {

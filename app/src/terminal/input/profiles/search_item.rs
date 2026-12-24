@@ -117,7 +117,6 @@ impl SearchItem for ProfileSearchItem {
             )
             .with_clip(ClipConfig::ellipsis());
 
-        // Apply search highlighting to the label.
         if let Some(match_result) = &self.match_result
             && !match_result.matched_indices.is_empty()
         {

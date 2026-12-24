@@ -13,7 +13,6 @@ pub use review_comments::{
 };
 use strum_macros::EnumDiscriminants;
 use uuid::Uuid;
-pub use warp_multi_agent_api::LifecycleEventType;
 use warp_terminal::model::BlockId;
 
 use crate::agent::FileLocations;
@@ -156,10 +155,6 @@ impl AIAgentActionType {
 
     pub fn is_file_glob(&self) -> bool {
         matches!(self, Self::FileGlob { .. } | Self::FileGlobV2 { .. })
-    }
-
-    pub fn is_write_to_shell_command(&self) -> bool {
-        matches!(self, Self::WriteToLongRunningShellCommand { .. })
     }
 
     pub fn cancelled_result(&self) -> AIAgentActionResultType {
@@ -457,10 +452,6 @@ pub enum CommentSide {
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct InsertedCommentLine {
     pub comment_line_range: Range<usize>,
-    /// The diff hunk line range overlaps with the comment line range
-    /// but may not match it exactly. We need this in order to be able
-    /// to find the full diff hunk this comment is attached to.
-    pub diff_hunk_line_range: Range<usize>,
     /// The diff hunk text is needed to find where to attach comments
     /// when line numbers on the local and remote branches have diverged.
     pub diff_hunk_text: String,

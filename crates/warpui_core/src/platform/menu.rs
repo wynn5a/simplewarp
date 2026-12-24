@@ -12,9 +12,6 @@ pub enum MenuItem {
     Services,
 }
 
-// We allow dead_code here because the title is only read when compiling the
-// Mac bits.
-#[allow(dead_code)]
 pub struct Menu {
     pub title: String,
     pub menu_items: Vec<MenuItem>,
@@ -33,7 +30,6 @@ impl Menu {
     }
 }
 
-#[allow(dead_code)]
 pub struct MenuBar {
     pub menus: Vec<Menu>,
 }

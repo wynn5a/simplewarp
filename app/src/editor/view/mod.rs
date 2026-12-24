@@ -3282,9 +3282,8 @@ impl EditorView {
             self.clear_autosuggestion(ctx);
         }
         if input_type.is_ai() {
-            // The server does not return AI query suggestions currently.
-            // If we switched to AI input, clear the next command state.
-            // This way when switching back to shell input, there should be no next command suggestion populated.
+            // There are no AI query suggestions, so clear the next command state. Switching back
+            // to shell input should then populate no next command suggestion.
             self.clear_next_command_state(ctx);
         } else if let Some(command) = self
             .next_command_state(ctx)
@@ -3371,7 +3370,6 @@ impl EditorView {
     pub fn clear_autosuggestion(&mut self, ctx: &mut ViewContext<Self>) {
         self.autosuggestion_state.take();
 
-        // Clear the current autosuggestion from the ignore view
         self.autosuggestion_ignore_view.update(ctx, |view, _ctx| {
             view.set_current_autosuggestion(None);
         });
@@ -3960,7 +3958,6 @@ impl EditorView {
         // When paste handling is delegated, the parent view (e.g. the terminal input) is
         // responsible for processing the paste.
         if !self.delegate_paste_handling {
-            // Read clipboard contents
             let content = ctx.clipboard().read();
 
             let clipboard_content_str = self.clipboard_text_content(content);
@@ -6910,7 +6907,6 @@ impl EditorView {
                 });
             }
 
-            // Add all the new selections to the existing selections.
             for new_selection in new_selections {
                 let ix = editor_model.selection_insertion_index(new_selection.start(), ctx);
                 let mut new_selections = editor_model.selections(ctx).clone();
@@ -6961,7 +6957,6 @@ impl EditorView {
                 .row;
 
             if cursor_row == 0 {
-                // Move to line start
                 self.move_to_line_start(ctx)
             } else {
                 // Move to col min(first_cursor_col, length of first row) on first row
@@ -7013,7 +7008,6 @@ impl EditorView {
                 .row;
 
             if cursor_row == last_row {
-                // Move to line end
                 self.move_to_line_end(ctx)
             } else {
                 // Move to col min(first_cursor_col, length of last row) on last row
@@ -7239,7 +7233,6 @@ impl EditorView {
     ) {
         match event {
             EditorModelEvent::Edited { edit_origin } => {
-                // Update the autosuggestion state after an edit.
                 self.update_autosuggestion_state(ctx);
                 self.vim_maybe_enforce_cursor_line_cap(ctx);
                 self.accept_autosuggestion_keybinding_view

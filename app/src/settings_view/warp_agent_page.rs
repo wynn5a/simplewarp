@@ -2499,7 +2499,6 @@ impl SettingsWidget for ApiKeysWidget {
                 .finish(),
         );
 
-        // Description with Learn more link
         column.add_child(self.render_custom_inference_description(app));
 
         column.add_child(self.render_provider_key_editors(appearance, is_any_ai_enabled, app));

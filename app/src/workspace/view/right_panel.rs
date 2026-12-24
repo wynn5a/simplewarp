@@ -340,7 +340,6 @@ impl CodeReviewState {
             (items, selected_display_name)
         };
 
-        // Now update the dropdown
         if !items.is_empty() {
             self.dropdown.update(ctx, |dropdown, ctx| {
                 dropdown.set_items(items, ctx);
@@ -1072,7 +1071,6 @@ impl RightPanelView {
             )
         });
 
-        // Store in cache
         self.working_directories_model.update(ctx, |model, _ctx| {
             model.store_code_review_view(
                 pane_group_id,

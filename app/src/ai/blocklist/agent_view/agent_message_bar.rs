@@ -286,7 +286,6 @@ impl View for AgentMessageBar {
             mouse_states: &self.mouse_states,
         };
 
-        // Ephemeral messages take highest priority.
         let Some(mut message) = ephemeral_message_model
             .produce_message(args)
             .or_else(|| BootstrappingMessageProducer.produce_message(args))
@@ -303,7 +302,6 @@ impl View for AgentMessageBar {
 
         let right_element = None;
 
-        // Append a Figma MCP chip to the message if applicable.
         match self.figma_button_status(app) {
             Some(FigmaMcpStatus::Installed) => {
                 message.items.push(figma_chip(

@@ -235,7 +235,6 @@ impl AsyncDataSource for CodeCursorDataSource {
         Box::pin(async move {
             let map_err = |_| -> DataSourceRunErrorWrapper { Box::new(CodeSearchError) };
 
-            // Populate cache, get repo path + count, and git-changed files if zero-state
             let init_query = query_text.clone();
             let init = spawner
                 .spawn(move |cache, ctx| {

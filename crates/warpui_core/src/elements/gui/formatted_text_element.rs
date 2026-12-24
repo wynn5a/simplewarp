@@ -88,7 +88,6 @@ const FULL_BULLET: &str = "•";
 const EMPTY_BULLET: &str = "◦";
 const SQUARE_BULLET: &str = "▪";
 
-// Background color for the code block.
 const CODE_BLOCK_BACKGROUND: u32 = 0x00000055;
 const DEFAULT_HYPERLINK_COLOR: u32 = 0x7aa6daff;
 
@@ -1247,7 +1246,6 @@ impl FormattedTextElement {
         start_bound: FormattedTextSelectionLocation,
         end_bound: FormattedTextSelectionLocation,
     ) -> Option<String> {
-        // Handle selection within a single frame
         if start_bound.frame_index == end_bound.frame_index {
             let frame = self.laid_out_text.get(start_bound.frame_index)?;
             let text = frame.get_raw_text();
@@ -1257,10 +1255,8 @@ impl FormattedTextElement {
 
             Some(char_slice(text, start_glyph_index, end_glyph_index)?.to_owned())
         } else {
-            // Handle selection across multiple frames
             let mut result = String::new();
 
-            // Handle start frame
             let start_frame = self.laid_out_text.get(start_bound.frame_index)?;
             let start_text = start_frame.get_raw_text();
 
@@ -1272,7 +1268,6 @@ impl FormattedTextElement {
                 result.push_str(&start_text[start_byte_index..]);
             }
 
-            // Handle middle frames
             for frame in self
                 .laid_out_text
                 .iter()
@@ -1284,7 +1279,6 @@ impl FormattedTextElement {
                 result.push_str(text);
             }
 
-            // Handle end frame
             let end_frame = self.laid_out_text.get(end_bound.frame_index)?;
             let end_text = end_frame.get_raw_text();
             let end_glyph_index = end_bound.glyph_index.min(end_text.chars().count());
@@ -2139,7 +2133,6 @@ impl Element for FormattedTextElement {
 
         // Add indent by moving origin point of the frame.
         for laid_out_frame in &mut self.laid_out_text {
-            // Get the x-offset for this laid out frame.
             let x_offset = laid_out_frame.calculate_x_offset(
                 self.font_size,
                 mut_origin.x(),
@@ -2188,7 +2181,6 @@ impl Element for FormattedTextElement {
                     ctx.scene
                         .set_location_for_panic_logging(self.constructor_location);
 
-                    // Draw code block rectangle.
                     ctx.scene
                         .draw_rect_with_hit_recording(RectF::new(
                             curr_origin,
@@ -2222,7 +2214,6 @@ impl Element for FormattedTextElement {
             mut_origin += vec2f(0., frame_height);
         }
 
-        // Draw selection if there is one
         if let Some(point_ranges) = self.calculate_point_ranges(ctx.current_selection) {
             for (start, end) in point_ranges {
                 self.draw_selection(start, end, ctx);
@@ -2324,7 +2315,6 @@ impl SelectableElement for FormattedTextElement {
             return None;
         }
 
-        // Ensure start comes before end
         let (selection_start, selection_end) = if start_bound.frame_index > end_bound.frame_index
             || (start_bound.frame_index == end_bound.frame_index
                 && start_bound.glyph_index > end_bound.glyph_index)

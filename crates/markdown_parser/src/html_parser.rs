@@ -124,7 +124,6 @@ fn type_matches(attributes: &[Attribute], value: &str) -> bool {
     get_attribute(attributes, "type") == Some(value)
 }
 
-// Top-level function to parse a HTML string into a FormattedText document.
 pub fn parse_html(html: &str) -> Result<FormattedText> {
     let opts = ParseOpts {
         tree_builder: TreeBuilderOpts {
@@ -134,14 +133,12 @@ pub fn parse_html(html: &str) -> Result<FormattedText> {
         ..Default::default()
     };
 
-    // Parse the document into a Dom element tree.
     let dom = parse_document(RcDom::default(), opts)
         .from_utf8()
         .read_from(&mut html.as_bytes())?;
 
     let mut result = VecDeque::new();
 
-    // Top-level nodes to visit.
     let mut nodes: Vec<(Rc<Node>, Option<ListArg>)> = Vec::new();
     nodes.push((Rc::clone(&dom.document), None));
     let mut pending_inline_nodes = Vec::new();
@@ -262,7 +259,6 @@ pub fn parse_html(html: &str) -> Result<FormattedText> {
                     pending_inline_nodes.clear();
                 }
 
-                // Update styling based on the node's attribute.
                 decorated_styling.update_with_attributes(&attrs.borrow());
 
                 result.push_back(match node_name.as_str() {

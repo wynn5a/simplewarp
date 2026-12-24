@@ -326,7 +326,6 @@ impl<T: SegmentedControlOption> View for SegmentedControl<T> {
                 .finish(),
         );
 
-        // Apply styles from UiComponentStyles
         if let Some(background) = self.styles.background {
             container = container.with_background(background);
         }

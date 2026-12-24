@@ -63,9 +63,6 @@ pub struct ActionButton {
     custom_height: Option<f32>,
     theme: Arc<dyn ActionButtonTheme>,
 
-    /// If `true`, this button triggers a dropdown menu, so we add a chevron icon to the right.
-    has_menu: bool,
-
     click_handler: Option<Arc<ClickHandler>>,
 
     cached_keystroke: Option<Keystroke>,
@@ -167,11 +164,8 @@ pub enum ButtonSize {
     Small,
     XSmall,
     InlineActionHeader,
-    InputPrompt,
     /// Sizing for buttons at the bottom of the UDI.
     UDIButton,
-    /// Sizing for prompt chips in the UDI.
-    UDIPromptChip,
     /// Sizing for buttons in the agent view input.
     AgentInputButton,
 }
@@ -218,7 +212,6 @@ impl ActionButton {
             tooltip: None,
             tooltip_sublabel: None,
             tooltip_max_height: None,
-            has_menu: false,
             size: Default::default(),
             max_label_width: None,
             width: None,
@@ -305,11 +298,6 @@ impl ActionButton {
     pub fn clear_adjoined_side(&mut self, ctx: &mut ViewContext<Self>) {
         self.adjoined_side = None;
         ctx.notify();
-    }
-
-    pub fn with_menu(mut self, has_menu: bool) -> Self {
-        self.has_menu = has_menu;
-        self
     }
 
     pub fn on_click<F>(mut self, handler: F) -> Self
@@ -502,11 +490,7 @@ impl ActionButton {
 
         let tooltip_element = tooltip_box.finish();
 
-        // In the input, buttons have a negative margin to ensure they stay within size
-        // constraints of the prompt. We have to propagate this to the tooltip to ensure
-        // it's still positioned correctly.
-        let y_offset =
-            self.size.tooltip_offset() + self.size.negative_vertical_margin().unwrap_or_default();
+        let y_offset = self.size.tooltip_offset();
 
         let positioning = match self
             .tooltip_positioning_provider
@@ -614,7 +598,6 @@ impl View for ActionButton {
             // Set once an element has been added to the row, to simplify spacing with conditional elements.
             let mut has_preceding_element = false;
 
-            // Helper closure to render the keybinding
             let render_keybinding = |row: &mut Flex, has_preceding: bool| {
                 if let Some(shortcut) = self.cached_keystroke.as_ref() {
                     let mut margin = Coords::default();
@@ -623,7 +606,6 @@ impl View for ActionButton {
                     }
 
                     if self.compact_keybinding {
-                        // Compact mode: render as plain text without boxes
                         let shortcut_color = appearance
                             .theme()
                             .disabled_text_color(appearance.theme().surface_1())
@@ -646,7 +628,6 @@ impl View for ActionButton {
                                 .finish(),
                         );
                     } else {
-                        // Standard mode: render with individual key boxes
                         let shortcut_styles = UiComponentStyles {
                             margin: Some(margin),
                             padding: Some(Coords::uniform(1.)),
@@ -743,24 +724,8 @@ impl View for ActionButton {
             }
 
             // Render keybinding after label (default position) if not already rendered before
-            if !self.keybinding_before_label && render_keybinding(&mut row, has_preceding_element) {
-                has_preceding_element = true;
-            }
-
-            if self.has_menu {
-                let icon_size = self.size.icon_size(appearance, app);
-                row.add_child(
-                    Container::new(
-                        ConstrainedBox::new(
-                            Icon::ChevronDown.to_warpui_icon(text_color.into()).finish(),
-                        )
-                        .with_width(icon_size)
-                        .with_height(icon_size)
-                        .finish(),
-                    )
-                    .with_margin_left(if has_preceding_element { 4. } else { 0. })
-                    .finish(),
-                )
+            if !self.keybinding_before_label {
+                render_keybinding(&mut row, has_preceding_element);
             }
 
             let corner_radius = match self.adjoined_side {
@@ -892,12 +857,7 @@ impl View for ActionButton {
             }
         }
 
-        match self.size.negative_vertical_margin() {
-            None => hoverable.finish(),
-            Some(negative_margin) => Container::new(hoverable.finish())
-                .with_vertical_margin(negative_margin)
-                .finish(),
-        }
+        hoverable.finish()
     }
 }
 
@@ -1240,9 +1200,7 @@ impl ButtonSize {
             ButtonSize::Small => 14.,
             ButtonSize::XSmall => 14.,
             ButtonSize::InlineActionHeader => appearance.monospace_font_size(),
-            ButtonSize::InputPrompt => appearance.monospace_font_size(),
             ButtonSize::UDIButton => appearance.monospace_font_size() - 1.0,
-            ButtonSize::UDIPromptChip => appearance.monospace_font_size() - 1.0,
             ButtonSize::AgentInputButton => app.font_cache().line_height(
                 appearance.monospace_font_size(),
                 DEFAULT_UI_LINE_HEIGHT_RATIO / 1.4,
@@ -1256,9 +1214,7 @@ impl ButtonSize {
             ButtonSize::Small => 12.,
             ButtonSize::XSmall => 12.,
             ButtonSize::InlineActionHeader => appearance.monospace_font_size() - 2.,
-            ButtonSize::InputPrompt => appearance.monospace_font_size(),
             ButtonSize::UDIButton => appearance.monospace_font_size() - 1.0,
-            ButtonSize::UDIPromptChip => appearance.monospace_font_size() - 1.0,
             ButtonSize::AgentInputButton => appearance.monospace_font_size() - 1.0,
         }
     }
@@ -1269,9 +1225,7 @@ impl ButtonSize {
             ButtonSize::Small => Properties::default().weight(Weight::Semibold),
             ButtonSize::XSmall => Properties::default().weight(Weight::Normal),
             ButtonSize::InlineActionHeader => Properties::default().weight(Weight::Semibold),
-            ButtonSize::InputPrompt => Properties::default(),
             ButtonSize::UDIButton => Properties::default(),
-            ButtonSize::UDIPromptChip => Properties::default().weight(Weight::Semibold),
             ButtonSize::AgentInputButton => Properties::default(),
         }
     }
@@ -1283,9 +1237,7 @@ impl ButtonSize {
             ButtonSize::Small => 4.,
             ButtonSize::XSmall => 4.,
             ButtonSize::InlineActionHeader => 6.,
-            ButtonSize::InputPrompt => 5.,
             ButtonSize::UDIButton => 5.,
-            ButtonSize::UDIPromptChip => 4.,
             ButtonSize::AgentInputButton => 4.,
         }
     }
@@ -1335,24 +1287,10 @@ impl ButtonSize {
                 padding: Some(Coords::default()),
                 ..Default::default()
             },
-            ButtonSize::InputPrompt => UiComponentStyles {
-                font_size: Some(appearance.monospace_font_size() - 4.),
-                width: Some(appearance.monospace_font_size() * DEFAULT_UI_LINE_HEIGHT_RATIO),
-                height: Some(appearance.monospace_font_size() * DEFAULT_UI_LINE_HEIGHT_RATIO),
-                padding: Some(Coords::default()),
-                ..Default::default()
-            },
             ButtonSize::UDIButton => UiComponentStyles {
                 font_size: Some(appearance.monospace_font_size() - 4.),
                 width: Some(appearance.monospace_font_size() * DEFAULT_UI_LINE_HEIGHT_RATIO),
                 height: Some(appearance.monospace_font_size() * DEFAULT_UI_LINE_HEIGHT_RATIO),
-                padding: Some(Coords::default()),
-                ..Default::default()
-            },
-            ButtonSize::UDIPromptChip => UiComponentStyles {
-                font_size: Some(appearance.monospace_font_size() - 4.),
-                width: Some(appearance.monospace_font_size()),
-                height: Some(appearance.monospace_font_size()),
                 padding: Some(Coords::default()),
                 ..Default::default()
             },
@@ -1378,14 +1316,7 @@ impl ButtonSize {
             // Should be 24px high at a 14px font size, and scale accordingly.
             ButtonSize::InlineActionHeader => 10. + appearance.monospace_font_size(),
             // Should be 20px high at a 14px font size, and scale accordingly.
-            ButtonSize::InputPrompt => 6. + appearance.monospace_font_size(),
             ButtonSize::UDIButton => 6. + appearance.monospace_font_size(),
-            ButtonSize::UDIPromptChip => {
-                // Add 1 to the vertical padding to account for the border.
-                let vertical_padding =
-                    1. + crate::context_chips::spacing::UDI_CHIP_VERTICAL_PADDING;
-                2. * vertical_padding + self.font_size(appearance)
-            }
             ButtonSize::AgentInputButton => {
                 // Add 1 to the vertical padding to account for the border.
                 let vertical_padding =
@@ -1398,20 +1329,6 @@ impl ButtonSize {
         }
     }
 
-    /// An optional negative margin for buttons rendered in small spaces like the prompt.
-    fn negative_vertical_margin(&self) -> Option<f32> {
-        match self {
-            ButtonSize::Default => None,
-            ButtonSize::Small => None,
-            ButtonSize::XSmall => None,
-            ButtonSize::InlineActionHeader => None,
-            ButtonSize::InputPrompt => Some(-2.),
-            ButtonSize::UDIButton => None,
-            ButtonSize::UDIPromptChip => None,
-            ButtonSize::AgentInputButton => None,
-        }
-    }
-
     /// Horizontal padding around the button contents.
     fn button_horizontal_padding(&self) -> f32 {
         match self {
@@ -1419,9 +1336,8 @@ impl ButtonSize {
             ButtonSize::Small => 8.,
             ButtonSize::XSmall => 6.,
             ButtonSize::InlineActionHeader => 8.,
-            ButtonSize::InputPrompt => 4.,
             ButtonSize::UDIButton => 4.,
-            ButtonSize::UDIPromptChip | ButtonSize::AgentInputButton => {
+            ButtonSize::AgentInputButton => {
                 crate::context_chips::spacing::UDI_CHIP_HORIZONTAL_PADDING
             }
         }
@@ -1434,10 +1350,8 @@ impl ButtonSize {
             ButtonSize::Small => -4.,
             ButtonSize::XSmall => -4.,
             ButtonSize::InlineActionHeader => -4.,
-            // Account for the negative margin on prompt buttons.
-            ButtonSize::InputPrompt => -8.,
             ButtonSize::UDIButton => -8.,
-            ButtonSize::UDIPromptChip | ButtonSize::AgentInputButton => -8.,
+            ButtonSize::AgentInputButton => -8.,
         }
     }
 }

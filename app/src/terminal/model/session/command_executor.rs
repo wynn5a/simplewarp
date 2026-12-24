@@ -82,7 +82,6 @@ pub trait CommandExecutor: Send + Sync + Debug {
     fn supports_parallel_command_execution(&self) -> bool;
 }
 
-#[allow(unused_variables)]
 pub fn new_command_executor_for_session(
     session_info: &SessionInfo,
     executor_command_tx: &Sender<ExecutorCommandEvent>,
@@ -305,7 +304,6 @@ pub mod testing {
                 command_process.envs(&environment_variables);
             }
 
-            // Set the current dir, if any.
             if let Some(current_directory_path) = current_directory_path {
                 command_process.current_dir(current_directory_path);
             }

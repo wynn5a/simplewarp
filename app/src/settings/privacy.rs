@@ -180,11 +180,9 @@ impl PrivacySettings {
     /// Initializes the custom secret regex list with the default regexes.
     /// This will only be executed once per user, and only if they haven't already initialized.
     pub fn initialize_default_regexes_once(&mut self, ctx: &mut ModelContext<Self>) {
-        // Only initialize if we haven't done so before
         if !*self.has_initialized_default_secret_regexes.value() {
             self.add_all_recommended_regex(ctx);
 
-            // Mark as initialized
             if self
                 .has_initialized_default_secret_regexes
                 .set_value(true, ctx)

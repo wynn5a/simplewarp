@@ -78,7 +78,6 @@ impl SyncDataSource for ConversationDataSource {
                 })
                 .collect()
         } else {
-            // Fuzzy match on conversation title.
             all_conversations
                 .into_iter()
                 .enumerate()

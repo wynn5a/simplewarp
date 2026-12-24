@@ -86,12 +86,10 @@ impl BlocklistAIHistoryModel {
         &self,
         conversation_id: AIConversationId,
     ) -> warpui::r#async::BoxFuture<'static, Option<Box<AIConversation>>> {
-        // First check if the conversation is already in memory
         if let Some(conversation) = self.conversations_by_id.get(&conversation_id) {
             return box_future(futures::future::ready(Some(Box::new(conversation.clone()))));
         }
 
-        // Check metadata to determine the source
         let Some(metadata) = self
             .all_conversations_metadata
             .get(&conversation_id)
@@ -102,7 +100,6 @@ impl BlocklistAIHistoryModel {
         };
 
         if metadata.has_local_data {
-            // Load from local database synchronously
             let result = self
                 .load_conversation_from_db(&conversation_id)
                 .map(Box::new);
@@ -126,12 +123,10 @@ impl BlocklistAIHistoryModel {
         &self,
         conversation_id: &AIConversationId,
     ) -> Option<AIConversation> {
-        // First check if the conversation is in memory
         if let Some(conversation) = self.conversations_by_id.get(conversation_id) {
             return Some(conversation.clone());
         }
 
-        // If not in memory, try to load from the database
         {
             let persisted_ai_conversation = self.db_connection.clone().and_then(|conn| {
                 let mut conn = conn.lock().ok()?;
@@ -151,7 +146,6 @@ impl BlocklistAIHistoryModel {
                 }
             });
 
-            // Convert the persisted conversation to an AIConversation
             if let Some(persisted_conversation) = persisted_ai_conversation
                 && let Some(conversation) =
                     convert_persisted_conversation_to_ai_conversation(persisted_conversation)

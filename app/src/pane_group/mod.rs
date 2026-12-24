@@ -453,7 +453,6 @@ pub enum Event {
     MaximizePaneToggled,
     /// Refresh the workspace-level active session state.
     ActiveSessionChanged,
-    FocusPaneGroup,
     FocusPane {
         pane_to_focus: PaneId,
     },
@@ -528,7 +527,6 @@ pub enum Event {
     },
     OpenThemeChooser,
     InvalidatedActiveConversation,
-    OpenConversationHistory,
     OpenMCPSettingsPage {
         page: Option<MCPServersSettingsPage>,
     },
@@ -893,7 +891,6 @@ impl PaneGroup {
         split_ratio: f32,
     ) -> Direction {
         let size = self.size(ctx);
-        // The new width if split horizontally.
         let new_width = size.x() / (self.num_splits_at_root(SplitDirection::Horizontal) + 1) as f32;
         let new_height = size.y();
 
@@ -1096,7 +1093,6 @@ impl PaneGroup {
 
                 let has_commands = !commands.is_empty();
 
-                // Runs saved commands on start.
                 if has_commands {
                     let command_queue = commands.into_iter().map(|cmd| cmd.exec).collect();
                     view.update(ctx, |terminal, ctx| {
@@ -1732,12 +1728,10 @@ impl PaneGroup {
         let focused_pane_id = self.focused_pane_id(ctx);
 
         {
-            // If the focused pane is a code pane, return the selected text from the code view.
             if focused_pane_id.is_code_pane() {
                 let text = self
                     .downcast_pane_by_id::<CodePane>(focused_pane_id)
                     .and_then(|pane| pane.file_view(ctx).as_ref(ctx).selected_text(ctx));
-                // If the text is not empty and does not contain a newline, return early.
                 if text.as_ref().is_some_and(|t| !t.is_empty()) {
                     return text;
                 }
@@ -1844,12 +1838,10 @@ impl PaneGroup {
             .pane_contents
             .iter()
             .filter_map(|(pane_id, pane_content)| {
-                // Skip panes that are hidden for undo close
                 if self.panes.is_hidden_closed_pane(pane_id) {
                     return None;
                 }
 
-                // Only consider terminal panes
                 pane_content.as_any().downcast_ref::<TerminalPane>()
             })
             .filter_map(|session_data| {
@@ -2581,7 +2573,6 @@ impl PaneGroup {
     }
 
     pub fn close_pane(&mut self, pane_id: PaneId, ctx: &mut ViewContext<Self>) {
-        // Don't close a pane that doesn't exist
         if !self.pane_contents.contains_key(&pane_id) {
             return;
         }
@@ -2628,9 +2619,7 @@ impl PaneGroup {
         pane_to_focus: PaneId,
         ctx: &mut ViewContext<Self>,
     ) {
-        // Check if this is a temporary replacement that should be reverted
         if self.panes.is_temporary_replacement(pane_id) {
-            // Remove the replacement pane and focus the original pane
             let focused_pane_id = self
                 .close_temporary_replacement_pane(pane_id, ctx)
                 .unwrap_or(pane_to_focus);
@@ -2639,7 +2628,6 @@ impl PaneGroup {
             });
             ctx.notify();
         } else {
-            // Normal pane close behavior
             self.close_pane(pane_id, ctx);
             ctx.emit(Event::FocusPane { pane_to_focus });
         }
@@ -2683,7 +2671,6 @@ impl PaneGroup {
         is_temporary: bool,
         ctx: &mut ViewContext<Self>,
     ) -> bool {
-        // Ensure original pane exists before attempting replacement
         if !self.pane_contents.contains_key(&original_pane_id) {
             report_error!(
                 "Attempted to replace pane that doesn't exist in contents",
@@ -2704,12 +2691,10 @@ impl PaneGroup {
             .replace_pane(original_pane_id, replacement_pane_id, is_temporary);
 
         if success {
-            // For permanent replacements, clean up the original pane
             if !is_temporary {
                 self.clean_up_pane(original_pane_id, ctx);
                 self.pane_contents.remove(&original_pane_id);
             }
-            // Focus the replacement pane to ensure proper user interaction
             self.focus_pane_by_id(replacement_pane_id, ctx);
         } else {
             // If tree replacement failed, clean up the replacement pane we just created
@@ -2739,7 +2724,6 @@ impl PaneGroup {
         self.pane_contents.remove(&replacement_pane_id);
 
         if let Some(original_id) = original_pane_id {
-            // Focus the original pane to ensure proper user interaction
             self.focus_pane_by_id(original_id, ctx);
         }
 
@@ -2756,7 +2740,6 @@ impl PaneGroup {
         use crate::code::editor_management::CodeSource;
         use crate::pane_group::CodePane;
 
-        // Use the provided source if available, or construct from the path.
         let source = source.unwrap_or(CodeSource::FileTree { location: path });
 
         let code_pane = CodePane::new(source, None, ctx);
@@ -2777,9 +2760,7 @@ impl PaneGroup {
         source: Option<crate::code::editor_management::CodeSource>,
         ctx: &mut ViewContext<Self>,
     ) {
-        // Get the active session to pass to the FilePane, if any
         let session = self.active_session_view(ctx).and_then(|view| {
-            // Use the active session if it's local
             let view_ref = view.as_ref(ctx);
             if view_ref.active_session_is_local(ctx) == Some(true) {
                 view_ref
@@ -2890,7 +2871,6 @@ impl PaneGroup {
     pub fn set_title(&mut self, title: &str, ctx: &mut ViewContext<Self>) {
         self.custom_title = Some(title.to_string()).filter(|t| !t.is_empty());
 
-        // refocus on the focused pane
         if let Some(pane) = self.focused_pane_content(ctx) {
             pane.focus(ctx);
         }
@@ -2899,7 +2879,6 @@ impl PaneGroup {
     pub fn clear_title(&mut self, ctx: &mut ViewContext<Self>) {
         self.custom_title = None;
 
-        // refocus on the focused pane
         if let Some(pane) = self.focused_pane_content(ctx) {
             pane.focus(ctx);
         }
@@ -3029,7 +3008,7 @@ impl PaneGroup {
         }
     }
 
-    /// Clean up a close-hidden pane completely (used when grace period expires)
+    /// Clean up a close-hidden pane completely.
     /// Returns true if the pane was successfully cleaned up, false if it was already cleaned up
     pub fn cleanup_closed_pane(&mut self, pane_id: PaneId, ctx: &mut ViewContext<Self>) -> bool {
         self.panes.remove_hidden_pane(pane_id);
@@ -3045,8 +3024,6 @@ impl PaneGroup {
             log::warn!("Attempted to cleanup pane {pane_id} but it was not found in the tree");
         }
         self.pane_contents.remove(&pane_id);
-        // Drop any transitive-share tracking entry for this pane so the
-        // map doesn't accumulate stale ids.
 
         ctx.notify();
         ctx.emit(Event::TerminalViewStateChanged);
@@ -3162,7 +3139,6 @@ impl PaneGroup {
     }
 
     /// Returns of the ID of the previous pane, like iTerm does
-    /// Specifically used in the navigate_prev_pane function
     fn prev_pane_id_navigation(&self, current_pane: PaneId) -> Option<PaneId> {
         let pane_ids = self.panes.visible_pane_ids();
         if pane_ids.is_empty() {
@@ -3580,7 +3556,6 @@ impl PaneGroup {
     }
 
     /// Creates a loading terminal view with MockTerminalManager in loading state.
-    /// This is used by both `new_for_conversation_transcript_viewer_loading` and `create_loading_terminal_pane`.
     fn create_loading_terminal_manager_and_view(
         view_bounds_size: Vector2F,
         window_id: WindowId,
@@ -3705,7 +3680,6 @@ impl PaneGroup {
             ctx,
         );
 
-        // Use replace_pane to swap loading pane with new terminal pane
         self.replace_pane(loading_pane_id, pane_data, false, ctx)
     }
 
@@ -3844,7 +3818,6 @@ impl PaneGroup {
 
         let _ = self.add_pane(direction, base_pane_id, Box::new(pane_data), true, ctx);
 
-        // Enter agent view if default session mode is Agent and AI is enabled
         if should_immediately_enter_agent_view {
             view.update(ctx, |terminal_view, ctx| {
                 terminal_view.enter_agent_view_for_new_conversation(
@@ -3885,7 +3858,6 @@ impl PaneGroup {
             .expect("Just inserted pane");
 
         if !self.try_attach_pane(pane.as_ref(), ctx) {
-            // Remove the pane we didn't end up attaching the pane.
             self.pane_contents.remove(&pane_id);
             return None;
         }
@@ -4207,7 +4179,6 @@ impl PaneGroup {
         });
 
         ctx.emit(Event::PaneTitleUpdated);
-        // Update the active session if the newly focused pane is a terminal pane.
         if let Some(terminal_pane_id) = id.as_terminal_pane_id() {
             self.focus_state.update(ctx, |focus_state, ctx| {
                 focus_state.set_active_session(Some(terminal_pane_id), ctx);
@@ -4323,7 +4294,6 @@ impl PaneGroup {
     /// Attaches a pane and does some post-attach work. All internal pane attachments
     /// should go through this API.
     pub fn attach_pane(&self, pane: &dyn AnyPaneContent, ctx: &mut ViewContext<Self>) {
-        // Attach the pane.
         let pane = pane.as_pane();
         let focus_handle = focus_state::PaneFocusHandle::new(pane.id(), self.focus_state.clone());
         pane.attach(self, focus_handle, ctx);
@@ -4403,7 +4373,6 @@ impl PaneGroup {
     }
 
     /// Get all terminal CWDs for this pane group.
-    /// This is used by the Workspace to refresh the active directories model.
     pub fn terminal_view_working_directories<'a>(
         &'a self,
         ctx: &'a AppContext,
@@ -4416,7 +4385,6 @@ impl PaneGroup {
     }
 
     /// Get all code editor paths (local and remote) for this pane group.
-    /// This is used by the Workspace to refresh the active directories model.
     pub fn code_view_paths<'a>(
         &'a self,
         ctx: &'a AppContext,

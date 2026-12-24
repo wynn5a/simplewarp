@@ -20,7 +20,6 @@ use crate::context_chips::display_chip::{DisplayChipAction, PromptChipShellComma
 use crate::terminal::input::MenuPositioningProvider;
 use crate::terminal::model_events::ModelEventDispatcher;
 
-/// A view for displaying the prompt.
 pub struct PromptDisplay {
     prompt: ModelHandle<PromptType>,
     display_chips: Vec<ViewHandle<DisplayChip>>,
@@ -63,14 +62,10 @@ impl PromptDisplay {
     ) -> Self {
         ctx.observe(&prompt, |me, _, ctx| me.handle_prompt_change(ctx));
 
-        // Subscribe to AI input model changes to trigger re-render when input mode changes
-        ctx.subscribe_to_model(&ai_input_model, |_me, _model, event, ctx| {
-            match event {
-                BlocklistAIInputEvent::InputTypeChanged { .. }
-                | BlocklistAIInputEvent::LockChanged { .. } => {
-                    // Trigger re-render to update chip visibility based on new input mode
-                    ctx.notify();
-                }
+        ctx.subscribe_to_model(&ai_input_model, |_me, _model, event, ctx| match event {
+            BlocklistAIInputEvent::InputTypeChanged { .. }
+            | BlocklistAIInputEvent::LockChanged { .. } => {
+                ctx.notify();
             }
         });
 
@@ -204,7 +199,6 @@ impl PromptDisplay {
     ) {
         self.session_context = session_context.clone();
 
-        // Update all existing display chips with the new session context
         for chip_view in &self.display_chips {
             chip_view.update(ctx, |chip, chip_ctx| {
                 chip.update_session_context(session_context.clone(), chip_ctx);
@@ -267,7 +261,6 @@ impl View for PromptDisplay {
 
     fn on_focus(&mut self, focus_ctx: &FocusContext, ctx: &mut ViewContext<Self>) {
         if focus_ctx.is_self_focused() {
-            // Try to focus any open menu in the display chips
             for chip_view in &self.display_chips {
                 let menu_focused =
                     chip_view.update(ctx, |chip, chip_ctx| chip.try_focus_open_menu(chip_ctx));

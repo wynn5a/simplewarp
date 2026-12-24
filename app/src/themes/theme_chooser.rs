@@ -165,10 +165,8 @@ fn theme_chooser_items(theme_config: &WarpThemeConfig) -> Vec<ThemeChooserItem> 
     let mut theme_items: Vec<ThemeChooserItem> = theme_config
         .theme_items()
         .filter(|(key, _)| match key {
-            // The referral reward themes were unlocked by referring other users,
-            // which needed a Warp account. Nothing can unlock them now.
+            // Unlocking the referral reward themes needs a Warp account, so nothing can unlock them.
             ThemeKind::SentReferralReward | ThemeKind::ReceivedReferralReward => false,
-            // All other themes should show up always
             _ => true,
         })
         .map(|(key, theme)| ThemeChooserItem::new(key.clone(), theme.clone()))
@@ -484,12 +482,10 @@ impl ThemeChooser {
 
         let index = match &*self.selected_theme {
             None => 0,
-            Some(selected_kind) => {
-                match self.theme_position(selected_kind.clone()) {
-                    None => 0, // selected element is not visible
-                    Some(index) => (index + 1).min(self.visible_theme_count() - 1),
-                }
-            }
+            Some(selected_kind) => match self.theme_position(selected_kind.clone()) {
+                None => 0,
+                Some(index) => (index + 1).min(self.visible_theme_count() - 1),
+            },
         };
         self.list_state.scroll_to(index);
         self.select_and_save_theme(&self.selected_theme(index), ctx);

@@ -102,10 +102,8 @@ impl ModelEventDispatcher {
                 handled_after_inband,
                 env_vars,
             }) => {
-                // Update the active session to the one that corresponds to the received SessionId.
                 self.active_session_id = session_id;
 
-                // Update the active session's environment variables
                 if let Some(session_id) = session_id {
                     // We set the environment variables here, which triggers the prompt to refresh
                     // as certain chips depend on environment variables. We specifically want to

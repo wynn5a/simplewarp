@@ -151,7 +151,6 @@ impl ConversationSearchItem {
             )
             .with_color(highlight_state.sub_text_fill(appearance).into_solid());
 
-            // Apply highlights for the search query's matching indices.
             let highlight = Highlight::new()
                 .with_properties(Properties::default().weight(Weight::Bold))
                 .with_foreground_color(highlight_state.main_text_fill(appearance).into_solid());
@@ -173,15 +172,12 @@ impl ConversationSearchItem {
                 );
             }
 
-            // Add the conversation title and initial user query to the left container.
             left_container = left_container
                 .with_child(conversation_title_element.finish())
                 .with_child(initial_query_element.finish());
         } else {
-            // When the search query is empty, we only show the conversation's title and working directory.
             left_container = left_container.with_child(conversation_title_element.finish());
         }
-        // In all cases, we show the conversation's working directory last.
         left_container = left_container.with_child(working_directory_element.finish());
 
         let last_updated = format_approx_duration_from_now(conversation.last_updated());

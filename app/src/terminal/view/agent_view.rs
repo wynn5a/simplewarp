@@ -206,7 +206,6 @@ impl TerminalView {
                     conversation_id,
                 );
 
-            // Persist the updated visibility for each modified block
             if let Some(sender) = GlobalResourceHandlesProvider::as_ref(ctx)
                 .get()
                 .model_event_sender

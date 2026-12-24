@@ -117,7 +117,6 @@ impl PtyRecorder {
     fn start_recording(&mut self, ctx: &mut ModelContext<Self>) -> Option<&Path> {
         use std::fs;
 
-        // Stop any existing recording first.
         self.stop_recording();
 
         let pty_reads_rx = self.pty_reads_rx.as_ref()?;

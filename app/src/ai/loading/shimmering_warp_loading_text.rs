@@ -24,10 +24,8 @@ pub fn shimmering_warp_loading_text(
     let base_color = theme.disabled_text_color(theme.surface_1()).into_solid();
     let shimmer_color = theme.main_text_color(theme.surface_1()).into_solid();
 
-    // Hardcoded shimmer config for consistent animation
     let config = ShimmerConfig::default();
 
-    // Create a single shimmering element with glyph and text
     ShimmeringTextElement::new(
         format!("{} {}", WARP_GLYPH, text.into()),
         appearance.ui_font_family(),

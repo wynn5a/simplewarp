@@ -6079,7 +6079,6 @@ fn test_vim_comma_forward_at_number_repeat() {
         });
 
         editor.update(&mut app, |view, ctx| {
-            // Move back to the end of the line.
             view.move_to_line_end(ctx);
 
             // Move to the last occurrence.
@@ -6174,7 +6173,6 @@ fn test_vim_comma_forward_before_number_repeat() {
         });
 
         editor.update(&mut app, |view, ctx| {
-            // Move back to the end of the line.
             view.move_to_line_end(ctx);
 
             // Move to the 3rd-to-last occurrence.
@@ -6254,7 +6252,6 @@ fn test_vim_comma_backward_at_number_repeat() {
         });
 
         editor.update(&mut app, |view, ctx| {
-            // Move back to the start of the line.
             view.move_to_line_start(ctx);
 
             // Move to the first occurrence.
@@ -6346,7 +6343,6 @@ fn test_vim_comma_backward_before_number_repeat() {
         });
 
         editor.update(&mut app, |view, ctx| {
-            // Move back to the start of the line.
             view.move_to_line_start(ctx);
 
             // Move to the first occurrence.

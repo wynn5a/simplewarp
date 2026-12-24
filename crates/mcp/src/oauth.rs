@@ -361,7 +361,6 @@ pub async fn make_authenticated_client(
         log::warn!("Failed to emit RequiresAuthentication state: {err:?}");
     }
 
-    // Wait for the authorization code from the OAuth callback channel.
     let oauth_result = callback_receiver
         .recv()
         .await
@@ -376,7 +375,6 @@ pub async fn make_authenticated_client(
         }
     };
 
-    // Handle the callback with the received authorization code and CSRF token.
     oauth_state.handle_callback(code, csrf_token).await?;
 
     let auth_manager = oauth_state.into_authorization_manager().ok_or_else(|| {

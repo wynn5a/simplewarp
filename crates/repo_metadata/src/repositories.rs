@@ -283,14 +283,12 @@ async fn find_git_repo(path: &Path) -> Option<GitRepoInfo> {
             });
         }
 
-        // Check for a .git directory.
         let dot_git_path = current.join(".git");
         if let Ok(dot_git_type) = async_fs::symlink_metadata(&dot_git_path)
             .await
             .map(|m| m.file_type())
         {
             if dot_git_type.is_dir() {
-                // A standard repository with a .git directory.
                 if is_valid_git_dir(&dot_git_path).await {
                     return Some(GitRepoInfo {
                         working_tree_path: Some(current.clone()),

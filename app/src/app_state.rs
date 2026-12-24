@@ -175,8 +175,7 @@ impl LeafContents {
 #[derive(Clone, Debug, PartialEq)]
 pub struct AmbientAgentPaneSnapshot {
     pub uuid: Vec<u8>,
-    // `task_id` is purposefully optional,
-    // as you can have a valid state (i.e. an empty cloud mode pane) where it is None.
+    // `None` is a valid state: a pane that has no task yet.
     pub task_id: Option<AmbientAgentTaskId>,
 }
 
@@ -343,7 +342,6 @@ pub fn get_app_state(app: &AppContext) -> AppState {
     let mut windows = vec![];
 
     for (index, window_id) in app.window_ids().enumerate() {
-        // Determine index of active window
         if let Some(active_window_id) = active_window_id
             && active_window_id == window_id
         {

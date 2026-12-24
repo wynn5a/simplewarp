@@ -58,7 +58,6 @@ pub fn test_loading_project_workflows() -> Builder {
                 },
             ),
         )
-        // Create a git repository in the `repo` subdirectory.
         .with_step(execute_command_for_single_terminal_in_tab(
             0,
             "git init repo && cd repo".into(),

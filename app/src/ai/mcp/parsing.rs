@@ -279,7 +279,6 @@ impl ParsedTemplatableMCPServerResult {
             .get("description")
             .and_then(|value| value.as_str().map(|s| s.to_owned()));
 
-        // Extract env and headers, then convert their values to template placeholders
         let env = extract_string_map(&json_value, "env");
         if let Some(ref env) = env {
             templatize_field(&mut json_value, "env", env);
@@ -321,7 +320,6 @@ impl ParsedTemplatableMCPServerResult {
             gallery_data: None,
         };
 
-        // Combine env and headers into a single map for variable lookup
         let combined_values: HashMap<String, String> = env
             .clone()
             .unwrap_or_default()
@@ -329,7 +327,6 @@ impl ParsedTemplatableMCPServerResult {
             .chain(headers.clone().unwrap_or_default())
             .collect();
 
-        // determine if all variables are present in env or headers
         let all_variables_present = templatable_mcp_server
             .template
             .variables

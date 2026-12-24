@@ -388,7 +388,7 @@ impl CLISubagentController {
         // When the user manually takes over, we use CLISubagentUserTakeover so the
         // conversation status stays InProgress — the agent will resume once the command
         // finishes or the user hands control back. We do NOT use ManuallyCancelled here
-        // because that would mark the conversation (and ambient task) as cancelled,
+        // because that would mark the conversation as cancelled,
         // which is incorrect since the conversation is still proceeding.
         if should_cancel_conversation && let Some(conversation_id) = conversation_id {
             self.controller.update(ctx, |controller, ctx| {
@@ -539,8 +539,7 @@ impl CLISubagentController {
                 drop(terminal_model);
 
                 // When the CLI subagent is first created for a long running command,
-                // the agent now has control. Emit an UpdatedControl event so that
-                // shared-session state can reflect this initial control state.
+                // the agent now has control, so emit the initial control state.
                 ctx.emit(CLISubagentEvent::UpdatedControl {
                     block_id: block_id.clone(),
                     requested_command_action_id: action_id.clone(),

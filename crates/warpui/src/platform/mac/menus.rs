@@ -137,7 +137,6 @@ extern "C-unwind" fn warp_menu_item_needs_update(item: id, ctx: *mut c_void) {
         updated_properties.disabled = Some(false);
     }
 
-    // Update any changed properties.
     ctx.props.borrow_mut().apply(&updated_properties);
     unsafe { apply_changes(updated_properties, item) };
 }
@@ -348,7 +347,6 @@ unsafe fn make_menu_item(menu_item: MenuItem) -> id {
 
                 let nsmenu_item = make_warp_custom_menu_item(MenuItemData::into_context(data));
 
-                // Set initial properties for the item.
                 apply_changes(
                     MenuItemPropertyChanges::for_new_item(props, custom_menu_item.submenu),
                     nsmenu_item,

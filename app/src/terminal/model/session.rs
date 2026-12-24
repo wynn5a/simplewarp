@@ -91,7 +91,6 @@ fn escape_powershell_single_quotes(path: &OsStr) -> OsString {
     OsString::from_wide(&escaped)
 }
 
-// SessionId is defined in warp_core and re-exported here for backward compatibility.
 pub use warp_core::SessionId;
 use warp_errors::report_error;
 
@@ -451,7 +450,6 @@ pub struct SessionInfo {
     pub environment_variable_names: HashSet<SmolStr>,
     pub aliases: HashMap<SmolStr, String>,
     pub abbreviations: HashMap<SmolStr, String>,
-    // A Vec is sufficient here because function_names are guaranteed to be unique.
     pub function_names: HashSet<SmolStr>,
     pub builtins: HashSet<SmolStr>,
     pub keywords: Vec<SmolStr>,

@@ -1,8 +1,5 @@
 //! Contains UI rendering logic shared between AIBlock and other views that render AIAgentExchanges.
 
-// Renders persistent input-compatible loading animation and text indicator the appropriate message
-// based on the request type and status.
-
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::iter;
@@ -163,7 +160,6 @@ pub struct ButtonProps<'a> {
 ///
 /// When `is_locked` is set, the button is rendered in its always-on state and
 /// the click handler (plus the action dispatched by the keybinding) are no-ops.
-/// Used for ambient agent conversations where fast-forward is always conceptually on.
 pub struct AutoExecuteButtonProps<'a> {
     pub button_handle: &'a MouseStateHandle,
     pub keystroke: Option<&'a Keystroke>,
@@ -235,7 +231,6 @@ pub fn render_warping_indicator<V: View>(
     let mut should_render_waiting_icon = false;
     let mut non_shimmering_text = None;
     let message = if let Some(summarization_type) = summarization_type {
-        // Choose the appropriate message based on summarization type
         let base_message = match summarization_type {
             SummarizationType::ConversationSummary => {
                 LOAD_OUTPUT_MESSAGE_FOR_SUMMARIZING_CONVERSATION
@@ -819,8 +814,6 @@ fn render_auto_approve_button(
     props: AutoExecuteButtonProps,
     appearance: &Appearance,
 ) -> Box<dyn Element> {
-    // In locked mode (ambient/cloud agent conversations), the button is always
-    // rendered in its "on" state regardless of the underlying conversation state.
     let is_active = props.is_active || props.is_locked;
     let icon = if is_active {
         Icon::FastForwardFilled
@@ -2635,7 +2628,6 @@ pub fn render_code_output_section<A: Action>(
         Some(view) => render_code_block_with_warp_text(
             CodeBlockOptions {
                 on_open: match (props.open_code_block_action_factory, open_source.clone()) {
-                    #[allow(unused)]
                     (Some(action_factory), Some(source)) => Some(Box::new(move |_, ctx| {
                         ctx.dispatch_typed_action(action_factory(source.clone()));
                     })),
@@ -2697,7 +2689,6 @@ pub fn render_code_output_section<A: Action>(
                 find_highlight_ranges,
                 CodeBlockOptions {
                     on_open: match (props.open_code_block_action_factory, open_source.clone()) {
-                        #[allow(unused)]
                         (Some(action_factory), Some(source)) => Some(Box::new(move |_, ctx| {
                             ctx.dispatch_typed_action(action_factory(source.clone()));
                         })),
@@ -2824,7 +2815,7 @@ pub struct FailedOutputProps<'a> {
 
 pub fn render_failed_output(props: FailedOutputProps, app: &AppContext) -> Box<dyn Element> {
     let appearance = Appearance::as_ref(app);
-    let Some(presentation) = failed_output_presentation(props.error, app) else {
+    let Some(presentation) = failed_output_presentation(props.error) else {
         return Empty::new().finish();
     };
 
@@ -3041,7 +3032,6 @@ pub(crate) fn render_debug_footer<V: View>(
     )
     .finish();
 
-    // render a button to copy the debug id to the clipboard
     let copy_button_style = UiComponentStyles {
         font_color: Some(
             appearance
@@ -3201,7 +3191,6 @@ pub fn render_query_text(props: UserQueryProps<'_>, app: &AppContext) -> Text {
         theme.text_selection_color().into_solid()
     });
 
-    // Add link detection
     text_element = add_link_detection_mouse_interactions(
         text_element,
         props.detected_links_state,
@@ -3209,7 +3198,6 @@ pub fn render_query_text(props: UserQueryProps<'_>, app: &AppContext) -> Text {
         location,
     );
 
-    // Add secret redaction
     let secret_redaction = get_secret_obfuscation_mode(app);
     if secret_redaction.should_redact_secret() {
         let should_hide = secret_redaction.is_visually_obfuscated();
@@ -3218,7 +3206,6 @@ pub fn render_query_text(props: UserQueryProps<'_>, app: &AppContext) -> Text {
         }
     }
 
-    // Add combined highlights (links, secrets, find-in-page, /plan)
     text_element = add_highlights_to_text(
         text_element,
         props.detected_links_state,

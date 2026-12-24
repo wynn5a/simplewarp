@@ -145,7 +145,6 @@ where
     }
 
     fn nth(&mut self, n: usize) -> Option<Self::Item> {
-        // Skip over the next n items.
         self.cur_offset += n;
         // While the offset of the next item is outside the current range, get
         // the next range from the iterator over our BTreeMap.

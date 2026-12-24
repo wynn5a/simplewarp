@@ -86,7 +86,7 @@ struct QueuedTask<T: SyncQueueTaskTrait> {
     task: T,
     retry_options: RetryOption,
     result_sender: Option<Sender<Result<T::Result, T::Error>>>,
-    /// Context of the task used in logging / telemetry.
+    /// Context of the task used in logging.
     context: String,
 }
 
@@ -114,16 +114,13 @@ impl RateLimitConfig {
                 let mut tokens = self.tokens.lock().unwrap();
                 let mut last_refill = self.last_refill.lock().unwrap();
 
-                // Calculate tokens to add based on time elapsed
                 let elapsed = now.duration_since(*last_refill);
                 let tokens_to_add =
                     (elapsed.as_secs_f64() / 60.0) * self.max_requests_per_minute as f64;
 
-                // Refill tokens (capped at max_rpm)
                 *tokens = (*tokens + tokens_to_add).min(self.max_requests_per_minute as f64);
                 *last_refill = now;
 
-                // Try to consume a token
                 if *tokens >= 1.0 {
                     *tokens -= 1.0;
                     return; // Token consumed, can proceed

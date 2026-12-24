@@ -386,7 +386,6 @@ fn convert_touch_moved(
             }))
         }
         Some(TouchPurpose::Select) => {
-            // Continue selecting.
             window_state.last_cursor_position = touch.location.to_logical(scale_factor as f64);
             Some(ConvertedEvent::Event(
                 crate::event::Event::LeftMouseDragged {
@@ -913,12 +912,9 @@ impl EventLoop {
 
                 self.callbacks.app_will_terminate();
 
-                // On non-web platforms, immediately terminate the process instead of returning
-                // from the event loop.  This matches the behavior of
-                // `[NSApp terminate]` on macOS, and may avoid some at-exit
-                // crashes that produce noise in our crash reporting data.
-                // On web, it's not possible to exit cleanly, so just return from the event loop
-                // instead.
+                // Immediately terminate the process instead of returning from the event loop. This
+                // matches the behavior of `[NSApp terminate]` on macOS, and may avoid some at-exit
+                // crashes.
                 std::process::exit(0);
             }
 
@@ -1203,7 +1199,6 @@ impl EventLoop {
                     }
                 }
             },
-            // Handle and convert touch events into mouse events.
             WindowEvent::Touch(touch) => match touch.phase {
                 TouchPhase::Started => convert_touch_started(touch, window_state, scale_factor),
                 TouchPhase::Moved => {
@@ -1317,7 +1312,6 @@ impl EventLoop {
                     return None;
                 };
 
-                // Add this file to the pending list
                 window_state.pending_drag_drop_files.push(path.to_string());
 
                 // Only schedule a debounced event if we don't already have one running
@@ -1401,12 +1395,10 @@ impl EventLoop {
             return;
         }
 
-        // Take ownership of accumulated files
         let paths = std::mem::take(&mut window_state.pending_drag_drop_files);
 
         let location = window_state.last_cursor_position.to_vec2f();
 
-        // Create and dispatch the batched drag-and-drop event
         let drag_drop_event = crate::Event::DragAndDropFiles { paths, location };
 
         self.handle_converted_warpui_event(window_id, drag_drop_event);

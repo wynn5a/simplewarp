@@ -25,7 +25,6 @@ mod mac {
     pub fn init() -> Result<()> {
         set_locale_environment();
 
-        // Switch to home directory.
         env::set_current_dir(dirs::home_dir().unwrap()).unwrap();
 
         Ok(())
@@ -46,7 +45,6 @@ mod mac {
 
         let system_locale = system_locale();
         if is_valid_locale(&system_locale).unwrap_or(false) {
-            // Use system locale.
             log::debug!("Using system locale ({system_locale}) for LANG");
 
             // Set the LANG variable to suggest (but not require) use of the
@@ -55,7 +53,6 @@ mod mac {
             // TODO: Audit that the environment access only happens in single-threaded code.
             unsafe { env::set_var("LANG", system_locale) };
         } else {
-            // Use fallback locale.
             log::debug!("Using fallback locale ({FALLBACK_LOCALE}) for LC_CTYPE");
 
             // When using a fallback, only set LC_CTYPE.

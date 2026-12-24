@@ -17,5 +17,4 @@ pub struct CloudNotebookModel {
 pub struct NotebookId(ServerId);
 cloud_objects::server_id_traits! { NotebookId, "Notebook" }
 
-/// `CloudNotebook` is a notebook retrieved from the server.
 pub type CloudNotebook = GenericCloudObject<NotebookId, CloudNotebookModel>;

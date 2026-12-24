@@ -11,7 +11,6 @@ use crate::terminal::shell::ShellType;
 #[path = "builtins_tests.rs"]
 mod tests;
 
-/// Generator function for the current working directory.
 pub fn working_directory(ctx: &GeneratorContext) -> Option<ChipValue> {
     let pwd = ctx.active_block_metadata.current_working_directory()?;
     let home_dir = ctx.active_session.and_then(|session| session.home_dir());
@@ -48,7 +47,6 @@ pub fn conda_environment(ctx: &GeneratorContext) -> Option<ChipValue> {
         .map(ChipValue::Text)
 }
 
-/// Generator function that shows the current Node.js version.
 pub fn node_version(ctx: &GeneratorContext) -> Option<ChipValue> {
     ctx.current_environment
         .node_version()
@@ -56,7 +54,6 @@ pub fn node_version(ctx: &GeneratorContext) -> Option<ChipValue> {
         .map(ChipValue::Text)
 }
 
-/// Generator function that shows the current date.
 pub fn date(_: &GeneratorContext) -> Option<ChipValue> {
     Some(ChipValue::Text(
         Local::now().format("%a %b %d %Y").to_string(),
@@ -73,7 +70,6 @@ pub fn time24(_: &GeneratorContext) -> Option<ChipValue> {
     Some(ChipValue::Text(Local::now().format("%H:%M").to_string()))
 }
 
-/// Generator function for SSH session chip.
 pub fn ssh_session(ctx: &GeneratorContext) -> Option<ChipValue> {
     let session = ctx.active_session?;
     if session.is_ssh_wrapper_session()
@@ -89,7 +85,6 @@ pub fn ssh_session(ctx: &GeneratorContext) -> Option<ChipValue> {
     }
 }
 
-/// Generator function for Subshell session chip.
 pub fn subshell(ctx: &GeneratorContext) -> Option<ChipValue> {
     let session = ctx.active_session?;
     let subshell_info = session.subshell_info().as_ref()?;
@@ -108,7 +103,6 @@ pub fn subshell(ctx: &GeneratorContext) -> Option<ChipValue> {
     Some(ChipValue::Text(session_type))
 }
 
-/// Generator function that shows the current Git branch.
 pub fn shell_git_branch() -> ShellCommandGenerator {
     // Note this command must stay in sync with how PrecmdValue::git_branch is generated in the
     // bootstrap scripts, at least until that is removed.

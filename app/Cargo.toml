@@ -136,11 +136,9 @@ inventory = "0.3"
 schemars = "1"
 serde.workspace = true
 serde_bytes.workspace = true
-serde-bytes-repr.workspace = true
 serde_json.workspace = true
 serde_regex = "1.1.0"
 serde_urlencoded.workspace = true
-serde_with.workspace = true
 serde_yaml.workspace = true
 settings.workspace = true
 settings_value = { workspace = true, features = ["derive"] }
@@ -233,8 +231,6 @@ warp_files.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block.workspace = true
-cocoa.workspace = true
-core-foundation.workspace = true
 objc.workspace = true
 objc2.workspace = true
 objc2-app-kit = { workspace = true, features = [
@@ -254,7 +250,6 @@ objc2-foundation = { workspace = true, features = [
 ] }
 permissions = "0.4.1"
 pprof = { workspace = true, optional = true, features = ["frame-pointer"] }
-security-framework-sys = "2.0.0"
 
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 winit = { workspace = true }
@@ -304,7 +299,6 @@ windows-result = { workspace = true }
 winreg.workspace = true
 
 [dev-dependencies]
-async-process.workspace = true
 cloud_object_models = { workspace = true, features = ["test-util"] }
 cloud_objects = { workspace = true, features = ["test-util"] }
 jsonschema = { workspace = true, default-features = false }
@@ -312,7 +306,6 @@ async-executor = "1.5.1"
 command = { workspace = true, features = ["test-util"] }
 ctor = "0.1.18"
 http_client = { workspace = true, features = ["test-util"] }
-mockall.workspace = true
 serial_test = "0.8.0"
 sum_tree = { workspace = true, features = ["test-util"] }
 virtual-fs.workspace = true
@@ -331,22 +324,16 @@ tokio = { workspace = true, features = ["rt-multi-thread", "macros", "process", 
 anyhow = "1.0"
 cc = "1.0"
 cfg_aliases.workspace = true
-prost-build.workspace = true
-tempfile.workspace = true
 walkdir = "2.3.2"
 warp_util.workspace = true
 
 [target.'cfg(windows)'.build-dependencies]
 embed-resource = "3.0"
 
-# Note that we support channel-specific enables for these features
 [features]
 # SimpleWarp: a local-only build. No cloud, no login, no billing, and no Warp Drive.
 # It is the app's only feature set; `default` just forwards to it.
 simplewarp = [
-    "render_continuous_block_selections_with_single_border",
-    "external_agent_mode_context",
-    "render_agent_mode_output_markdown",
     "kitty_images",
     "drag_tabs_to_windows",
 ]
@@ -375,16 +362,11 @@ jemalloc_auto_heap_profiling = ["jemalloc_with_profiling"]
 jemalloc_pprof = ["jemalloc_with_profiling", "dep:jemalloc_pprof"]
 run_generators_with_cmd_exe = []
 kitty_images = []
-# Remote-backed tty that connects to a PTY-like interface via a server.
-# Fix for cursor reflow bug during window resize, from Alacritty resizing logic.
-# This enables `read_files` to support images.
 # Enable this feature to automatically perform CPU profiling via pprof.  The
 # generated profile will be written to profile.pb in the current directory.
 # NOTE: This may slow down program execution.
 pprof_cpu_profiling = ["dep:pprof"]
 recording_mode = []
-render_agent_mode_output_markdown = []
-render_continuous_block_selections_with_single_border = []
 test-util = [
     "http_client/test-util",
     "warp_core/test-util",
@@ -398,7 +380,6 @@ integration_tests = [
     "warp_core/integration_tests",
 ]
 traces = []
-external_agent_mode_context = []
 
 [package.metadata.bundle.bin.simplewarp]
 category = "public.app-category.developer-tools"

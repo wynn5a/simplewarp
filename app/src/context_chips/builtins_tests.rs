@@ -106,7 +106,6 @@ fn test_node_version() {
     let session = Session::test();
     let block_metadata = BlockMetadata::new(Some(session.id()), None);
 
-    // Test with no node version
     let environment_no_node = Environment::default();
     let ctx_no_node = GeneratorContext {
         active_block_metadata: &block_metadata,
@@ -115,7 +114,6 @@ fn test_node_version() {
     };
     assert_eq!(super::node_version(&ctx_no_node), None);
 
-    // Test with node version - create environment with node version
     let environment_with_node = Environment::new(
         None,                        // virtual_env
         None,                        // conda_env

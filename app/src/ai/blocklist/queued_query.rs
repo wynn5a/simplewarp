@@ -23,7 +23,7 @@ impl QueuedQueryId {
 }
 
 /// Where a queued prompt came from.
-/// The origin is informational for telemetry; FIFO ordering and firing semantics are uniform.
+/// The origin is informational; FIFO ordering and firing semantics are uniform.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QueuedQueryOrigin {
     /// Filed via the `/queue <prompt>` slash command.
@@ -55,7 +55,7 @@ enum QueuedQueryKind {
     /// An agent prompt, with any image/file attachments captured from the input when it was
     /// queued. The attachments fire with the prompt and are dropped when the row is removed.
     Prompt { attachments: Vec<PendingAttachment> },
-    /// A shell command run in the terminal (or via the shared session for cloud panes).
+    /// A shell command run in the terminal.
     Command,
 }
 
@@ -253,7 +253,7 @@ impl QueuedQueryModel {
     pub fn new(ctx: &mut ModelContext<Self>) -> Self {
         // Drop queue/toggle state for any conversation that is removed, deleted, or cleared
         // from its owning terminal view. Agent-view exit is intentionally NOT subscribed to:
-        // conversations (cloud agents in particular) outlive their visible session.
+        // conversations outlive their visible session.
         let history_handle = BlocklistAIHistoryModel::handle(ctx);
         ctx.subscribe_to_model(&history_handle, |this, _, event, ctx| {
             this.handle_history_event(event, ctx);

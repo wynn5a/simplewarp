@@ -10,7 +10,7 @@ status: active
 
 ## Topology
 
-One GUI desktop app over a Cargo workspace (~62 packages). The app crate (`app/`, package `warp`,
+One GUI desktop app over a Cargo workspace (~56 packages). The app crate (`app/`, package `warp`,
 bin `simplewarp`) is the product shell; everything else is a shared library with no product logic.
 
 Layers, top to bottom (spec'd boundaries link by id):

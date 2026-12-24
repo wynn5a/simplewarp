@@ -133,7 +133,6 @@ pub async fn spawn_server(
             let command_for_log = command.clone();
             let cwd_for_log = cli_server.cwd_parameter.clone();
 
-            // Try to spawn the child process.
             let (transport, stderr) = rmcp::transport::TokioChildProcess::builder(
                 tokio::process::Command::new(command).configure(|cmd| {
                     cmd.args(args);
@@ -189,9 +188,7 @@ pub async fn spawn_server(
                         match reader.read_line(&mut buf).await {
                             // EOF.
                             Ok(0) => return,
-                            // Read some data.
                             Ok(_) => logger.log(format!("[info] MCP [pid: {pid}] stderr: {buf}")),
-                            // Failed to read from the child process's stderr.
                             Err(e) => {
                                 report_error!(
                                     anyhow::Error::new(e).context("Failed to read stderr")
@@ -203,13 +200,11 @@ pub async fn spawn_server(
                 });
             }
 
-            // Wrap the transport in a logging wrapper.
             let transport = TransportLoggingWrapper {
                 transport,
                 logger: logger.clone(),
             };
 
-            // Create the MCP client and connect to the server.
             Ok::<_, rmcp::RmcpError>(make_client_info().into_dyn().serve(transport).await?)
         }
         TransportType::ServerSentEvents(sse_server) => {

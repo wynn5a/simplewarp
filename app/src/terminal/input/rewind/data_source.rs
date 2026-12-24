@@ -98,7 +98,6 @@ impl SyncDataSource for RewindDataSource {
 
         let all_exchanges = conversation.root_task_exchanges().collect_vec();
 
-        // Find indices of exchanges with user queries
         let user_query_indices: Vec<usize> = all_exchanges
             .iter()
             .enumerate()
@@ -125,11 +124,9 @@ impl SyncDataSource for RewindDataSource {
                 .copied()
                 .unwrap_or(all_exchanges.len());
 
-            // Get file changes for all exchanges in this block
             let exchanges_in_block = &all_exchanges[exchange_idx..next_user_query_idx];
             let file_changes = Self::get_file_changes_for_block(exchanges_in_block);
 
-            // Filter by search query if present
             if !search_query.is_empty() {
                 let match_result =
                     fuzzy_match::match_indices_case_insensitive(&query_text, &search_query);
@@ -149,7 +146,6 @@ impl SyncDataSource for RewindDataSource {
             }
         }
 
-        // Sort by score if filtering
         if !search_query.is_empty() {
             results.sort_by_key(|b| std::cmp::Reverse(b.score()));
         } else {

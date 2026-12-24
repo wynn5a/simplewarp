@@ -436,7 +436,6 @@ impl CompletionContext for EmptyCompletionContext {
 /// unusual file names (e.g.: ones including newlines).
 /// We intentionally ignore '.' and '..' here as we add those suggestions manually.
 fn ls_script_for_dir(directory: &TypedPath) -> Option<String> {
-    // We need to cd into the directory we want completions for
     let Some(dir_str) = directory.to_str() else {
         log::warn!("Non-unicode character found in path: `{directory:?}`");
         return None;

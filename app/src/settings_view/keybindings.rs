@@ -561,7 +561,6 @@ impl KeybindingsView {
     }
 
     fn binding_row_clicked(&mut self, index: usize, ctx: &mut ViewContext<Self>) {
-        // Unfocus the search bar.
         ctx.focus_self();
 
         // Only enable editing when none of the other keystrokes are being edited.

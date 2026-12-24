@@ -106,7 +106,6 @@ impl CodeReviewView {
             return None;
         }
 
-        // Get the scroll offset within this item
         let scroll_offset_in_item = self.viewported_list_state.get_scroll_offset();
         let file_header_height = Pixels::new(FILE_HEADER_HEIGHT);
 

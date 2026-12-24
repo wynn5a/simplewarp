@@ -25,39 +25,11 @@ pub trait AITip: Clone {
     /// Returns the keystroke for this tip, if applicable.
     fn keystroke(&self, app: &AppContext) -> Option<Keystroke>;
 
-    /// Returns the raw description text for this tip.
-    fn description(&self) -> &str;
-
     /// Converts the tip to formatted text fragments for rendering.
-    /// Default implementation adds "Tip: " prefix and parses backtick-wrapped text as inline code.
-    fn to_formatted_text(&self, _app: &AppContext) -> Vec<FormattedTextFragment> {
-        let text = format!("Tip: {}", self.description());
-
-        // Style backtick-wrapped text as inline code
-        let parts: Vec<&str> = text.split('`').collect();
-        let mut fragments = Vec::new();
-        for (i, part) in parts.iter().enumerate() {
-            if part.is_empty() {
-                continue;
-            }
-            if i % 2 == 0 {
-                fragments.push(FormattedTextFragment::plain_text(part.to_string()));
-            } else {
-                fragments.push(FormattedTextFragment::inline_code(part.to_string()));
-            }
-        }
-        fragments
-    }
+    fn to_formatted_text(&self, app: &AppContext) -> Vec<FormattedTextFragment>;
 
     /// Checks if this tip is applicable in the current context.
-    /// Default implementation returns true (tip is always applicable).
-    fn is_tip_applicable(
-        &self,
-        _current_working_directory: Option<&str>,
-        _app: &AppContext,
-    ) -> bool {
-        true
-    }
+    fn is_tip_applicable(&self, app: &AppContext) -> bool;
 }
 
 static DEFAULT_TIPS: LazyLock<Vec<AgentTip>> = LazyLock::new(|| {
@@ -250,10 +222,6 @@ impl AITip for AgentTip {
         None
     }
 
-    fn description(&self) -> &str {
-        &self.description
-    }
-
     fn to_formatted_text(&self, app: &AppContext) -> Vec<FormattedTextFragment> {
         let mut text = format!("Tip: {}", self.description);
 
@@ -279,11 +247,7 @@ impl AITip for AgentTip {
         fragments
     }
 
-    fn is_tip_applicable(
-        &self,
-        _current_working_directory: Option<&str>,
-        app: &AppContext,
-    ) -> bool {
+    fn is_tip_applicable(&self, app: &AppContext) -> bool {
         // Tips whose description references a keybinding placeholder should only be shown
         // when the keybinding is actually configured, so we never display the raw
         // "<keybinding>" string to users.
@@ -328,14 +292,13 @@ impl<T: AITip + 'static> Entity for AITipModel<T> {
     type Event = ();
 }
 
-// Specific implementation for AgentTip
 impl AITipModel<AgentTip> {
     /// Creates a new AITipModel for AgentTips.
     /// This is the constructor used for the singleton model.
     pub fn new_for_agent_tips(ctx: &AppContext) -> Self {
         let tips = get_agent_tips();
         // Pick an applicable tip so we never show a raw "<keybinding>" placeholder on first render.
-        let current_tip = Self::pick_random_applicable_tip(&tips, None, ctx);
+        let current_tip = Self::pick_random_applicable_tip(&tips, ctx);
 
         Self {
             tips,
@@ -360,12 +323,12 @@ impl AITipModel<AgentTip> {
                     .iter()
                     .any(|tip| tip.description == current_tip.description);
 
-                !still_in_pool || !current_tip.is_tip_applicable(None, ctx)
+                !still_in_pool || !current_tip.is_tip_applicable(ctx)
             })
             .unwrap_or(true);
 
         if should_replace {
-            let new_tip = Self::pick_random_applicable_tip(&self.tips, None, ctx);
+            let new_tip = Self::pick_random_applicable_tip(&self.tips, ctx);
             if new_tip.is_some() || self.current_tip.is_some() {
                 self.current_tip = new_tip;
                 self.reset_cooldown(ctx);
@@ -374,15 +337,9 @@ impl AITipModel<AgentTip> {
         }
     }
 
-    /// Refreshes the current tip with a new random selection that is applicable
-    /// for the given working directory.
+    /// Refreshes the current tip with a new random applicable selection.
     /// Only updates if not in cooldown period (60 seconds).
-    pub fn maybe_refresh_tip(
-        &mut self,
-        current_working_directory: Option<&str>,
-        ctx: &mut ModelContext<Self>,
-    ) {
-        // Don't update if cooldown is active
+    pub fn maybe_refresh_tip(&mut self, ctx: &mut ModelContext<Self>) {
         if self.cooldown_handle.is_some() {
             return;
         }
@@ -390,10 +347,8 @@ impl AITipModel<AgentTip> {
         // Rebuild tips from current settings so changes are picked up.
         self.tips = get_agent_tips();
 
-        self.current_tip =
-            Self::pick_random_applicable_tip(&self.tips, current_working_directory, ctx);
+        self.current_tip = Self::pick_random_applicable_tip(&self.tips, ctx);
 
-        // Start 60-second cooldown
         let handle = ctx.spawn(
             async {
                 Timer::after(Duration::from_secs(60)).await;
@@ -406,17 +361,13 @@ impl AITipModel<AgentTip> {
         ctx.notify();
     }
 
-    /// Picks a random applicable tip from the given pool, filtered by working directory.
+    /// Picks a random applicable tip from the given pool.
     /// Returns `None` if no tips are applicable.
-    fn pick_random_applicable_tip(
-        tips: &[AgentTip],
-        current_working_directory: Option<&str>,
-        ctx: &AppContext,
-    ) -> Option<AgentTip> {
+    fn pick_random_applicable_tip(tips: &[AgentTip], ctx: &AppContext) -> Option<AgentTip> {
         use rand::seq::SliceRandom;
         let available: Vec<&AgentTip> = tips
             .iter()
-            .filter(|tip| tip.is_tip_applicable(current_working_directory, ctx))
+            .filter(|tip| tip.is_tip_applicable(ctx))
             .collect();
         let mut rng = rand::thread_rng();
         available.choose(&mut rng).copied().cloned()

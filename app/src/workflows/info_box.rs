@@ -23,13 +23,12 @@ use warpui::{
     ViewHandle,
 };
 
+use super::CloudWorkflow;
 use super::command_parser::{
     WorkflowArgumentIndex, WorkflowDisplayData, compute_workflow_display_data,
 };
 use super::workflow::Argument;
 use super::workflow_view::env_var_selector::{EnvVarSelector, EnvVarSelectorEvent};
-use super::{AIWorkflowOrigin, CloudWorkflow};
-use crate::ai::blocklist::ai_brand_color;
 use crate::appearance::Appearance;
 use crate::cloud_object::CloudObjectMetadataExt;
 use crate::cloud_object::model::actions::{ObjectActionType, ObjectActions};
@@ -598,8 +597,6 @@ impl WorkflowsMoreInfoView {
                         .with_centered_text_label(NEW_ENV_VAR_BUTTON_LABEL.to_owned())
                         .build()
                         .on_click(|ctx, _, _| {
-                            // Create envvars in personal drive for max extensibility (can be moved
-                            // to any team/workspace)
                             ctx.dispatch_typed_action(
                                 WorkspaceAction::CreatePersonalEnvVarCollection,
                             )
@@ -908,20 +905,9 @@ impl WorkflowsMoreInfoView {
         appearance: &Appearance,
     ) -> Box<dyn Element> {
         match &self.workflow {
-            WorkflowType::AIGenerated {
-                workflow,
-                origin: source,
-            } => {
-                let icon = match source {
-                    AIWorkflowOrigin::AgentMode => {
-                        Icon::new(icons::Icon::Prompt.into(), appearance.theme().accent()).finish()
-                    }
-                    _ => Icon::new(
-                        icons::Icon::Prompt.into(),
-                        ai_brand_color(appearance.theme()),
-                    )
-                    .finish(),
-                };
+            WorkflowType::AIGenerated { workflow, .. } => {
+                let icon =
+                    Icon::new(icons::Icon::Prompt.into(), appearance.theme().accent()).finish();
 
                 let ai_icon = Container::new(
                     ConstrainedBox::new(icon)

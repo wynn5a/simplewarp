@@ -133,8 +133,6 @@ impl Drop for PseudoConsoleChild {
 
 #[derive(Error, Debug)]
 pub enum PtySpawnError {
-    #[error("Could not create anonymous pipes for PTY input/output: {0:#}")]
-    CreateAnonymousPipesFailed(#[source] std::io::Error),
     #[error("Could not create pipe for PTY input/output: {0:#}")]
     CreatePipeFailed(#[source] pipes::CreatePipeError),
     #[error("Could not create a pseudoconsole: {0:#}")]
@@ -155,8 +153,6 @@ pub enum PtySpawnError {
     LoadConPtyApiFailed(#[from] ConptyApiError),
     #[error("Failed to add Child Exit watcher: {0:#}")]
     ChildExitWatcherFailed(#[source] windows::core::Error),
-    #[error("Failed to write shell command bytes to pty: {0:#}")]
-    FailedToWriteCommandBytes(#[source] std::io::Error),
     #[error("Shell starter is not supported on this platform: {0}")]
     UnsupportedShellStarter(String),
 }
@@ -201,7 +197,6 @@ pub(super) fn spawn(
         .map_err(PtySpawnError::SetThreadAttributeListFailed)?;
     startup_info.lpAttributeList = attrs.as_mut_ptr();
 
-    // Create the hosted shell process.
     let shell_command = match &shell_starter {
         ShellStarter::Direct(shell_starter) | ShellStarter::MSYS2(shell_starter) => {
             shell_command(shell_starter)?

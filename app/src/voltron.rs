@@ -408,7 +408,6 @@ impl Voltron {
                                 )
                                 .with_inner_padding(10.),
                             )
-                            // .with_text_label(current_feature.name.as_str().to_string())
                             .build()
                             .finish(),
                     )

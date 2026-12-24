@@ -192,12 +192,10 @@ impl WorkflowCommandDisplayData {
 
         let mut start = 0;
         for arg in workflow_arguments {
-            // Capture command up until the argument
             command_parts.push_back(WorkflowCommandPart::CommandPart(String::from(
                 &workflow_command[start..arg.byte_range.start.as_usize()],
             )));
 
-            // Capture the argument itself
             command_parts.push_back(WorkflowCommandPart::Argument {
                 name: String::from(arg.argument_name),
                 value: String::from(arg.replacement_text),
@@ -205,7 +203,6 @@ impl WorkflowCommandDisplayData {
             start = arg.byte_range.end.as_usize();
         }
 
-        // Capature the rest of the command with no arguments
         if start != workflow_command.len() {
             command_parts.push_back(WorkflowCommandPart::CommandPart(String::from(
                 &workflow_command[start..],
@@ -360,10 +357,9 @@ fn replace_escaped_brackets_in_command(command: &str) -> (String, Vec<usize>) {
 
         new_command.replace_range(
             escaped_arg.start() - num_removed_brackets..escaped_arg.end() - num_removed_brackets,
-            &escaped_arg.as_str()[1..escaped_arg.len() - 1], // remove one bracket from either end
+            &escaped_arg.as_str()[1..escaped_arg.len() - 1],
         );
 
-        // Store the location of the escaped argument
         escaped_indices.push(escaped_arg.start());
         num_removed_brackets += 2;
     }
@@ -481,9 +477,6 @@ fn parse_argument_values_from_command(
     let mut argument_values = vec![];
     let mut end_of_last_matched_segment = 0;
 
-    // This is the number of chars in `command`, which is distinct from command.len(), which returns
-    // the number of bytes in `command` and doesn't properly account for multi-byte chars.
-    // let command_char_count = command.chars().count();
     let mut char_iter = history_command.char_indices().map(|(i, _)| i).peekable();
     while let Some(&i) = char_iter.peek() {
         // Attempt to match the next static workflow command segment against suffix of

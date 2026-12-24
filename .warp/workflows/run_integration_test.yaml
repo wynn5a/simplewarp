@@ -5,6 +5,6 @@ description: "Run a specific integration test."
 arguments:
   - name: test
     description: The name of the integration test to run.
-    default_value: test_simple_example
+    default_value: test_single_command
 author: Warp Team
 shells: []

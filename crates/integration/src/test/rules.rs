@@ -54,7 +54,6 @@ pub fn test_rule_update() -> Builder {
         )
 }
 
-// Test opening rule pane at the correct rule
 pub fn test_rule_pane_opening() -> Builder {
     let key = "rule";
     let window_id = "main_window";

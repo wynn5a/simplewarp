@@ -93,7 +93,6 @@ impl MCPServersListPageView {
     pub fn new(ctx: &mut ViewContext<Self>) -> Self {
         Self::listen_to_cloud_model_events(ctx);
 
-        // Subscribe to templatable MCP server manager state changes
         let templatable_manager = TemplatableMCPServerManager::handle(ctx);
         ctx.subscribe_to_model(&templatable_manager, |me, _, event, ctx| {
             me.handle_templatable_mcp_manager_event(event, ctx);
@@ -343,7 +342,6 @@ impl MCPServersListPageView {
             uninstalled_templates.remove(&installed_server.template_uuid());
         }
 
-        // Create all the server cards
         self.server_cards = Default::default();
         for (_, installation) in installed_servers {
             self.create_installation_server_card(&installation, ctx);
@@ -641,12 +639,10 @@ impl MCPServersListPageView {
                     latest_templatable_mcp_server,
                     ctx,
                 );
-                // We do not have to update the cloud template, because this update came from a cloud template
                 log::info!(
                     "Successfully updated server {installation_uuid} with the newest cloud template."
                 );
 
-                // Show the toast that the server updated, even though we don't update the cloud template in this case
                 let window_id = ctx.window_id();
                 ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                     let toast = DismissibleToast::success(String::from("MCP server updated"));

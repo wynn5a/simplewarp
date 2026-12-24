@@ -134,10 +134,8 @@ impl Harness {
     /// opencode aren't available yet, so they're hidden from help. Update this
     /// when a harness becomes GA.
     ///
-    /// This is the single source of truth for the `ValueEnum` help text; the
-    /// per-variant `#[value(hide = ...)]` attributes are no longer used. It does
-    /// not affect runtime acceptance — the server decides which harnesses are
-    /// actually runnable.
+    /// This is the single source of truth for the `ValueEnum` help text. It does
+    /// not affect runtime acceptance.
     pub fn should_display_in_help_text(self) -> bool {
         match self {
             Self::Oz | Self::Claude | Self::Codex => true,

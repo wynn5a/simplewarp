@@ -22,15 +22,13 @@ use crate::terminal::model::block::BlockId;
 use crate::terminal::model::session::active_session::ActiveSession;
 
 lazy_static! {
-    // Regex to match <block:[block_id]> patterns
-    pub static ref BLOCK_CONTEXT_ATTACHMENT_REGEX: Regex = Regex::new(r"<block:([^>]+)>")
-        .expect("Block context attachment regex should be parsed");
-    // Regex to match warp drive objects inserted via at-context. Ex: <notebook:[workflow_id]>
-    pub static ref DRIVE_OBJECT_ATTACHMENT_REGEX: Regex = Regex::new(r"<(workflow|notebook|plan|rule):([^>]+)>")
-        .expect("Drive object attachment regex should be parsed");
-    // Regex to match <change:filename:line_start-line_end> patterns
-    pub static ref DIFF_HUNK_ATTACHMENT_REGEX: Regex = Regex::new(r"<change:([^>]+)>")
-        .expect("Diff hunk attachment regex should be parsed");
+    pub static ref BLOCK_CONTEXT_ATTACHMENT_REGEX: Regex =
+        Regex::new(r"<block:([^>]+)>").expect("Block context attachment regex should be parsed");
+    pub static ref DRIVE_OBJECT_ATTACHMENT_REGEX: Regex =
+        Regex::new(r"<(workflow|notebook|plan|rule):([^>]+)>")
+            .expect("Drive object attachment regex should be parsed");
+    pub static ref DIFF_HUNK_ATTACHMENT_REGEX: Regex =
+        Regex::new(r"<change:([^>]+)>").expect("Diff hunk attachment regex should be parsed");
 }
 
 // Returns the context to be attached to the AIAgentInput sent in a request.
@@ -88,7 +86,6 @@ pub(super) fn parse_context_attachments(
 ) -> HashMap<String, AIAgentAttachment> {
     let mut referenced_attachments = HashMap::new();
 
-    // Parse block attachments
     for capture in BLOCK_CONTEXT_ATTACHMENT_REGEX.captures_iter(query) {
         if let (Some(full_match), Some(block_id_match)) = (capture.get(0), capture.get(1)) {
             let reference_string = full_match.as_str().to_string();
@@ -96,14 +93,12 @@ pub(super) fn parse_context_attachments(
 
             let block_id = BlockId::from(block_id_str.to_string());
 
-            // Search across ALL TerminalModels to find the block
             if let Some(attachment) = find_block_attachment_in_all_terminals(&block_id, ctx) {
                 referenced_attachments.insert(reference_string, attachment);
             }
         }
     }
 
-    // Parse drive object attachments (notebooks, workflows, etc)
     for capture in DRIVE_OBJECT_ATTACHMENT_REGEX.captures_iter(query) {
         if let (Some(full_match), Some(object_type_match), Some(object_id_match)) =
             (capture.get(0), capture.get(1), capture.get(2))
@@ -121,10 +116,8 @@ pub(super) fn parse_context_attachments(
                 _ => continue, // Skip unknown object types
             };
 
-            // Try to get the object data from CloudModel
             let payload = get_object_attachment_payload(id_str, object_type, ctx);
 
-            // Create a DriveObject attachment with the object UID and payload
             let attachment = AIAgentAttachment::DriveObject {
                 uid: id_str.to_string(),
                 payload,
@@ -133,13 +126,11 @@ pub(super) fn parse_context_attachments(
         }
     }
 
-    // Parse diff hunk attachments
     for capture in DIFF_HUNK_ATTACHMENT_REGEX.captures_iter(query) {
         if let (Some(full_match), Some(diff_hunk_match)) = (capture.get(0), capture.get(1)) {
             let reference_string = full_match.as_str().to_string();
             let diff_hunk_key = diff_hunk_match.as_str();
 
-            // Check if we have a stored diff hunk attachment for this key
             if let Some(attachment) = context_model.get_diff_hunk_attachment(diff_hunk_key) {
                 referenced_attachments.insert(reference_string, attachment.clone());
             }
@@ -155,9 +146,7 @@ fn find_block_attachment_in_all_terminals(
     block_id: &BlockId,
     ctx: &AppContext,
 ) -> Option<AIAgentAttachment> {
-    // Iterate over all window IDs to search across all terminal views
     for window_id in ctx.window_ids() {
-        // Try to get all terminal views for this window
         if let Some(terminal_views) = ctx.views_of_type::<TerminalView>(window_id) {
             for terminal_view_handle in terminal_views {
                 let terminal_view = terminal_view_handle.as_ref(ctx);
@@ -165,7 +154,6 @@ fn find_block_attachment_in_all_terminals(
                 let block_list = terminal_model.block_list();
 
                 if let Some(block) = block_list.block_with_id(block_id) {
-                    // Create an AIAgentAttachment for the block
                     return Some(AIAgentAttachment::Block(BlockContext {
                         id: block.id().clone(),
                         index: block.index(),

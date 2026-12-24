@@ -54,7 +54,6 @@ pub enum ArgumentError {
     },
     /// A flag was found, and it should have been followed by a value, but no value was found.
     MissingValueForName {
-        /// The name of the flag/option
         name: Spanned<String>,
         /// The index of the missing argument for the option,
         /// e.g. if the flag was -D arg1 arg2, then missing_arg_index=0 corresponds to arg1

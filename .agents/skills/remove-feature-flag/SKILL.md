@@ -53,8 +53,6 @@ Remove the cargo-feature mapping in `compiled_features()`:
 // FeatureFlag::YourFeatureName,
 ```
 
-Also remove any pin for the flag in `app/src/features_tests.rs`.
-
 ### 4. Remove all runtime checks and dead code
 Find and remove all `FeatureFlag::YourFeatureName.is_enabled()` checks throughout the codebase:
 

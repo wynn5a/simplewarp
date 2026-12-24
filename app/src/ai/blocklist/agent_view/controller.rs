@@ -780,7 +780,6 @@ impl AgentViewController {
         ctx: &mut ModelContext<Self>,
     ) {
         self.clear_new_conversation_keybinding_confirmation(ctx);
-        // Check if exiting agent view is allowed.
         if self.can_exit_agent_view().is_err() {
             return;
         }

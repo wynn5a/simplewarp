@@ -55,10 +55,8 @@ pub(super) struct State {
     pub cell_width: usize,
     pub cell_height: usize,
 
-    /// Mode flags.
     pub mode: TermMode,
 
-    /// Tabstops.
     pub tabs: TabStops,
 
     /// Current style of the cursor.
@@ -93,7 +91,6 @@ pub(super) struct State {
     /// [`Self::finish_byte_processing`] for where this is reset.
     pub dirty_cells_range: Range<Point>,
 
-    // Dimension of pane.
     pub pane_size: Vector2F,
 
     /// The currently active keyboard mode.
@@ -200,9 +197,7 @@ impl ansi::Handler for GridHandler {
 
         let num_cols = self.columns();
 
-        // Handle zero-width characters.
         if width == 0 {
-            // Get previous column.
             let mut col = self.grid.cursor().point.col;
             if !self.grid.cursor().input_needs_wrap {
                 col = col.saturating_sub(1);
@@ -553,7 +548,6 @@ impl ansi::Handler for GridHandler {
         ScrollDelta::zero()
     }
 
-    /// Ring the terminal bell.
     fn bell(&mut self) {
         log::trace!("Bell");
         self.ansi_handler_state
@@ -1675,7 +1669,6 @@ impl GridHandler {
         // Clear scrolling region.
         ansi::Handler::set_scrolling_region(self, 1, None);
 
-        // Clear grid.
         let bg = self.grid.cursor().template.bg;
         self.grid.region_mut(..).each(|cell| *cell = bg.into());
     }
@@ -1703,7 +1696,6 @@ impl GridHandler {
 
         self.scroll_region_up(region, positions);
 
-        // Reset rotated lines.
         let template = self.grid.cursor().template.clone();
         for i in positions..self.visible_rows() {
             self.grid[i].reset(&template);

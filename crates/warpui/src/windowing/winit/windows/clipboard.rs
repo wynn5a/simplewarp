@@ -40,7 +40,6 @@ impl Clipboard for WindowsClipboard {
             ..Default::default()
         };
 
-        // Try to get HTML content
         if let Ok(html) = self.inner.get().html() {
             content.html = html.is_empty().not().then_some(html);
         }
@@ -56,14 +55,12 @@ impl Clipboard for WindowsClipboard {
             }
         }
 
-        // Get file paths.
         content.paths = self.inner.get().file_list().ok().map(|list| {
             list.into_iter()
                 .map(|p| p.to_string_lossy().to_string())
                 .collect()
         });
 
-        // Try to get image content from clipboard
         content.images = crate::clipboard_utils::read_images_from_clipboard(
             &mut self.inner,
             &content.html,

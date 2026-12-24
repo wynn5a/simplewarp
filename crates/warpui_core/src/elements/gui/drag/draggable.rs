@@ -531,7 +531,6 @@ impl Element for Draggable {
         // for fixed-axis draggables
         self.unmodified_origin = Some(origin);
 
-        // Update the bounds cache based on the provided drag bounds, if necessary
         self.bounds_cache = self
             .drag_bounds
             .calculate(ctx.position_cache, ctx.window_size);

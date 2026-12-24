@@ -139,7 +139,6 @@ impl<T: Send + 'static> IdleTimeoutSender<T> {
             if let Ok(mut guard) = tx_cell.lock()
                 && let Some(sender) = guard.take()
             {
-                // Send the value after the idle timeout expires.
                 let _ = sender.send(value);
             }
         });
@@ -726,7 +725,6 @@ impl AgentDriver {
         servers: HashMap<Uuid, String>,
         ctx: &mut ModelContext<Self>,
     ) -> impl Future<Output = Result<(), AgentDriverError>> + use<> {
-        // If no servers to wait for, complete immediately.
         if servers.is_empty() {
             return Either::Right(future::ready(Ok(())));
         }
@@ -904,7 +902,6 @@ impl AgentDriver {
             }
         };
 
-        // If we don't need to start any servers, complete immediately.
         if servers_to_start.is_empty() {
             return Either::Right(future::ready(Ok(())));
         }
@@ -955,7 +952,6 @@ impl AgentDriver {
             .collect();
         let wait = self.wait_for_mcp_servers_started(named_servers, ctx);
 
-        // Spawn the ephemeral servers.
         let templatable_mcp_manager = TemplatableMCPServerManager::handle(ctx);
         templatable_mcp_manager.update(ctx, move |manager, ctx| {
             for installation in installations {
@@ -1075,7 +1071,6 @@ impl AgentDriver {
                                 .await;
                             Self::collect_mcp_degradation(result, &mut degraded)?;
                         }
-                        // Start ephemeral MCP servers from inline JSON specs.
                         if !ephemeral_installations.is_empty() {
                             let result = foreground
                                 .spawn(move |me, ctx| {
@@ -1440,7 +1435,6 @@ impl AgentDriver {
     ) -> Result<(), AgentDriverError> {
         let harness_name = runner.harness_name().to_owned();
 
-        // Start the third-party harness.
         let command_handle = runner.start(foreground).await?;
         let block_id = command_handle.block_id().clone();
         let mut command_handle = command_handle.fuse();
@@ -1578,7 +1572,6 @@ impl AgentDriver {
         task_prompt: String,
         ctx: &mut ModelContext<Self>,
     ) -> Receiver<SDKConversationOutputStatus> {
-        // Create a oneshot channel to signal task completion.
         let (tx, rx) = oneshot::channel();
         let run_exit = IdleTimeoutSender::new(tx);
 
@@ -1766,7 +1759,6 @@ impl AgentDriver {
             }
         });
 
-        // Submit the AI query.
         tracing::info!("Submitting initial AI query");
 
         self.terminal_driver.update(ctx, |td, ctx| {

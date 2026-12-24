@@ -365,7 +365,6 @@ impl CodeFooterView {
                 });
             }
 
-            // Subscribe to InstallStatusUpdate events from PersistedWorkspace
             let persisted = PersistedWorkspace::handle(ctx);
             ctx.subscribe_to_model(&persisted, move |me, _model_handle, event, ctx| {
                 // Only handle InstallStatusUpdate events for our server type
@@ -387,12 +386,10 @@ impl CodeFooterView {
                     return;
                 };
 
-                // Only update if the event is for the server type we're tracking
                 if *event_server_type != current_server_type {
                     return;
                 }
 
-                // Convert LSPInstallationStatus to LspRepoStatus
                 let new_status =
                     LspRepoStatus::from_installation_status(status, *event_server_type);
 
@@ -426,7 +423,6 @@ impl CodeFooterView {
     }
 
     /// Creates a footer in workspace mode that tracks all LSP servers for a repo root.
-    /// Used by code review to show a single aggregated footer.
     pub fn new_for_workspace(root_path: PathBuf, ctx: &mut ViewContext<Self>) -> Self {
         let lsp_status_button = Self::create_lsp_status_button(true, ctx);
 
@@ -461,7 +457,6 @@ impl CodeFooterView {
                 model.detect_available_servers_for_workspaces(vec![root_path.clone()], false, ctx);
             });
 
-            // Subscribe to AvailableServersDetected to populate per-server statuses
             let workspace_root_for_detect = root_path.clone();
             ctx.subscribe_to_model(&persisted, move |me, _model_handle, event, ctx| {
                 match event {
@@ -478,7 +473,6 @@ impl CodeFooterView {
                             return;
                         };
 
-                        // For each suggested server, detect its installation status
                         let root = root_path.clone();
                         for &server_type in servers {
                             let proposed =
@@ -522,7 +516,6 @@ impl CodeFooterView {
                             return;
                         };
 
-                        // Only update if we're tracking this server type
                         if lsp_repo_statuses.contains_key(server_type) {
                             let proposed =
                                 LspRepoStatus::from_installation_status(status, *server_type);
@@ -559,7 +552,6 @@ impl CodeFooterView {
             show_border: false,
         };
 
-        // Populate initial servers from the manager
         view.refresh_workspace_servers(ctx);
         view
     }
@@ -732,7 +724,6 @@ impl CodeFooterView {
 
     /// Clears the server subscription when a server is removed from the manager.
     /// This resets the footer to the "no server" state and kicks off installation detection.
-    /// Used in SingleFile mode.
     pub fn clear_server_subscription(&mut self, ctx: &mut ViewContext<Self>) {
         self.lsp_servers.clear();
         self.subscribed_server_ids.clear();
@@ -742,7 +733,6 @@ impl CodeFooterView {
             button.set_disabled(true, ctx);
         });
 
-        // Set initial status and kick off installation status detection
         if let FooterMode::SingleFile {
             path,
             lsp_repo_status,
@@ -929,7 +919,6 @@ impl CodeFooterView {
                     .finish(),
             );
 
-        // Add separator and action items based on server status
         let render_status = LSPServerRenderStatus::render_status(Some(model));
         let has_actions = matches!(
             render_status,
@@ -992,7 +981,6 @@ impl CodeFooterView {
         let mut col =
             Flex::column().with_child(Self::render_menu_title(title, background, appearance));
 
-        // Render a row per server
         let mut has_running = false;
         let mut has_stopped = false;
         let mut server_count: usize = 0;
@@ -1018,7 +1006,6 @@ impl CodeFooterView {
             );
         }
 
-        // Separator + conditional global actions based on server states
         col.add_child(Self::render_menu_separator(appearance));
         let is_plural = server_count > 1;
         if has_running {
@@ -1589,12 +1576,10 @@ impl CodeFooterView {
                     .and_then(|s| s.to_str())
                     .unwrap_or("this workspace");
 
-                // Check if any server has a CTA-worthy status
                 if let Some(cta) = self.workspace_cta_message() {
                     return cta;
                 }
 
-                // Check if any server is installing
                 for status in lsp_repo_statuses.values() {
                     if let LspRepoStatus::Installing { server_type } = status {
                         return (
@@ -1604,7 +1589,6 @@ impl CodeFooterView {
                     }
                 }
 
-                // Check if all are still checking
                 let all_checking = lsp_repo_statuses
                     .values()
                     .all(|s| matches!(s, LspRepoStatus::CheckingForInstallation));
@@ -1836,12 +1820,10 @@ impl TypedActionView for CodeFooterView {
                     let workspace_root = server.as_ref(ctx).initial_workspace().to_path_buf();
                     let server_type = server.as_ref(ctx).server_type();
 
-                    // Remove from manager (stops and removes)
                     LspManagerModel::handle(ctx).update(ctx, |manager, ctx| {
                         manager.remove_server(&workspace_root, server_type, ctx);
                     });
 
-                    // Disable in PersistedWorkspace
                     PersistedWorkspace::handle(ctx).update(ctx, |workspace, _| {
                         workspace.disable_lsp_server_for_path(&workspace_root, server_type);
                     });

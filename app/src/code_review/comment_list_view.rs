@@ -1130,8 +1130,6 @@ impl TypedActionView for CommentListView {
                     for comment in self.comments_by_id.values_mut() {
                         comment.card.refresh_last_updated_duration();
                     }
-
-                    // Telemetry: comment list view expanded.
                 }
                 ctx.notify();
             }

@@ -34,17 +34,14 @@ pub fn test_file_tree_opens_files_in_warp() -> Builder {
         .with_setup(|utils| {
             let test_dir = utils.test_dir();
 
-            // Change to the test directory
             let dir_string = test_dir
                 .to_str()
                 .expect("Should be able to convert test dir to str");
             write_all_rc_files_for_test(&test_dir, format!("cd {dir_string}"));
 
-            // Create a test file
             std::fs::write(test_dir.join("test_file.txt"), "Hello from test file!")
                 .expect("Failed to create test file");
 
-            // Create a test directory with a file inside
             std::fs::create_dir_all(test_dir.join("test_dir"))
                 .expect("Failed to create test directory");
             std::fs::write(
@@ -58,12 +55,10 @@ pub fn test_file_tree_opens_files_in_warp() -> Builder {
             new_step_with_default_assertions("Open file tree panel")
                 .with_action(|app, _, _| open_file_tree_panel(app)),
         )
-        // Click on test_file.txt in the file tree
         .with_step(
             new_step_with_default_assertions("Click on test_file.txt in file tree")
                 .with_click_on_saved_position("file_tree_item:test_file.txt")
                 .add_assertion(|app, window_id| {
-                    // Verify that a new pane was opened with the file
                     let pane_group = pane_group_view(app, window_id, 0);
                     pane_group.read(app, |pane_group, _ctx| {
                         async_assert_eq!(
@@ -271,7 +266,6 @@ pub fn test_file_tree_nested_file_opening() -> Builder {
                 .expect("Should be able to convert test dir to str");
             write_all_rc_files_for_test(&test_dir, format!("cd {dir_string}"));
 
-            // Create nested directory structure
             std::fs::create_dir_all(test_dir.join("src/utils"))
                 .expect("Failed to create nested directories");
             std::fs::write(

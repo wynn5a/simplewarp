@@ -13,7 +13,6 @@ pub enum SignatureResult<'a> {
     Success(SignatureAtTokenIndex<'a>),
     /// The command contains an alias. We are returning the expanded command to re-run the parser.
     NeedAliasExpansion(String),
-    /// Couldn't find a signature.
     None,
 }
 
@@ -251,11 +250,9 @@ impl CommandRegistry {
             }
 
             let token = tokens[token_idx];
-            // Check if there is any alias at the current signature.
             if let Some(alias) =
                 curr_signature.alias(dynamic_completion_data.map(DynamicCompletionData::aliases))
             {
-                // Get the shell command to execute for getting the alias.
                 let command_to_run = alias.command(&tokens[..token_idx + 1]);
 
                 if let Some(generator_context) = context.generator_context()
@@ -265,7 +262,6 @@ impl CommandRegistry {
                 {
                     match output.to_string() {
                         Ok(output_string) => {
-                            // If the command output was successful, attempt to complete on the alias.
                             match output.status {
                                 CommandExitStatus::Success => {
                                     let expanded_command =
@@ -356,7 +352,6 @@ impl CommandRegistry {
     ) -> Option<SignatureAtTokenIndex<'_>> {
         let first_token = *tokens.first()?;
 
-        // Find the top level signature.
         let (signature, mut dynamic_completion_data) = self
             .signatures
             .get(first_token)

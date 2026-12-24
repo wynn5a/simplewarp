@@ -35,13 +35,11 @@ pub fn test_session_restoration() -> Builder {
         .with_step(
             new_step_with_default_assertions("Assert the app state").add_assertion(
                 move |app, window_id| {
-                    // There should be three tabs.
                     let workspace_views: Vec<ViewHandle<Workspace>> =
                         app.views_of_type(window_id).expect("Workspace must exist");
                     let workspace = workspace_views.first().expect("Workspace must exist");
                     workspace.read(app, |workspace, _| assert_eq!(workspace.tab_count(), 3));
 
-                    // There should be three terminal views.
                     let terminal_views: Vec<ViewHandle<TerminalView>> =
                         app.views_of_type(window_id).expect("Terminals must exist");
                     assert_eq!(terminal_views.len(), 3);
@@ -182,7 +180,6 @@ pub fn test_restore_snapshot_with_deleted_cwd() -> Builder {
         .with_step(
             new_step_with_default_assertions("Assert there's one terminal with ~ as the pwd")
                 .add_assertion(move |app, window_id| {
-                    // There should be one terminal view.
                     let terminal_views: Vec<ViewHandle<TerminalView>> =
                         app.views_of_type(window_id).expect("Terminal must exist");
                     assert_eq!(terminal_views.len(), 1);

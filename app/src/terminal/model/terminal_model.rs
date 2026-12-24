@@ -8,7 +8,6 @@ use std::sync::Arc;
 use base64::Engine;
 use hex::FromHexError;
 use itertools::{Either, Itertools};
-use serde::Serialize;
 use string_offset::CharOffset;
 use warp_completer::meta::Span;
 use warp_core::command::ExitCode;
@@ -44,7 +43,7 @@ use super::lifecycle::{
 };
 use super::secrets::{RespectObfuscatedSecrets, SecretAndHandle};
 use super::selection::ScrollDelta;
-use super::session::{InBandCommandOutputReceiver, SessionId, SessionType};
+use super::session::{InBandCommandOutputReceiver, SessionId};
 use super::{Secret, SecretHandle};
 use crate::ai::blocklist::SerializedBlockListItem;
 use crate::terminal::block_filter::BlockFilterQuery;
@@ -118,13 +117,6 @@ impl FindOptions {
             block_indices.map(|indices| indices.into_iter().collect());
         self
     }
-}
-
-pub enum FindOption {
-    ResetWithSameQuery,
-    Query(String),
-    IsCaseSensitive(bool),
-    IsRegexEnabled(bool),
 }
 
 /// A type that is either within the AltScreen or a specific part of the BlockList
@@ -336,23 +328,6 @@ enum IsReceivingHook {
     No,
 }
 
-/// Information needed to render a warpify "success" block upon successful subshell bootstrap.
-#[derive(Debug, Clone)]
-pub struct SubshellSuccessBlockInfo {
-    /// The ID of the newly bootstrapped subshell session.
-    ///
-    /// This ID is needed in order to associate the success block with the subshell session (and
-    /// include it in the subshell "context" UI, with the flag and block border).
-    pub subshell_session_id: SessionId,
-
-    /// The command which spawned the subshell.
-    pub spawning_command: String,
-
-    pub shell_type: ShellType,
-
-    pub session_type: SessionType,
-}
-
 pub struct TerminalModel {
     /// For fullscreen programs like vim.
     alt_screen: AltScreen,
@@ -373,10 +348,7 @@ pub struct TerminalModel {
     /// term is set.
     title_stack: Vec<Option<String>>,
 
-    /// Current title of the window. Used if the `custom_title` is not set.
     title: Option<String>,
-    /// Custom title of the window, set manually by the user.
-    custom_title: Option<String>,
 
     /// Default colors to render characters.
     colors: color::List,
@@ -572,7 +544,7 @@ impl SelectedBlockRange {
     }
 }
 
-#[derive(Copy, Clone, Serialize)]
+#[derive(Copy, Clone)]
 pub enum BlockSelectionCardinality {
     None,
     One,
@@ -777,7 +749,6 @@ impl SelectedBlocks {
         }
     }
 
-    /// Remove all block selections.
     pub fn reset(&mut self) {
         self.ranges = vec![];
     }
@@ -803,7 +774,6 @@ impl SelectedBlocks {
             .collect::<Vec<_>>();
     }
 
-    /// Returns true iff block_index is selected
     pub fn is_selected(&self, block_index: BlockIndex) -> bool {
         self.ranges
             .iter()
@@ -1012,7 +982,6 @@ impl TerminalModel {
             alt_screen_active: false,
             title_stack: Vec::new(),
             title: None,
-            custom_title: None,
             colors,
             override_colors: color::OverrideList::empty(),
             event_proxy,
@@ -1189,28 +1158,8 @@ impl TerminalModel {
             .map(|session_info| session_info.session_id)
     }
 
-    pub fn is_pending_wsl(&self) -> bool {
-        matches!(
-            &self.pending_shell_launch_data,
-            Some(ShellLaunchData::WSL { .. })
-        )
-    }
-
-    pub fn is_pending_msys2(&self) -> bool {
-        matches!(
-            &self.pending_shell_launch_data,
-            Some(ShellLaunchData::MSYS2 { .. })
-        )
-    }
-
     pub fn shell_launch_state(&self) -> &ShellLaunchState {
         &self.shell_launch_state
-    }
-
-    pub fn pending_subshell_session(&self) -> Option<&SubshellInitializationInfo> {
-        self.pending_session_info
-            .as_ref()
-            .and_then(|session_info| session_info.subshell_info.as_ref())
     }
 
     pub fn block_list(&self) -> &BlockList {
@@ -1543,7 +1492,6 @@ impl TerminalModel {
             .spawned_with_shell_type(shell_type);
         self.event_proxy
             .send_terminal_event(Event::ShellSpawned(shell_type));
-        // Ensure the title is invalidated
         self.set_title(None);
     }
 
@@ -1621,7 +1569,6 @@ impl TerminalModel {
                 .active_block_mut()
                 .set_saved_cursor(block_list_cursor);
 
-            // Reset alt screen contents.
             let bg = self.alt_screen.grid_storage().cursor().template.bg;
             self.alt_screen
                 .grid_storage_mut()
@@ -1709,20 +1656,6 @@ impl TerminalModel {
         let title = title.unwrap_or(self.shell_launch_state().display_name().into());
         let title_event = Event::Title(title);
         self.event_proxy.send_terminal_event(title_event);
-    }
-
-    pub fn set_custom_title(&mut self, custom_title: Option<String>) {
-        self.custom_title.clone_from(&custom_title);
-        // If the custom title set by the user is None, we "reset" to whatever the title was set by
-        // the shell / Warp itself.
-        self.send_title_event(match custom_title {
-            Some(_) => custom_title,
-            None => self.title.clone(),
-        });
-    }
-
-    pub fn custom_title(&self) -> Option<String> {
-        self.custom_title.clone()
     }
 
     /// Returns the terminal's natural title (set by ANSI escape sequences).
@@ -1913,7 +1846,6 @@ impl TerminalModel {
             }
         }
 
-        // Update the notification state.
         self.notify_on_end_of_ssh_login = Some(ssh_login_state);
     }
 
@@ -2004,10 +1936,7 @@ impl ansi::Handler for TerminalModel {
 
         self.title.clone_from(&filtered_title);
 
-        // Only send this event if there was no custom title set.
-        if self.custom_title.is_none() {
-            self.send_title_event(filtered_title);
-        }
+        self.send_title_event(filtered_title);
     }
 
     fn set_cursor_style(&mut self, style: Option<ansi::CursorStyle>) {
@@ -3124,8 +3053,6 @@ pub enum ExitReason {
     PtySpawnFailed,
     /// PTY connection was lost/disconnected
     PtyDisconnected,
-    /// Process was killed/terminated
-    ProcessKilled,
     /// Shell could not be found/determined
     ShellNotFound,
 }

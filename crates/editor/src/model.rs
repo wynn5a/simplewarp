@@ -218,7 +218,6 @@ pub trait CoreEditorModel: Entity {
     }
 
     fn backspace(&mut self, ctx: &mut ModelContext<Self::T>) {
-        // Edit the internal content model.
         self.update_content(
             |mut content, ctx| {
                 content.apply_edit(
@@ -242,7 +241,6 @@ pub trait CoreEditorModel: Entity {
         unit: TextUnit,
         ctx: &mut ModelContext<Self::T>,
     ) -> Option<Vec1<Range<CharOffset>>> {
-        // If any selection is a range, and not a cursor, return None
         if !self
             .buffer_selection_model()
             .as_ref(ctx)
@@ -368,7 +366,6 @@ pub trait CoreEditorModel: Entity {
     }
 
     fn undo(&mut self, ctx: &mut ModelContext<Self::T>) {
-        // Edit the internal content model.
         self.update_content(
             |mut content, ctx| {
                 content.apply_edit(
@@ -384,7 +381,6 @@ pub trait CoreEditorModel: Entity {
     }
 
     fn redo(&mut self, ctx: &mut ModelContext<Self::T>) {
-        // Edit the internal content model.
         self.update_content(
             |mut content, ctx| {
                 content.apply_edit(

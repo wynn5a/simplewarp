@@ -749,7 +749,6 @@ fn test_oversized_item_does_not_block_subsequent_items() {
         // Row 2: child 2, laid out at 300x50 (ConstrainedBox cross-clamp) then clamped
         //        to 300x50 for layout — it takes the full main axis.
         // Row 3: child 3 + child 4 side by side.
-        // Previously, the break at line 190 would have stopped all layout after child 2.
         assert_bounds_of_rects(
             app,
             window_id,

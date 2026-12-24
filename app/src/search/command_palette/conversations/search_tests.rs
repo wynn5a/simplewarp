@@ -5,7 +5,6 @@ use crate::ai::conversation_navigation::ConversationNavigationData;
 
 #[test]
 fn test_conversation_navigation_data_ordering() {
-    // Create test data with different active states and timestamps
     let now = chrono::Local::now();
     let one_hour_ago = now - chrono::Duration::hours(1);
     let two_hours_ago = now - chrono::Duration::hours(2);
@@ -106,7 +105,6 @@ fn test_conversation_navigation_data_ordering() {
         is_in_active_pane: false,
     };
 
-    // Test sorting a vector
     let mut conversations = [
         inactive_old.clone(),
         active_old.clone(),

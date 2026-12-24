@@ -36,9 +36,6 @@ use crate::terminal::input::inline_menu::{
 use crate::terminal::input::message_bar::{Message, MessageItem};
 use crate::workspace::WorkspaceAction;
 
-/// Auto models pick their concrete model server-side, so the cost line names the
-/// class of inference rather than a host the request may never reach.
-
 #[derive(Clone, Debug)]
 pub struct AcceptModel {
     pub id: LLMId,

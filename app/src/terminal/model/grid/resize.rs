@@ -37,14 +37,11 @@ impl GridHandler {
         log::debug!("New num_cols is {num_cols} and num_lines is {num_rows}");
 
         if old_cols != num_cols {
-            // Recreate tabs list.
             self.ansi_handler_state.tabs.resize(num_cols);
         }
 
-        // Resize the internal storage structures.
         self.resize_storage(num_rows, num_cols);
 
-        // Reset scrolling region.
         self.ansi_handler_state.scroll_region = VisibleRow(0)..VisibleRow(self.visible_rows());
 
         // If the current grid has secrets, we now need to rescan the grid to refind any secrets.
@@ -112,7 +109,6 @@ impl GridHandler {
         let saved_cursor = saved_cursor.into_content_offset(self);
         let max_cursor = max_cursor.into_content_offset(self);
 
-        // Resize flat storage.
         self.flat_storage.set_columns(num_cols);
 
         // If the grid is finished, don't let the number of visible rows exceed

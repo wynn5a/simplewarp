@@ -18,8 +18,6 @@ use crate::terminal::model::image_map::StoredImageMetadata;
 use crate::terminal::model::index::Side;
 use crate::terminal::model::selection::ExpandedSelectionRange;
 
-/// Helper function to create a SerializedBlock with default values,
-/// including the new is_local field.
 fn create_default_serialized_block() -> SerializedBlock {
     SerializedBlock {
         id: BlockId::new(),
@@ -799,52 +797,6 @@ fn test_selected_blocks_toggle_off() {
     assert!(!selected_blocks.is_selected(6.into()));
 }
 
-fn validate_title_event(event: Result<Event, async_channel::TryRecvError>, expected_title: String) {
-    match event {
-        Ok(Event::Title(title)) => assert_eq!(expected_title, title),
-        _ => panic!("Expected Event::Title({expected_title}), got: {event:?}"),
-    }
-}
-
-#[test]
-fn set_custom_title() {
-    let (event_tx, event_rx) = async_channel::unbounded();
-    let event_proxy = ChannelEventListener::builder_for_test()
-        .with_terminal_events_tx(event_tx)
-        .build();
-    let mut terminal = TerminalModel::mock(None, Some(event_proxy));
-    terminal.prompt_only_precmd(PromptMetadata::default());
-
-    // Empty all the events that could've been sent to this channel prior to us changing the
-    // title for tests.
-    while !event_rx.is_empty() {
-        let _ = event_rx.try_recv();
-    }
-
-    // Validate that we send the title event when the new custom title is set.
-    let custom_title = "Custom title".to_string();
-    terminal.set_custom_title(Some(custom_title.clone()));
-    assert!(terminal.are_any_events_pending());
-    validate_title_event(event_rx.try_recv(), custom_title);
-
-    // Verify that while regular `set_title` will change the self.title, it will NOT emit a new
-    // Title event.
-    let default_title = "Default title".to_string();
-    terminal.set_title(Some(default_title.clone()));
-    assert!(!terminal.are_any_events_pending());
-
-    // Validate that setting a custom title again works
-    let another_custom_title = "Another custom title".to_string();
-    terminal.set_custom_title(Some(another_custom_title.clone()));
-    assert!(terminal.are_any_events_pending());
-    validate_title_event(event_rx.try_recv(), another_custom_title);
-
-    // Validate that setting the custom title to None will emit the default title as the event
-    terminal.set_custom_title(None);
-    assert!(terminal.are_any_events_pending());
-    validate_title_event(event_rx.try_recv(), default_title);
-}
-
 #[test]
 fn compare_within_block_points() {
     let a = WithinBlock::new(Point::new(4, 5), 1.into(), GridType::PromptAndCommand);
@@ -900,14 +852,11 @@ fn test_alt_screen_toggle() {
 fn test_reset_state() {
     let mut terminal: TerminalModel = TerminalModel::mock(None, None);
 
-    terminal.set_custom_title(Some("This is a title".to_owned()));
     terminal.set_title(Some("Other title".to_owned()));
 
     terminal.reset_state();
 
-    // Make sure that the custom title is not reset.
     assert_eq!(terminal.title, None);
-    assert_eq!(terminal.custom_title, Some("This is a title".to_owned()));
 }
 
 #[test]

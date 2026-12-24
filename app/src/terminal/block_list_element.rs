@@ -125,7 +125,7 @@ const POLYNOMIAL_SCROLLING: ScrollingAcceleration =
 const LINEAR_SCROLLING: ScrollingAcceleration = ScrollingAcceleration::Polynomial(1.);
 
 /// Height for a block hover button element.
-/// Without making the vertical size fixed, for some reason some elements (bookmark, block filter, shared session avatar)
+/// Without making the vertical size fixed, for some reason some elements (bookmark, block filter)
 /// have a height that extends down to the bottom of the window when there's a horizontal scroll bar, which messes with the on-hover behavior.
 const BLOCK_HOVER_BUTTON_HEIGHT: f32 = 28.;
 
@@ -337,7 +337,6 @@ impl SnackbarHeader {
             return None;
         }
 
-        // Calculate where the bottom of the block is
         let block_bottom_y = grid_origin.y()
             + cell_size_height
                 * (block.block_section_offset_from_top(BlockSection::EndOfBlock)).as_f64() as f32;
@@ -1670,7 +1669,6 @@ impl BlockListElement {
         ctx.dispatch_typed_action(TerminalAction::MaybeHoverSecret { secret_handle });
 
         if secret_handle.is_some() {
-            // Clear any link hover by dispatching with None position
             ctx.dispatch_typed_action(TerminalAction::MaybeLinkHover {
                 position: None,
                 from_editor: TerminalEditor::No,
@@ -1742,7 +1740,6 @@ impl BlockListElement {
                     from_editor: TerminalEditor::No,
                 });
 
-                // Clear the snackbar hovered state
                 if self.snackbar_header_state().hovered {
                     self.snackbar_header_state().hovered = false;
                     ctx.dispatch_typed_action(TerminalAction::BlockSnackbarHover {
@@ -1959,7 +1956,6 @@ impl BlockListElement {
         if let Some((is_hovered, header_rect)) =
             snackbar_header.and_then(|h| h.header_rect().map(|rect| (h.hovered, rect)))
         {
-            // Draw the hover effect if the header is being hovered
             if is_hovered {
                 ctx.scene
                     .draw_rect_with_hit_recording(header_rect)
@@ -2054,7 +2050,6 @@ impl BlockListElement {
                     vec2f(grid_origin.x(), y)
                 });
 
-            // Draw prompt
             if let Some(label_element) = label_element {
                 label_element.paint(prompt_origin, ctx, app);
             } else {
@@ -2094,14 +2089,12 @@ impl BlockListElement {
 
             *grid_origin += vec2f(0.0, prompt_vertical_offset_px);
 
-            // Determine command_origin based on snackbar_header.
             let command_origin = if snackbar_header.is_some() {
                 prompt_origin + vec2f(0.0, prompt_vertical_offset_px)
             } else {
                 *grid_origin
             };
 
-            // Update grid_origin and draw command.
             let command_grid_properties = Properties::default();
             let command_focused_range = find_render_data
                 .as_ref()
@@ -2135,7 +2128,6 @@ impl BlockListElement {
             // initializing.
             if block.is_active_and_long_running()
                 && block.is_command_grid_active()
-                // Check if the "hide cursor" escape sequence is present.
                 && block.is_mode_set(TermMode::SHOW_CURSOR)
             {
                 block.prompt_and_command_grid().draw_cursor(
@@ -2153,7 +2145,6 @@ impl BlockListElement {
                 );
             }
 
-            // Update grid_origin & draw output
             *grid_origin += vec2f(
                 0.,
                 cell_size_height
@@ -2217,7 +2208,6 @@ impl BlockListElement {
                     .filter(|url| !url.is_in_command_content() && url.block_index == block_index)
                     .map(|url| &url.inner),
                 hovered_secret,
-                // Render find matches in output grid.
                 find_render_data
                     .as_ref()
                     .map(BlockFindRenderData::output_grid_matches),
@@ -2230,10 +2220,7 @@ impl BlockListElement {
                 app,
             );
 
-            if block.is_active_and_long_running()
-            // Check if the "hide cursor" escape sequence is present.
-            && block.is_mode_set(TermMode::SHOW_CURSOR)
-            {
+            if block.is_active_and_long_running() && block.is_mode_set(TermMode::SHOW_CURSOR) {
                 block.output_grid().draw_cursor(
                     *grid_origin,
                     &block_grid_params.grid_render_params,
@@ -2263,7 +2250,6 @@ impl BlockListElement {
                 );
             }
 
-            // Offset the origin by the height of the output grid.
             *grid_origin += vec2f(
                 0.,
                 cell_size_height * (block.output_grid().len_displayed() as f32),
@@ -2285,13 +2271,11 @@ impl BlockListElement {
                     );
                 footer_element.paint(label_origin, ctx, app);
 
-                // Offset the origin by the footer padding + height.
                 let footer_offset_px = cell_size_height
                     * (block.footer_top_padding() + block.footer_height()).as_f64() as f32;
                 *grid_origin += vec2f(0., footer_offset_px);
             }
 
-            // Add padding to the grid origin before returning
             *grid_origin += vec2f(
                 0.,
                 cell_size_height * block.padding_bottom().as_f64() as f32,
@@ -2326,7 +2310,6 @@ impl BlockListElement {
         &self,
         button_size: Vector2F,
     ) -> Option<Vector2F> {
-        // Show the collapse button if it's rendered and hovered.
         let header = self.snackbar_header_state();
         if !header.hovered {
             return None;
@@ -2566,12 +2549,10 @@ impl BlockListElement {
     fn visible_rich_content_views(&self) -> Vec<EntityId> {
         let mut result = Vec::new();
 
-        // If there are no visible items, return an empty vector
         let Some(visible_items) = &self.visible_items else {
             return result;
         };
 
-        // Filter visible items for RichContent items and collect their view_ids
         for item in visible_items.iter() {
             if let VisibleItem::RichContent { view_id, .. } = item {
                 result.push(*view_id);
@@ -2589,7 +2570,6 @@ fn point_from_first_visible_row(
     viewport: &ViewportState<'_>,
     within_block: WithinBlock<IndexPoint>,
 ) -> IndexPoint {
-    // Get the first visible output row to adjust for scrolled blocks
     let first_visible_row = if within_block.grid == GridType::Output {
         viewport
             .get_first_visible_output_row(within_block.block_index)
@@ -3615,7 +3595,6 @@ impl Element for BlockListElement {
                 } => {
                     let bounds = self.bounds.expect("Bound should exist");
 
-                    // Paint the border between blocks and the separator.
                     let border = ctx.scene.draw_rect_with_hit_recording(RectF::new(
                         grid_origin,
                         vec2f(bounds.width(), 1.),
@@ -3672,11 +3651,7 @@ impl Element for BlockListElement {
                         rich_content.paint(grid_origin, ctx, app);
                     }
 
-                    // Don't draw a border below session headers (i.e. above the next block).
-                    draw_border_above_block = !matches!(
-                        self.rich_content_metadata.get(view_id),
-                        Some(RichContentMetadata::HarnessSessionHeader)
-                    );
+                    draw_border_above_block = true;
 
                     grid_origin += vec2f(0., *height_px);
                 }

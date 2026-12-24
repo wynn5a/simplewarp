@@ -152,7 +152,7 @@ impl SessionNavigationData {
 }
 
 pub struct RunningSessionSummary<'a> {
-    /// Does not include long running blocks for viewer of a shared session.
+    /// Does not include read-only sessions.
     pub long_running_cmds: Vec<&'a SessionNavigationData>,
 }
 

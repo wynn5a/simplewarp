@@ -227,7 +227,6 @@ pub fn render_requested_action_body_text(
     let appearance = Appearance::as_ref(app);
     let theme = appearance.theme();
 
-    // Split text into lines and create FormattedTextLine for each
     let lines = text
         .lines()
         .map(|line| {

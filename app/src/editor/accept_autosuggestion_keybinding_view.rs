@@ -49,13 +49,8 @@ pub struct AcceptAutosuggestionKeybinding {
     accept_autosuggestion_keybinding: Option<Keystroke>,
 }
 
-pub enum AcceptAutosuggestionKeybindingEvent {
-    SetAcceptAutosuggestionKeybinding {},
-    OpenSettingsForCustomKeybinding,
-}
-
 impl Entity for AcceptAutosuggestionKeybinding {
-    type Event = AcceptAutosuggestionKeybindingEvent;
+    type Event = ();
 }
 
 impl AcceptAutosuggestionKeybinding {
@@ -334,7 +329,6 @@ impl View for AcceptAutosuggestionKeybinding {
 
             stack.add_child(editable_keystroke_element);
 
-            // Add tooltip on hover.
             if !is_menu_open && state.is_hovered() {
                 let tool_tip = appearance
                     .ui_builder()

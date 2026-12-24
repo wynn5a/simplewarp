@@ -19,17 +19,14 @@ use crate::ui_components::icons::Icon;
 /// Duration to show the checkmark after copying.
 pub const COPY_FEEDBACK_DURATION: Duration = Duration::from_secs(2);
 
-/// Configuration for the copyable text field.
 pub struct CopyableTextFieldConfig<'a> {
     /// The text to display.
     pub text: String,
-    /// Font size for the text.
     pub font_size: f32,
     /// Text color (optional - defaults to theme's active_ui_text_color if not set).
     pub text_color: Option<ColorU>,
     /// Size of the copy button icon.
     pub icon_size: f32,
-    /// Mouse state handle for the copy button.
     pub copy_button_mouse_state: MouseStateHandle,
     /// When the text was last copied (for showing checkmark feedback).
     pub last_copied_at: Option<&'a Instant>,
@@ -54,19 +51,16 @@ impl<'a> CopyableTextFieldConfig<'a> {
         }
     }
 
-    /// Sets the font size.
     pub fn with_font_size(mut self, font_size: f32) -> Self {
         self.font_size = font_size;
         self
     }
 
-    /// Sets the text color.
     pub fn with_text_color(mut self, color: ColorU) -> Self {
         self.text_color = Some(color);
         self
     }
 
-    /// Sets the icon size.
     pub fn with_icon_size(mut self, icon_size: f32) -> Self {
         self.icon_size = icon_size;
         self
@@ -78,7 +72,6 @@ impl<'a> CopyableTextFieldConfig<'a> {
         self
     }
 
-    /// Sets the mouse state handle for the copy button.
     pub fn with_mouse_state(mut self, mouse_state: MouseStateHandle) -> Self {
         self.copy_button_mouse_state = mouse_state;
         self
@@ -146,14 +139,12 @@ where
     };
 
     let copy_button: Box<dyn Element> = if show_checkmark {
-        // Show green checkmark
         let check_icon = warpui::elements::Icon::new(Icon::Check.into(), theme.ansi_fg_green());
         ConstrainedBox::new(check_icon.finish())
             .with_width(config.icon_size)
             .with_height(config.icon_size)
             .finish()
     } else {
-        // Show copy button
         let mut on_copy = on_copy;
         appearance
             .ui_builder()

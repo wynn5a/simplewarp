@@ -126,7 +126,6 @@ fn changes_chip(
     .with_color(text_sub)
     .finish();
 
-    // Show collapse/expand button on hover
     let max_min_button = if mouse_state.is_hovered() {
         ChildView::new(&element_state.maximize_minimize_button).finish()
     } else {

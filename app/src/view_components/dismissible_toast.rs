@@ -204,11 +204,6 @@ impl<A: Action + Clone> DismissibleToastStack<A> {
             ctx.notify();
         }
     }
-
-    pub fn clear_toasts(&mut self, ctx: &mut ViewContext<Self>) {
-        self.toasts.clear();
-        ctx.notify();
-    }
 }
 
 impl<A: Action + Clone> View for DismissibleToastStack<A> {

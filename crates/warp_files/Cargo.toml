@@ -22,5 +22,4 @@ log.workspace = true
 test-util = []
 
 [dev-dependencies]
-async-channel.workspace = true
 tempfile.workspace = true

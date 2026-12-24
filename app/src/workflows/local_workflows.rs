@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -16,19 +16,11 @@ pub fn workflows_dir(base_dir: impl AsRef<Path>) -> PathBuf {
     base_dir.as_ref().join("workflows")
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum UseCache {
-    Yes,
-    No,
-}
-
-/// Singleton model that loads and caches local (non-WarpDrive) workflows.
+/// Singleton model that loads and caches file-based and bundled workflows.
 pub struct LocalWorkflows {
     app_workflows: Vec<Workflow>,
 
     global_workflows: Vec<Workflow>,
-
-    project_workflows: HashMap<PathBuf, Vec<Workflow>>,
 }
 
 impl LocalWorkflows {
@@ -36,7 +28,6 @@ impl LocalWorkflows {
         Self {
             app_workflows: app_workflows(),
             global_workflows: global_workflows().into_iter().map(Workflow::from).collect(), // convert from public-facing Workflow type to warp-internal Workflow type
-            project_workflows: Default::default(),
         }
     }
 
@@ -78,34 +69,6 @@ impl LocalWorkflows {
         })
     }
 
-    /// Returns an iterator over file-based workflows loaded from the `.warp/workflows` directory in
-    /// the `working_directory`.
-    ///
-    /// The loaded workflows vector is cached.
-    ///
-    /// If `use_cache` is `UseCache::Yes` and there is an existing cached vector, returns an
-    /// iterator over the cached workflows.
-    ///
-    /// If `use_cache` is `UseCache::No`, reads the workflows from disk regardless of whether or
-    /// not there is an existing cached vector and updates the cached vector.
-    pub fn project_workflows(
-        &mut self,
-        working_directory: &Path,
-        use_cache: UseCache,
-    ) -> impl Iterator<Item = &Workflow> + use<'_> {
-        let has_cached_copy = self.project_workflows.contains_key(working_directory);
-        if !has_cached_copy || use_cache == UseCache::No {
-            let repo_workflows = load_project_workflows(working_directory);
-            self.project_workflows
-                .insert(working_directory.to_owned(), repo_workflows);
-        }
-
-        self.project_workflows
-            .get(working_directory)
-            .expect("Workflows should exist; they were just inserted")
-            .iter()
-    }
-
     /// Returns the workflow with the given `command` along with its corresponding
     /// `WorkflowSource`.
     ///
@@ -123,12 +86,6 @@ impl LocalWorkflows {
                 self.global_workflows
                     .iter()
                     .map(|workflow| (WorkflowSource::Global, workflow)),
-            )
-            .chain(
-                self.project_workflows
-                    .values()
-                    .flatten()
-                    .map(|workflow| (WorkflowSource::Project, workflow)),
             )
             .chain(
                 WarpConfig::as_ref(ctx)
@@ -157,7 +114,6 @@ impl Entity for LocalWorkflows {
 
 impl SingletonEntity for LocalWorkflows {}
 
-/// Returns all app workflows.
 fn app_workflows() -> Vec<Workflow> {
     {
         let shell_family = OperatingSystem::get().default_shell_family();

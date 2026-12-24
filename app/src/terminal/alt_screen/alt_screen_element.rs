@@ -627,7 +627,6 @@ impl Element for AltScreenElement {
         );
         record_trace_event!("alt_screen_element:paint:grid_rendered");
 
-        // Render cursor if the escape sequence is set.
         if cursor_visible {
             grid_renderer::render_cursor(
                 &self.grid_render_params,

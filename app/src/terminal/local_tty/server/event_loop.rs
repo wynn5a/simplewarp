@@ -90,7 +90,6 @@ pub struct EventLoop {
 }
 
 impl EventLoop {
-    /// Constructs a new event loop.
     pub fn new(args: &TerminalServerArgs) -> Self {
         use nix::fcntl;
 

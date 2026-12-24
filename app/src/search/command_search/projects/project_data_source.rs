@@ -56,14 +56,12 @@ impl SyncDataSource for ProjectDataSource {
     ) -> Result<Vec<QueryResult<Self::Action>>, DataSourceRunErrorWrapper> {
         let query_str = query.text.as_str();
 
-        // Get all projects from the project management model
         let projects = self
             .project_model
             .as_ref(app)
             .all_projects()
             .collect::<Vec<_>>();
 
-        // Create search items and sort them using the Ord implementation
         let mut search_items: Vec<ProjectSearchItem> = projects
             .into_iter()
             .filter_map(|project| {
@@ -73,12 +71,9 @@ impl SyncDataSource for ProjectDataSource {
                     project.last_used_at(),
                 );
 
-                // Perform fuzzy matching on the project display name
                 let match_result = if query_str.is_empty() {
-                    // If query is empty, show all projects with no highlighting
                     Some(fuzzy_match::FuzzyMatchResult::no_match())
                 } else {
-                    // Try to match the project name against the query
                     match_indices_case_insensitive(search_item.name.as_str(), query_str)
                 };
 
@@ -97,7 +92,6 @@ impl SyncDataSource for ProjectDataSource {
         // Reverse sort to get the best matches first
         search_items.sort_by(|a, b| b.cmp(a));
 
-        // Convert to QueryResult after sorting
         let results = search_items
             .into_iter()
             .map(QueryResult::from)

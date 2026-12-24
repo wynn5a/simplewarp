@@ -59,7 +59,6 @@ font-kit.workspace = true
 
 [dev-dependencies]
 env_logger.workspace = true
-futures-timer = "3.0.2"
 image = { workspace = true, default-features = false, features = ["png"] }
 libtest-mimic.workspace = true
 rust-embed.workspace = true
@@ -76,7 +75,6 @@ core-text = "21.0.0"
 dispatch = "0.2.0"
 font-kit.workspace = true
 foreign-types = "0.5"
-libc.workspace = true
 objc.workspace = true
 objc2.workspace = true
 objc2-app-kit = { workspace = true, features = [

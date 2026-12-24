@@ -24,10 +24,8 @@ mod clipboard_tests {
 
         let test_content = ClipboardContent::plain_text("Windows clipboard test".to_string());
 
-        // Write content
         clipboard.write(test_content.clone());
 
-        // Read it back
         let read_content = clipboard.read();
 
         // Should get the same text back (in environments where clipboard works)
@@ -53,10 +51,8 @@ mod clipboard_tests {
             paths: None,
         };
 
-        // Write HTML content
         clipboard.write(test_content.clone());
 
-        // Read it back
         let read_content = clipboard.read();
 
         // In environments where clipboard works, we should get content back

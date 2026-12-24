@@ -29,7 +29,6 @@ pub struct HeaderRenderContext {
 }
 
 /// Render-time options for the header that apply to all header types.
-/// These control visual aspects that were previously stored in PaneConfiguration.
 #[derive(Default)]
 pub struct StandardHeaderOptions {
     /// If true, always show header icons (close button, overflow menu) regardless of hover state.

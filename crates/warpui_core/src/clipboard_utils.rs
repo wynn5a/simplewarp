@@ -52,7 +52,6 @@ pub fn extract_filename_from_clipboard_content(
 
 /// Extract filename from text content (file paths, URLs, etc.).
 pub fn extract_filename_from_text(text: &str) -> Option<String> {
-    // Early return for empty input
     if text.trim().is_empty() {
         return None;
     }
@@ -63,7 +62,6 @@ pub fn extract_filename_from_text(text: &str) -> Option<String> {
         return Some(extract_filename_from_path(trimmed));
     }
 
-    // Look for file paths in the text
     for line in text.lines() {
         let line = line.trim();
         if line.contains('.') && has_image_extension(line) {
@@ -76,7 +74,6 @@ pub fn extract_filename_from_text(text: &str) -> Option<String> {
 
 /// Extract filename from HTML content.
 pub fn extract_filename_from_html(html: &str) -> Option<String> {
-    // Early return for empty HTML
     if html.trim().is_empty() {
         return None;
     }
@@ -92,7 +89,6 @@ pub fn extract_filename_from_html(html: &str) -> Option<String> {
 
 /// Extract filename from HTML tags and attributes.
 fn extract_filename_from_html_tags(html: &str) -> Option<String> {
-    // Helper function to extract quoted attribute value
     let extract_quoted_value = |html: &str, attr_pattern: &str| -> Option<String> {
         html.find(attr_pattern)
             .and_then(|start| {
@@ -338,9 +334,7 @@ pub fn try_preserve_original_format(
         return None;
     }
 
-    // Use infer crate to detect the image format
     if let Some(kind) = infer::get(bytes) {
-        // Check if it's a supported image format
         match kind.mime_type() {
             "image/png" | "image/jpeg" | "image/gif" | "image/webp" => {
                 return Some(crate::clipboard::ImageData {
@@ -363,7 +357,6 @@ pub fn convert_raw_bitmap_to_png(
     bytes: Vec<u8>,
     filename: Option<String>,
 ) -> Option<crate::clipboard::ImageData> {
-    // Validate dimensions before processing
     let width_u32 = match width.try_into() {
         Ok(w) => w,
         Err(e) => {

@@ -144,9 +144,7 @@ impl Index {
             return ByteOffset::from(self.content_len);
         };
 
-        // Truncate the index to the new length.
         self.rows.truncate(new_len);
-        // Drop any grapheme sizing metadata for the truncated rows.
         let _ = self.grapheme_sizing.split_off(&new_content_len);
 
         self.content_len = new_content_len.as_usize();

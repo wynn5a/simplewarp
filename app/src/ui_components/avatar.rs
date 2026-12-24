@@ -31,7 +31,6 @@ pub struct Avatar {
     styles: UiComponentStyles,
     /// If this is set, we will render a status symbol on the upper right corner of the avatar.
     status_element_type: Option<StatusElementTypes>,
-    // Styles for the status
     status_styles: Option<UiComponentStyles>,
     /// Optional additional offset for the status indicator (x to the right, y downward).
     status_offset: Option<(f32, f32)>,

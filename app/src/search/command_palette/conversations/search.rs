@@ -105,7 +105,6 @@ where
             if search_term.is_empty() {
                 Some((ConversationMatchResult::no_match(), conversation.clone()))
             } else {
-                // Match against title, initial_query, and initial_working_directory
                 let title_match = match_indices_case_insensitive(&conversation.title, search_term);
                 let initial_query_match =
                     conversation
@@ -121,7 +120,6 @@ where
                         match_indices_case_insensitive(initial_working_directory, search_term)
                     });
 
-                // If none of the fields match, filter this conversation out
                 if title_match.is_none()
                     && initial_query_match.is_none()
                     && working_directory_match.is_none()
@@ -129,7 +127,6 @@ where
                     return None;
                 }
 
-                // Determine the best score among all matches
                 let best_score = [
                     title_match.as_ref(),
                     initial_query_match.as_ref(),

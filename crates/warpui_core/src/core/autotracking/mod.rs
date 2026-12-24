@@ -179,7 +179,6 @@ where
         debug_assert!(cache.rendering_view.is_none());
 
         let view = View { window_id, view_id };
-        // Clear the dependency cache for this view as it is being rendered again
         remove_view_internal(view, cache);
         cache.rendering_view = Some(view);
 

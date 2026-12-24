@@ -17,8 +17,7 @@ use crate::{AfterLayoutContext, AppContext, Element, Event, EventContext, PaintC
 type HoverHandler = Box<dyn FnMut(bool, &mut EventContext, &AppContext, Vector2F)>;
 type ClickHandler = Box<dyn FnMut(&mut EventContext, &AppContext, Vector2F)>;
 /// Click handler that additionally receives the keyboard modifiers held at
-/// click time, captured from the `LeftMouseUp` event. Used by callers that
-/// need to distinguish plain clicks from shift/cmd/ctrl/alt-clicks.
+/// click time, captured from the `LeftMouseUp` event.
 type ClickWithModifiersHandler =
     Box<dyn FnMut(&mut EventContext, &AppContext, Vector2F, ModifiersState)>;
 
@@ -57,7 +56,6 @@ pub struct Hoverable {
     // Then we use that upper bound to do the hit testing, which means a parent will always get
     // events from its children, regardless of whether they are stacks or not.
     child_max_z_index: Option<ZIndex>,
-    //
     suppress_drag: bool,
     defer_events_to_children: bool,
 }
@@ -535,7 +533,6 @@ impl Hoverable {
             return false;
         }
 
-        // If there's a [`Hoverable::on_hover`] callback registered, call it.
         if let Some(handler) = self.hover_handler.as_mut() {
             handler(is_hovered, ctx, app, position);
         };
@@ -628,14 +625,12 @@ impl Element for Hoverable {
                 // Mouse-down sets the mouse state handle accordingly.
                 self.state().click_count = Some(*click_count);
 
-                // Fire the mouse-down-with-modifiers handler immediately if set.
                 if let Some(handler) = self.mouse_down_with_modifiers_handler.as_mut() {
                     handler(ctx, app, *position, *modifiers);
                     ctx.notify();
                     return true;
                 }
 
-                // Fire the mouse-down handler immediately if one is set.
                 if let Some(handler) = self.mouse_down_handler.as_mut() {
                     handler(ctx, app, *position);
                     ctx.notify();

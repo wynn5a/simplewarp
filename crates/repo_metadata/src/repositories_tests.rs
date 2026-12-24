@@ -37,7 +37,6 @@ fn test_detect_possible_local_git_repo_non_existent_directory() {
 #[test]
 fn test_detect_possible_local_git_repo_not_a_git_repo() {
     VirtualFS::test("detect_not_git", |dirs, mut vfs| {
-        // Create a regular directory structure without .git
         vfs.mkdir("regular_dir/subdir").with_files(vec![
             Stub::FileWithContent("regular_dir/file1.txt", "content1"),
             Stub::FileWithContent("regular_dir/subdir/file2.txt", "content2"),
@@ -78,7 +77,6 @@ fn test_detect_possible_local_git_repo_not_a_git_repo() {
 #[test]
 fn test_detect_possible_local_git_repo_nested_repo_created_after_parent_registration() {
     VirtualFS::test("detect_nested_repo", |dirs, mut vfs| {
-        // Create a parent git repository structure
         stub_git_repository(&mut vfs, "parent_repo");
 
         let parent_repo = dirs.tests().join("parent_repo");
@@ -104,7 +102,6 @@ fn test_detect_possible_local_git_repo_nested_repo_created_after_parent_registra
                 })
                 .await;
 
-            // Verify parent is registered
             repo_handle.read(&app, |repo, _ctx| {
                 assert!(
                     repo.get_root_for_path(&LocalOrRemotePath::Local(
@@ -118,7 +115,6 @@ fn test_detect_possible_local_git_repo_nested_repo_created_after_parent_registra
             // This would happen in real life when someone runs `git init` in a subdirectory.
             stub_git_repository(&mut vfs, "parent_repo/projects/nested_project");
 
-            // Now, try to detect the nested git repo.
             repo_handle
                 .update(&mut app, |repo, ctx| {
                     std::mem::drop(repo.detect_possible_local_git_repo(
@@ -135,7 +131,6 @@ fn test_detect_possible_local_git_repo_nested_repo_created_after_parent_registra
             let nested_canonical_path =
                 StandardizedPath::from_local_canonicalized(&nested_project).unwrap();
             repo_handle.read(&app, |repo, _ctx| {
-                // Parent should still be registered
                 assert!(
                     repo.get_root_for_path(&LocalOrRemotePath::Local(
                         parent_canonical_path.to_local_path().unwrap(),

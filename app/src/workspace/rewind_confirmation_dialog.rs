@@ -100,7 +100,6 @@ impl View for RewindConfirmationDialog {
             ..Default::default()
         };
 
-        // Build rewind button label with Enter keyboard shortcut indicator
         let enter_keystroke = Keystroke::parse("enter").expect("Valid keystroke");
         let text_color = theme.main_text_color(theme.accent()).into_solid();
         let rewind_button_label = Flex::row()
@@ -171,7 +170,6 @@ impl View for RewindConfirmationDialog {
         .with_margin_right(16.)
         .finish();
 
-        // Info text with icon
         let info_color = theme.sub_text_color(theme.surface_2());
         let info_row = Flex::row()
             .with_cross_axis_alignment(CrossAxisAlignment::Center)

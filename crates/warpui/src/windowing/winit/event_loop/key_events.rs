@@ -79,9 +79,7 @@ pub fn convert_keyboard_input_event(
         return None;
     }
 
-    let chars = text_with_modifiers(&input, window_state.modifiers)
-        .unwrap_or_default()
-        .to_owned();
+    let chars = text_with_modifiers(&input).unwrap_or_default().to_owned();
 
     let key_without_modifiers = get_key_without_modifiers(&input);
 
@@ -153,10 +151,7 @@ fn get_key_without_modifiers(input: &winit::event::KeyEvent) -> Option<String> {
 
 /// Returns the text of the [`winit::event::KeyEvent`] with the characters modified by `ctrl`.
 /// For example,  `Ctrl+a` produces `Some("\x01")`.
-fn text_with_modifiers(
-    key_event: &winit::event::KeyEvent,
-    _modifier_state: ModifiersState,
-) -> Option<&str> {
+fn text_with_modifiers(key_event: &winit::event::KeyEvent) -> Option<&str> {
     key_event.text_with_all_modifiers()
 }
 

@@ -549,7 +549,6 @@ impl CategoriesView {
                             WorkflowSource::PersonalCloud,
                         )
                     });
-                // Append the two options of vectors
                 let result = local.and_then(|v1| {
                     personal_cloud.map(|v2| {
                         let mut joined_vec = v1;
@@ -754,7 +753,6 @@ impl CategoriesView {
             (Some(match_result), _) => WorkflowMatchType::Name { match_result },
             (_, Some(match_result)) => WorkflowMatchType::Command { match_result },
             (_, _) => {
-                // Neither the name of the command were matched. Check if any tags match.
                 let contains_tag = workflow.as_workflow().tags().is_some_and(|tags| {
                     tags.iter()
                         .any(|tag| tag.to_ascii_lowercase().contains(text))
@@ -908,7 +906,7 @@ impl CategoriesView {
             SCROLLBAR_WIDTH,
             theme.nonactive_ui_detail().into(),
             theme.active_ui_detail().into(),
-            Fill::None, // Leave the background transparent
+            Fill::None,
         )
         .finish();
 
@@ -980,7 +978,7 @@ impl CategoriesView {
                 SCROLLBAR_WIDTH,
                 appearance.theme().nonactive_ui_detail().into(),
                 appearance.theme().active_ui_detail().into(),
-                Fill::None, // Leave the background transparent
+                Fill::None,
             )
             .finish(),
         )
@@ -1133,11 +1131,9 @@ impl View for CategoriesView {
                         1.,
                         Flex::row()
                             .with_children([
-                                // The workflow types sidebar.
                                 ConstrainedBox::new(self.render_workflow_types_sidebar(appearance))
                                     .with_width(150.)
                                     .finish(),
-                                // The list of workflows.
                                 Shrinkable::new(1., self.render_workflow_list(appearance)).finish(),
                             ])
                             .with_main_axis_size(MainAxisSize::Max)

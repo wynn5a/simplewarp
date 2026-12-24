@@ -176,7 +176,6 @@ NSUInteger activeScreenId() {
             [UNUserNotificationCenter currentNotificationCenter];
         user_notification_center.delegate = self;
 
-        // Create and register the notification category.
         UNNotificationCategory *CustomizedNotification = [UNNotificationCategory
             categoryWithIdentifier:@"CUSTOMIZED_NOTIFICATION"
                            actions:@[]
@@ -545,7 +544,6 @@ NSMenuItem *make_services_menu_item() {
     // Create the services menu. `servicesMenu` retains, so autorelease our +1 ownership.
     NSApp.servicesMenu = [[[NSMenu alloc] init] autorelease];
 
-    // Create menu item for it
     NSMenuItem *servicesItem = [[[NSMenuItem alloc] init] autorelease];
     servicesItem.title = @"Services";
     servicesItem.submenu = NSApp.servicesMenu;

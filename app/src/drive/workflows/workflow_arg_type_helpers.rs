@@ -69,7 +69,6 @@ pub fn load_argument_into_selector(
                 (workflow_enum.name.clone(), workflow_enum.is_shared)
             });
 
-            // If we found an enum in memory, add the enum to the global list
             if let Some((enum_name, is_shared)) = enum_data {
                 all_workflow_enums.insert(
                     enum_id,
@@ -86,7 +85,6 @@ pub fn load_argument_into_selector(
             }
         }
 
-        // Set the selected enum for the selector
         selector.set_selected_enum_with_base_enum(Some(enum_id), ctx);
     } else {
         selector.clear_data();
@@ -132,7 +130,7 @@ pub fn extract_typed_argument_from_selector(
     }
 }
 
-/// Given arg type data, a space, and a ViewContext, saves the data represented by arg type data to the cloud.
+/// Saves the enum represented by `enum_data` to the local object store.
 pub fn save_enum<V>(
     enum_data: &WorkflowEnumData,
     owner: Option<Owner>,
@@ -178,10 +176,8 @@ pub fn create_enum<V, T>(
     let enum_id = enum_data.id;
     let enum_name = enum_data.name.clone();
 
-    // Add the data to the global list of enums
     all_workflow_enums.insert(enum_id, enum_data.clone());
 
-    // Add the new enum to each argument row's list
     if enum_data.is_shared {
         arguments_rows.iter().for_each(|row| {
             row.arg_type_editor().update(ctx, |editor, ctx| {
@@ -190,7 +186,6 @@ pub fn create_enum<V, T>(
         });
     }
 
-    // Update the relevant row with the new index of the selected enum
     if let Some(ArgumentEditorRowIndex(index)) = pending_argument_editor_row {
         arguments_rows[*index]
             .arg_type_editor()
@@ -219,7 +214,6 @@ pub fn edit_enum<V, T>(
     let enum_id = enum_data.id;
     let enum_name = &enum_data.name;
 
-    // Replace this item in the global enum map
     all_workflow_enums.insert(enum_data.id, enum_data.clone());
 
     // Update the enum to each argument row's list, in case its name was updated, if it is shared
@@ -239,7 +233,6 @@ pub fn edit_enum<V, T>(
         });
     }
 
-    // Update the relevant row with the selected index of their enum
     if let Some(ArgumentEditorRowIndex(index)) = pending_argument_editor_row {
         arguments_rows[*index]
             .arg_type_editor()

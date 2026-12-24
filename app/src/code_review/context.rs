@@ -20,7 +20,6 @@ where
 
         let mut file_hunks = Vec::new();
         for hunk in file_diff.hunks.iter() {
-            // Format the diff content for this hunk
             let mut diff_lines = Vec::new();
             let mut lines_added = 0;
             let mut lines_removed = 0;
@@ -100,14 +99,12 @@ pub fn register_diffset_attachment(
     base: DiffBase,
     ctx: &mut AppContext,
 ) {
-    // Create the DiffSet attachment
     let attachment = AIAgentAttachment::DiffSet {
         file_diffs,
         current,
         base,
     };
 
-    // Register the attachment with the AI controller
     ai_context_model.update(ctx, |context_model, _| {
         context_model.register_diff_hunk_attachment(attachment_key, attachment);
     });

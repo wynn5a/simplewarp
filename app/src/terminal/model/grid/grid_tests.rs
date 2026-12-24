@@ -6,7 +6,6 @@ use crate::terminal::model::ansi::{self, Handler as _};
 use crate::terminal::model::grid::Dimensions;
 use crate::terminal::model::grid::grid_handler::GridHandler;
 use crate::terminal::model::index::{Point, VisiblePoint, VisibleRow};
-use crate::terminal::model::secrets::ObfuscateSecrets;
 
 macro_rules! assert_cell_char_eq {
     ($grid:ident[$row:literal][$col:literal], $expected:literal) => {
@@ -18,7 +17,7 @@ macro_rules! assert_cell_char_eq {
 #[test]
 fn test_grid_scroll_down() {
     // this simulates the alt-screen with 5 rows
-    let mut grid = GridStorage::new(5, 1, 0, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(5, 1, 0);
     grid[0][0].c = 'a';
     grid[1][0].c = 'b';
     grid[2][0].c = 'c';
@@ -35,7 +34,7 @@ fn test_grid_scroll_down() {
 #[test]
 fn test_grid_scroll_down_with_fixed_line() {
     // this simulates the alt-screen with a fixed row at the top and bottom
-    let mut grid = GridStorage::new(5, 1, 0, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(5, 1, 0);
     grid[0][0].c = 'a';
     grid[1][0].c = 'b';
     grid[2][0].c = 'c';
@@ -52,7 +51,7 @@ fn test_grid_scroll_down_with_fixed_line() {
 #[test]
 fn test_grid_scroll_up() {
     // this simulates the alt-screen with 5 rows
-    let mut grid = GridStorage::new(5, 1, 0, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(5, 1, 0);
     grid[0][0].c = 'a';
     grid[1][0].c = 'b';
     grid[2][0].c = 'c';
@@ -67,7 +66,7 @@ fn test_grid_scroll_up() {
     assert_eq!(grid.num_lines_truncated, 1);
 
     // this simulates the alt-screen with a fixed row at the top and bottom
-    let mut grid = GridStorage::new(5, 1, 0, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(5, 1, 0);
     grid[0][0].c = 'a';
     grid[1][0].c = 'b';
     grid[2][0].c = 'c';
@@ -84,7 +83,7 @@ fn test_grid_scroll_up() {
 
 #[test]
 fn test_grid_scroll_up_by_multiple_lines() {
-    let mut grid = GridStorage::new(5, 1, 0, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(5, 1, 0);
     grid[0][0].c = 'a';
     grid[1][0].c = 'b';
     grid[2][0].c = 'c';
@@ -105,7 +104,7 @@ fn test_grid_scroll_up_by_multiple_lines() {
 
 #[test]
 fn test_grid_scroll_up_only_some_lines_truncated() {
-    let mut grid = GridStorage::new(5, 1, 1, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(5, 1, 1);
     grid[0][0].c = 'a';
     grid[1][0].c = 'b';
     grid[2][0].c = 'c';
@@ -129,7 +128,7 @@ fn test_grid_scroll_up_only_some_lines_truncated() {
 #[test]
 fn test_grid_scroll_up_with_fixed_lines() {
     // this simulates the alt-screen with a fixed row at the top and bottom
-    let mut grid = GridStorage::new(5, 1, 0, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(5, 1, 0);
     grid[0][0].c = 'a';
     grid[1][0].c = 'b';
     grid[2][0].c = 'c';
@@ -148,7 +147,7 @@ fn test_grid_git_diff_or_log() {
     // Imagine this is a git log.
 
     // First, simulate the shell populating the visible screen.
-    let mut grid = GridStorage::new(5, 1, 2, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(5, 1, 2);
     grid[0][0].c = 'a';
     grid[1][0].c = 'b';
     grid[2][0].c = 'c';
@@ -433,7 +432,7 @@ fn test_end_prompt_point() {
 
 #[test]
 fn test_grid_truncate_to_cursor_cols() {
-    let mut grid = GridStorage::new(3, 6, 1, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(3, 6, 1);
     // Before:
     //   012345
     // 0 ab
@@ -474,7 +473,7 @@ fn test_grid_truncate_to_cursor_cols() {
 /// and indicates the input needs to be wrapped for the next character.
 #[test]
 fn test_grid_truncate_to_cursor_cols_full_wrapped_line() {
-    let mut grid = GridStorage::new(3, 6, 1, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(3, 6, 1);
     // Before:
     //   012345
     // 0 ab
@@ -911,7 +910,7 @@ fn test_scrolling_up_updates_dirty_cells_range() {
 
 #[test]
 pub fn test_cursor_cell() {
-    let mut grid = GridStorage::new(3, 1, 0, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(3, 1, 0);
     grid[0][0].c = 'a';
     grid[1][0].c = 'b';
     grid[2][0].c = 'c';
@@ -926,7 +925,7 @@ pub fn test_cursor_cell() {
 
 #[test]
 pub fn test_cursor_cell_out_of_bounds() {
-    let mut grid = GridStorage::new(3, 1, 0, ObfuscateSecrets::No);
+    let mut grid = GridStorage::new(3, 1, 0);
     grid[0][0].c = 'a';
     grid[1][0].c = 'b';
     grid[2][0].c = 'c';

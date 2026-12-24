@@ -35,11 +35,9 @@ fn test_add_repository_success() {
             assert!(result.is_ok());
             let repo_handle = result.unwrap();
 
-            // Verify the repository was registered
             let repo_path = repo_handle.read(&app, |repo, _ctx| repo.root_dir().clone());
             assert_eq!(repo_path.to_local_path().as_deref().unwrap(), git_repo);
 
-            // Verify it's in the watcher's registry
             watcher_handle.read(&app, |watcher, _ctx| {
                 assert!(watcher.is_directory_watched(&canonical_path));
             });
@@ -332,7 +330,6 @@ fn test_task_queue_processes_all_tasks() {
             let (scan_tx, mut scan_rx) = mpsc::unbounded::<()>();
             let (update_tx, _) = mpsc::unbounded::<RepositoryUpdate>();
 
-            // Spawn 10 watchers per repository
             for _ in 0..10 {
                 let subscriber1 =
                     TestSubscriber::new(scan_tx.clone(), update_tx.clone(), active_tasks.clone());
@@ -385,7 +382,6 @@ fn test_task_queue_processes_all_tasks() {
 #[test]
 fn test_scan_queue_handles_nonexistent_subscriber() {
     VirtualFS::test("scan_queue_nonexistent_subscriber", |dirs, mut vfs| {
-        // Create a git repository
         stub_git_repository(&mut vfs, "repo");
 
         let repo_path = dirs.tests().join("repo");
@@ -393,7 +389,6 @@ fn test_scan_queue_handles_nonexistent_subscriber() {
         App::test((), |mut app| async move {
             let watcher_handle = app.add_singleton_model(DirectoryWatcher::new);
 
-            // Create repository
             let repo_handle = watcher_handle
                 .update(&mut app, |watcher, ctx| {
                     watcher.add_directory(
@@ -425,7 +420,6 @@ fn test_scan_queue_handles_nonexistent_subscriber() {
                 )
             }));
 
-            // Wait for processing to complete
             rx.next().await.unwrap();
 
             // Verify the real subscriber's scan completed despite the invalid scan request
@@ -686,7 +680,6 @@ fn test_commit_related_files_excluded_from_update_lists() {
         log::info!("Start setting up test vfs");
         stub_git_repository(&mut vfs, "test_repo");
 
-        // Create .git/refs/heads directory structure
         vfs.mkdir("test_repo/.git/refs/heads");
         vfs.with_files(vec![
             Stub::FileWithContent("test_repo/.git/HEAD", "ref: refs/heads/main"),
@@ -728,7 +721,6 @@ fn test_commit_related_files_excluded_from_update_lists() {
                 .expect("Failed to add subscriber");
             log::info!("Finished setting up watcher");
 
-            // Wait for initial scan to complete
             futures::select! {
                 scan = scan_rx.next().fuse() => {
                     scan.expect("Scan channel closed while waiting for initial repository scan");
@@ -739,7 +731,6 @@ fn test_commit_related_files_excluded_from_update_lists() {
             }
             log::info!("Initial scan completed");
 
-            // Update both a regular file and a commit-related file
             let regular_file_path = repo_path.join("regular_file.txt");
             let head_file_path = repo_path.join(".git/HEAD");
             let branch_file_path = repo_path.join(".git/refs/heads/main");
@@ -793,7 +784,6 @@ fn test_commit_related_files_excluded_from_update_lists() {
                 }
             }
 
-            // Verify that commit_updated is true
             assert!(
                 updates.iter().any(|update| update.commit_updated),
                 "commit_updated should be true when git commit files change"

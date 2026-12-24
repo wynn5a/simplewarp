@@ -66,7 +66,6 @@ fn test_multi_term_query_all_match() {
 
     let match_result = result.unwrap();
     assert!(match_result.score > 0);
-    // Should have matches for both "src" and "button"
     assert!(!match_result.matched_indices.is_empty());
 }
 
@@ -76,7 +75,6 @@ fn test_multi_term_query_partial_match() {
     let query = "src nonexistent";
 
     let result = FileSearchModel::fuzzy_match_path(path, query);
-    // Should return None because "nonexistent" doesn't match
     assert!(result.is_none());
 }
 
@@ -145,7 +143,6 @@ fn test_wildcard_single() {
 
 #[test]
 fn test_git_changed_files_boost() {
-    // Test that git changed files get boosted in zero state (empty query)
     let normal_file = "normal_file.rs";
     let changed_file = "changed_file.rs";
 
@@ -155,7 +152,6 @@ fn test_git_changed_files_boost() {
     assert!(normal_match.is_some());
     assert!(changed_match.is_some());
 
-    // Simulate git boost for changed file
     if let Some(ref mut match_result) = changed_match {
         match_result.score += 10000; // Same boost as in the actual code
     }
@@ -163,13 +159,11 @@ fn test_git_changed_files_boost() {
     let normal_score = normal_match.unwrap().score;
     let changed_score = changed_match.unwrap().score;
 
-    // Changed file should have significantly higher score
     assert!(changed_score > normal_score + 9000);
 }
 
 #[test]
 fn test_git_changed_files_no_boost_with_query() {
-    // Test that git changed files don't get boosted when there's a query
     let normal_file = "normal_file.rs";
     let changed_file = "changed_file.rs";
     let query = "file";
@@ -286,7 +280,6 @@ fn test_wildcard_exact_match() {
 
     let match_result = result.unwrap();
     assert!(match_result.score > 0);
-    // Should match the entire path
     assert!(!match_result.matched_indices.is_empty());
 }
 
@@ -318,14 +311,12 @@ fn test_wildcard_at_beginning() {
 
 #[test]
 fn test_example_ui_star_rs() {
-    // Test the specific example from the request: "ui/*.rs"
     let path1 = "/src/ui/button.rs";
     let path2 = "/src/ui/input.rs";
     let path3 = "/src/ui/modal.rs";
-    let path4 = "/src/components/button.rs"; // Should not match
+    let path4 = "/src/components/button.rs";
     let query = "ui/*.rs";
 
-    // These should match
     let result1 = FileSearchModel::fuzzy_match_path(path1, query);
     assert!(result1.is_some());
     assert!(result1.unwrap().score > 0);
@@ -345,11 +336,9 @@ fn test_example_ui_star_rs() {
 
 #[test]
 fn test_should_skip_overly_broad_query() {
-    // Should skip single wildcards
     assert!(FileSearchModel::should_skip_overly_broad_query("*"));
     assert!(FileSearchModel::should_skip_overly_broad_query("?"));
 
-    // Should skip consecutive wildcards
     assert!(FileSearchModel::should_skip_overly_broad_query("**"));
     assert!(FileSearchModel::should_skip_overly_broad_query("***"));
     assert!(FileSearchModel::should_skip_overly_broad_query("*?"));
@@ -362,7 +351,6 @@ fn test_should_skip_overly_broad_query() {
         "src*?button"
     ));
 
-    // Should NOT skip reasonable queries
     assert!(!FileSearchModel::should_skip_overly_broad_query("button"));
     assert!(!FileSearchModel::should_skip_overly_broad_query("*.rs"));
     assert!(!FileSearchModel::should_skip_overly_broad_query(
@@ -425,7 +413,6 @@ fn test_directory_search_support() {
     assert!(directory_item.is_directory);
     assert!(!file_item.is_directory);
 
-    // Test accessibility labels
     assert!(
         directory_item
             .accessibility_label()
@@ -473,7 +460,6 @@ fn test_directory_action_type() {
 
 #[test]
 fn test_directory_fuzzy_matching() {
-    // Test fuzzy matching works for directory paths
     let directory_path = "src/components/ui";
     let query = "comp ui";
 
@@ -498,7 +484,6 @@ fn test_directory_vs_file_scoring() {
     assert!(dir_result.is_some());
     assert!(file_result.is_some());
 
-    // Both should have good scores since they match the query well
     let dir_score = dir_result.unwrap().score;
     let file_score = file_result.unwrap().score;
 
@@ -516,7 +501,6 @@ fn test_directory_vs_file_scoring() {
 
 #[test]
 fn test_mixed_file_directory_search() {
-    // Test searching through a mix of files and directories
     let paths_and_types = vec![
         ("src/components", true),
         ("src/components/button.rs", false),
@@ -571,7 +555,6 @@ fn test_apply_path_proximity_ranking_direct() {
         "Expected matches near end to get higher scores. Near end: {score_near_end}, At start: {score_at_start}"
     );
 
-    // Both should be higher than the base score
     assert!(score_near_end > base_score);
     assert!(score_at_start > base_score);
 }
@@ -638,7 +621,6 @@ fn test_fuzzy_match_files_zero_state_git_changed_first() {
     .unwrap();
 
     assert_eq!(results.len(), 3);
-    // Git-changed file should be first with high score
     assert_eq!(
         results[0].accept_result(),
         AIContextMenuSearchableAction::InsertFilePath {
@@ -1079,7 +1061,6 @@ fn test_zero_state_full_ordering_end_to_end() {
 
     assert_eq!(results.len(), 5);
 
-    // Extract scores by file path
     let score_of = |path: &str| -> ordered_float::OrderedFloat<f64> {
         results
             .iter()

@@ -15,10 +15,6 @@ impl RichContentType {
         matches!(self, Self::AIBlock)
     }
 
-    pub fn is_agent_view_block(&self) -> bool {
-        matches!(self, Self::EnterAgentView)
-    }
-
     pub fn is_inline_agent_view_header(&self) -> bool {
         matches!(self, Self::InlineAgentViewHeader)
     }

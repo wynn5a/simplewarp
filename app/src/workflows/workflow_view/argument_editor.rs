@@ -92,7 +92,6 @@ impl WorkflowView {
                     });
             }
             Ordering::Less | Ordering::Greater => {
-                // first, get rid of all rows that have names not present in the updated args state
                 let argument_names = self
                     .arguments_state
                     .arguments
@@ -474,7 +473,6 @@ impl WorkflowView {
 
                                 editor.insert_with_styles(
                                     self.command_display_data.to_command_string().as_str(),
-                                    //&updated_ranges,
                                     &text_style_ranges,
                                     EditorAction::SystemInsert,
                                     ctx,
@@ -509,7 +507,6 @@ impl WorkflowView {
         }
     }
 
-    /// Render the arguments area.
     pub(super) fn render_arguments_section(
         &self,
         appearance: &Appearance,

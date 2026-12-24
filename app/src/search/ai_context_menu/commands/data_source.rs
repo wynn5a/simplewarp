@@ -24,15 +24,12 @@ impl CommandDataSource {
         let mut unique_commands = Vec::new();
         let mut seen = HashSet::new();
 
-        // Get all live session IDs from history
         let session_ids = history.all_live_session_ids();
 
-        // Collect commands from all sessions, prioritizing more recent commands
         let mut all_commands = Vec::new();
 
         for session_id in session_ids {
             if let Some(commands) = history.commands(session_id) {
-                // Add commands with their timestamps for sorting
                 for entry in commands.iter() {
                     if !entry.command.trim().is_empty() {
                         all_commands.push((entry.command.clone(), entry.start_ts));
@@ -57,7 +54,6 @@ impl CommandDataSource {
                 seen.insert(command.clone());
                 unique_commands.push(command);
 
-                // Limit to reasonable number of commands
                 if unique_commands.len() >= MAX_RESULTS {
                     break;
                 }
@@ -67,7 +63,6 @@ impl CommandDataSource {
         unique_commands
     }
 
-    /// Performs fuzzy matching on commands
     fn fuzzy_match_command(&self, command: &str, query: &str) -> Option<FuzzyMatchResult> {
         if query.is_empty() {
             return Some(FuzzyMatchResult::no_match());
@@ -89,7 +84,6 @@ impl SyncDataSource for CommandDataSource {
         let commands = self.get_terminal_commands(app);
 
         let results: Vec<QueryResult<AIContextMenuSearchableAction>> = if query_text.is_empty() {
-            // Zero state: show recent commands without fuzzy matching
             commands
                 .into_iter()
                 .map(|command| {
@@ -101,7 +95,6 @@ impl SyncDataSource for CommandDataSource {
                 })
                 .collect()
         } else {
-            // Non-empty query: use fuzzy matching
             commands
                 .into_iter()
                 .filter_map(|command| {

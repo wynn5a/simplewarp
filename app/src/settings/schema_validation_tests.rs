@@ -48,7 +48,6 @@ fn file_defaults_validate_against_schema() {
         }
         let root_value = serde_json::Value::Object(root);
 
-        // Parse the file default value.
         let default_json = (entry.file_default_value_fn)();
         let default_value: serde_json::Value =
             serde_json::from_str(&default_json).unwrap_or_else(|e| {
@@ -58,7 +57,6 @@ fn file_defaults_validate_against_schema() {
                 )
             });
 
-        // Validate.
         if let Err(err) = jsonschema::draft202012::validate(&root_value, &default_value) {
             failures.push(format!(
                 "  '{}': default {default_json} — {err}",

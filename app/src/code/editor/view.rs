@@ -321,11 +321,9 @@ impl CodeEditorView {
             me.handle_editor_model_event(event, ctx);
         });
 
-        // Creates a new model for searching the editor
         let buffer = model.as_ref(ctx).buffer().clone();
         let selection_model = model.as_ref(ctx).buffer_selection_model().clone();
         let searcher = ctx.add_model(|ctx| Searcher::new(buffer, selection_model, ctx));
-        // Subscribes to events from Searcher model so that we can handle
         ctx.subscribe_to_model(&searcher, |me, _, event, ctx| {
             me.handle_searcher_event(event, ctx);
         });
@@ -1017,11 +1015,9 @@ impl CodeEditorView {
                 ctx.notify();
             }
             FindViewEvent::SelectAll => {
-                // Get all search results from the find model
                 if let Some(results) = self.searcher.as_ref(ctx).results()
                     && !results.matches.is_empty()
                 {
-                    // Convert all match ranges to selection offsets
                     let selection_offsets: Vec<warp_editor::content::buffer::SelectionOffsets> =
                         results
                             .matches
@@ -1034,7 +1030,6 @@ impl CodeEditorView {
                             )
                             .collect();
 
-                    // Set multiple selections on the editor to highlight all matches
                     if let Ok(selections) = vec1::Vec1::try_from_vec(selection_offsets) {
                         self.model.update(ctx, |model, ctx| {
                                 model.selection().update(ctx, |selection_model, ctx| {
@@ -1061,7 +1056,6 @@ impl CodeEditorView {
 
                     let edits = vec1![(final_replace_text, match_range)];
                     let selection_model = self.model.as_ref(ctx).buffer_selection_model().clone();
-                    // Replace current selection in the editor with replace query
                     self.model.update(ctx, |model, ctx| {
                         model.update_content( |mut content_model, ctx| {
                             content_model.apply_edit(
@@ -1091,7 +1085,6 @@ impl CodeEditorView {
                     if let Some(results) = self.searcher.as_ref(ctx).results()
                         && !results.matches.is_empty()
                     {
-                        // Convert all match ranges to selection offsets with case preservation
                         let edits: Vec<(String, Range<CharOffset>)> = results
                             .matches
                             .iter()
@@ -1114,7 +1107,6 @@ impl CodeEditorView {
                         if let Ok(edits) = vec1::Vec1::try_from_vec(edits) {
                             let selection_model =
                                 self.model.as_ref(ctx).buffer_selection_model().clone();
-                            // Replace selections in the editor with replace query
                             self.model.update(ctx, |model, ctx| {
                                     model.update_content(|mut content_model, ctx| {
                                         content_model.apply_edit(
@@ -1154,7 +1146,6 @@ impl CodeEditorView {
                 self.save_comment(*id, comment_text, line, ctx);
             }
             CommentEditorEvent::CloseEditor => {
-                // Close the comment editor by updating the pending comment state to Closed
                 self.model.update(ctx, |model, ctx| {
                     model.comments().update(ctx, |comments, _| {
                         comments.pending_comment = PendingComment::Closed;
@@ -1384,7 +1375,6 @@ impl CodeEditorView {
             return false;
         }
 
-        //  Check if the editor is focused directly.
         if handle.is_focused(app) {
             return true;
         }
@@ -1877,7 +1867,6 @@ impl CodeEditorView {
         replace_text: &str,
         ctx: &AppContext,
     ) -> String {
-        // Get the original text from the buffer
         let original_text = self
             .model
             .as_ref(ctx)
@@ -1886,7 +1875,6 @@ impl CodeEditorView {
             .text_in_range(original_range.start..original_range.end)
             .into_string();
 
-        // Split both original and replacement text
         let (mut original_parts, mut original_delimiter) = Self::split_text(&original_text);
         let (mut replace_parts, replace_delimiter) = Self::split_text(replace_text);
         // If the replaced text is delimited differently than incoming text, we shouldn't split either of them.
@@ -1895,7 +1883,6 @@ impl CodeEditorView {
             replace_parts = vec![replace_text.to_string()];
         }
 
-        // Apply case preservation to each part
         let mut result_parts = Vec::new();
         for (i, replace_part) in replace_parts.iter().enumerate() {
             if let Some(original_part) = original_parts.get(i) {
@@ -1906,7 +1893,6 @@ impl CodeEditorView {
             }
         }
 
-        // Join the parts back together using the original delimiter if it exists
         let delimiter = original_delimiter
             .map(|d| d.to_string())
             .unwrap_or_default();
@@ -1921,7 +1907,6 @@ impl CodeEditorView {
 
     /// If there's a single selection, returns its starting and ending line numbers.
     pub fn selected_lines(&self, app: &AppContext) -> Option<(u32, u32)> {
-        // Query the buffer model directly to determine if we have a selection
         let selection_model = self.model.as_ref(app).buffer_selection_model().as_ref(app);
 
         if !selection_model.is_single_selection() {
@@ -2327,7 +2312,6 @@ impl View for CodeEditorView {
             stack.add_overlay_child(dialog);
         }
 
-        // Render the open comment editor.
         if let PendingComment::Open { line, .. } = pending_comment {
             let render_state_ref = render_state.as_ref(app);
             let vertical_offset = render_state_ref

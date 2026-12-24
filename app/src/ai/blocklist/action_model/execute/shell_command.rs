@@ -189,7 +189,6 @@ impl ShellCommandExecutor {
     ) -> impl Into<AnyActionExecution> + use<> {
         let model = self.terminal_model.lock();
 
-        // Determine the action we want to take based on the input.
         let action_id = input.action.id.clone();
 
         let command = model
@@ -244,7 +243,6 @@ impl ShellCommandExecutor {
                 ActionExecution::new_async(
                     self.action_result_future(block_selector.clone(), None),
                     move |result, ctx| {
-                        // Remove the senders from the maps.
                         if let Some(handle) = handle.upgrade(ctx) {
                             handle.update(ctx, |me, _| {
                                 me.block_finished_senders.remove(&block_selector);
@@ -287,7 +285,6 @@ impl ShellCommandExecutor {
                         ),
                     );
                 }
-                // Drop immutable borrow.
                 drop(model);
 
                 let mut model = self.terminal_model.lock();
@@ -308,7 +305,6 @@ impl ShellCommandExecutor {
                         Some(ShellCommandDelay::Duration(Duration::from_millis(200))),
                     ),
                     move |result, ctx| {
-                        // Remove the senders from the maps.
                         if let Some(handle) = handle.upgrade(ctx) {
                             handle.update(ctx, |me, _| {
                                 me.block_finished_senders.remove(&block_selector);
@@ -349,7 +345,6 @@ impl ShellCommandExecutor {
                 ActionExecution::new_async(
                     self.action_result_future(block_selector.clone(), delay.clone()),
                     move |result, ctx| {
-                        // Remove the senders from the maps.
                         if let Some(handle) = handle.upgrade(ctx) {
                             handle.update(ctx, |me, _| {
                                 me.block_finished_senders.remove(&block_selector);
@@ -376,23 +371,19 @@ impl ShellCommandExecutor {
                 let block_id = active_block.id().clone();
                 drop(model);
 
-                // Emit event to transfer control to user.
                 ctx.emit(ShellCommandExecutorEvent::TransferControlToUser {
                     reason: reason.clone(),
                 });
 
-                // Create a channel to wait for control handback.
                 let (handback_tx, handback_rx) = oneshot::channel();
                 self.control_handback_sender = Some(handback_tx);
 
                 let block_selector = BlockSelector::Id(block_id.clone());
 
-                // Set up a future to also wait for block completion.
                 let (block_finished_tx, block_finished_rx) = oneshot::channel();
                 self.block_finished_senders
                     .insert(block_selector.clone(), block_finished_tx);
 
-                // Build the future that captures terminal model and block data.
                 let transfer_future = {
                     let terminal_model = self.terminal_model.clone();
                     let block_id = block_id.clone();
@@ -400,7 +391,6 @@ impl ShellCommandExecutor {
                         pin!(handback_rx);
                         pin!(block_finished_rx);
 
-                        // Wait for either control handback or block completion.
                         let transfer_result = select! {
                             val = handback_rx => match val {
                                 Ok(_) => TransferControlResult::ControlHandedBack,
@@ -412,7 +402,6 @@ impl ShellCommandExecutor {
                             },
                         };
 
-                        // Convert to ActionResult
                         let model = terminal_model.lock();
                         match transfer_result {
                             TransferControlResult::ControlHandedBack
@@ -459,7 +448,6 @@ impl ShellCommandExecutor {
                 };
 
                 ActionExecution::new_async(transfer_future, move |result, ctx| {
-                    // Clean up.
                     if let Some(handle) = handle.upgrade(ctx) {
                         handle.update(ctx, |me, _| {
                             me.block_finished_senders.remove(&block_selector);
@@ -488,7 +476,6 @@ impl ShellCommandExecutor {
         block_selector: BlockSelector,
         delay: Option<ShellCommandDelay>,
     ) -> impl Spawnable<Output = ActionResult> + use<> {
-        // Create a channel to notify us when we receive block metadata.
         let (block_metadata_received_tx, block_metadata_received_rx) = oneshot::channel();
         self.block_finished_senders
             .insert(block_selector.clone(), block_metadata_received_tx);
@@ -499,7 +486,6 @@ impl ShellCommandExecutor {
         self.force_refresh_senders
             .insert(block_selector.clone(), force_refresh_tx);
 
-        // Create a future that resolves when we should send a result to the agent.
         let terminal_model = self.terminal_model.clone();
 
         #[derive(Debug, Clone, Copy)]
@@ -601,7 +587,7 @@ impl ShellCommandExecutor {
         }
     }
 
-    pub(super) fn cancel_execution(&mut self, id: &AIAgentActionId, _ctx: &mut ModelContext<Self>) {
+    pub(super) fn cancel_execution(&mut self, id: &AIAgentActionId) {
         let terminal_model = self.terminal_model.lock();
         let active_block = terminal_model.block_list().active_block();
         if !active_block.is_active_and_long_running() {

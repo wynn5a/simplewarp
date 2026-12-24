@@ -277,7 +277,6 @@ fn maybe_register_global_window_shortcuts(
     global_resource_handles: GlobalResourceHandles,
     ctx: &mut AppContext,
 ) {
-    // let keys_settings = KeysSettings::handle(ctx).as_ref(ctx);
     if let Some(key) = KeysSettings::as_ref(ctx)
         .quake_mode_settings
         .keybinding
@@ -1128,8 +1127,6 @@ impl RootView {
             workspace_setting,
         };
 
-        // SimpleWarp is local-only and never shows a login screen: startup always lands
-        // directly in the workspace.
         Self {
             workspace: workspace_args.create_workspace(ctx),
             model_event_sender,
@@ -1169,7 +1166,6 @@ impl RootView {
         pane_view_locator: &PaneViewLocator,
         ctx: &mut ViewContext<Self>,
     ) -> bool {
-        // Focus the appropriate window.
         let window_id = ctx.window_id();
 
         let mut quake_mode_state = QUAKE_STATE.lock();
@@ -1182,7 +1178,6 @@ impl RootView {
 
         ctx.windows().show_window_and_focus_app(window_id);
 
-        // Focus the appropriate tab/pane.
         self.workspace.update(ctx, |view, ctx| {
             view.focus_pane(*pane_view_locator, ctx);
         });
@@ -1206,7 +1201,6 @@ impl RootView {
         pane_view_locator: &PaneViewLocator,
         ctx: &mut ViewContext<Self>,
     ) -> bool {
-        // Focus the pane that the notification originated from.
         self.focus_pane(pane_view_locator, ctx);
         true
     }

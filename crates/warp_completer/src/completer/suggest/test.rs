@@ -1556,8 +1556,6 @@ pub fn test_completions() {
     assert!(complete_at_end_of_line("cd /", &ctx).contains(&TEST_ROOT_DIR.to_owned()));
 
     // TODO(CORE-3696): test Windows root directory separately
-    // #[cfg(windows)]
-    // assert!(complete_at_end_of_line("cd C:", &ctx).contains(&TEST_ROOT_DIR.to_owned()));
 
     let git_subcommands = vec!["add", "branch", "checkout", "clone"];
     assert_eq!(complete_at_end_of_line("git ", &ctx), git_subcommands);

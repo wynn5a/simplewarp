@@ -406,7 +406,6 @@ fn test_truncate_from_beginning_unicode_multibyte_chars() {
 
 #[test]
 fn test_truncate_from_beginning_emoji() {
-    // Test with emoji characters (each emoji is multiple bytes)
     let text = "hello🚀world";
     let result = truncate_from_beginning(text, 10);
     assert_eq!(result, "…llo🚀world");
@@ -422,7 +421,6 @@ fn test_truncate_from_beginning_mixed_unicode() {
 
 #[test]
 fn test_truncate_from_beginning_chinese_characters() {
-    // Test with Chinese characters (each is typically 3 bytes in UTF-8)
     let text = "世界你好世界";
     let result = truncate_from_beginning(text, 5);
     assert_eq!(result, "…你好世界");
@@ -430,7 +428,6 @@ fn test_truncate_from_beginning_chinese_characters() {
 
 #[test]
 fn test_truncate_from_beginning_cyrillic_characters() {
-    // Test with Cyrillic characters
     let text = "Привет";
     let result = truncate_from_beginning(text, 4);
     assert_eq!(result, "…вет");
@@ -454,7 +451,6 @@ fn test_truncate_from_beginning_max_length_zero() {
 
 #[test]
 fn test_truncate_from_beginning_empty_string() {
-    // Edge case: empty string
     let text = "";
     let result = truncate_from_beginning(text, 5);
     assert_eq!(result, "");

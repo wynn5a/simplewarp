@@ -165,9 +165,8 @@ fn installed_plugin_version(claude_dir: &Path, plugin_key: &str) -> Option<Strin
 
 /// Resolves the dir the Claude CLI reads/writes its state from.
 ///
-/// Honors `CLAUDE_CONFIG_DIR` (respected by the Claude CLI, and set by the Oz
-/// worker to a per-task dir), falling back to `~/.claude`. Must match where
-/// `claude plugin install` writes, else install/verify checks read the wrong dir.
+/// Honors `CLAUDE_CONFIG_DIR` like the Claude CLI does, falling back to `~/.claude`. Must match
+/// where `claude plugin install` writes, else install/verify checks read the wrong dir.
 fn claude_home_dir() -> io::Result<PathBuf> {
     if let Ok(dir) = env::var("CLAUDE_CONFIG_DIR")
         && !dir.is_empty()

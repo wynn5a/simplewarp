@@ -27,7 +27,6 @@ use crate::terminal::model::blockgrid::BlockGrid;
 use crate::terminal::model::grid::Dimensions;
 use crate::terminal::safe_mode_settings::get_secret_obfuscation_mode;
 
-/// Renders a navigation session.
 pub fn render_navigation_session(
     session: &SessionNavigationData,
     appearance: &Appearance,

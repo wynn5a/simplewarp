@@ -162,7 +162,6 @@ openh264 = "0.8"
 static_assertions = "1.1.0"
 url = "2.5.4"
 urlocator = "0.1.4"
-mockall = "0.13.1"
 objc = "0.2"
 objc2 = "0.6.3"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSScreen", "objc2-core-foundation"] }
@@ -180,7 +179,6 @@ pathfinder_geometry = "0.5.1"
 pin-project = "1.0.10"
 pprof = "0.15.0"
 prost = "0.14.3"
-prost-build = "0.14.3"
 prost-reflect = "0.16.3"
 prost-reflect-build = "0.16.0"
 prost-types = "0.14.3"
@@ -210,7 +208,6 @@ rustls = { version = "0.23.39", default-features = false, features = ["logging",
 schemars = { version = "1", features = ["chrono04"] }
 serde = { version = "1.0", features = ["derive", "rc"] }
 serde_bytes = "0.11"
-serde-bytes-repr = "0.3"
 serde_json = { version = "1.0", features = ["raw_value"] }
 serde_urlencoded = "0.7"
 serde_with = "^3.21"
@@ -264,7 +261,6 @@ arborium = { version = "2", default-features = false, features = [
   "lang-markdown",
 ] }
 unicode-general-category = "1.1.0"
-unicode-segmentation = "1.11.0"
 unicode-width = "0.1.12"
 uuid = { version = "1.1.2", features = ["v4", "v5", "serde"] }
 vec1 = { version = "1.8.0", features = ["serde"] }
@@ -392,13 +388,6 @@ miniz_oxide.opt-level = 3
 inherits = "release"
 lto = "thin"
 
-# A shorthand profile for `release-lto`.
-# Windows enforces that any path is a maximum of 255 characters and
-# the length of this profile is sufficiently long that it can cause
-# compiler errors. We use a shorthand to get around these issues.
-[profile.rlto]
-inherits = "release-lto"
-
 # The profile `script/bundle_simplewarp` ships: `release-lto` with the binary's
 # symbol table stripped at link time. The dSYM (line tables for panic
 # symbolication) is still produced next to the binary in target/, but the
@@ -407,38 +396,6 @@ inherits = "release-lto"
 [profile.release-small]
 inherits = "release-lto"
 strip = "symbols"
-
-# A custom release-like profile that forces debug assertions on.
-[profile.release-lto-debug_assertions]
-inherits = "release-lto"
-debug-assertions = true
-
-# A shorthand profile for `release-lto-debug_assertions`.
-# Windows enforces that any path is a maximum of 255 characters and
-# the length of this profile is sufficiently long that it can cause
-# compiler errors. We use a shorthand to get around these issues.
-[profile.rltoda]
-inherits = "release-lto-debug_assertions"
-
-# A profile tuned for the `oz` CLI tarball. The CLI is shipped over the network
-# and run headlessly, so we trade some compile time and a small amount of
-# runtime perf for a smaller binary.
-[profile.release-cli]
-inherits = "release-lto"
-opt-level = "s"
-codegen-units = 1
-
-# A custom CLI release-like profile that forces debug assertions on, used for
-# dev/local channel CLI bundles.
-[profile.release-cli-debug_assertions]
-inherits = "release-cli"
-debug-assertions = true
-# Short aliases keep Windows build paths below the legacy MAX_PATH limit.
-[profile.rcli]
-inherits = "release-cli"
-
-[profile.rclida]
-inherits = "release-cli-debug_assertions"
 
 [patch.crates-io]
 # Pinned to the merge commit of servo/core-foundation-rs#746, which fixes a

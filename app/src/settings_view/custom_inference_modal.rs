@@ -579,7 +579,6 @@ impl CustomEndpointModal {
         let font_family = Appearance::as_ref(ctx).ui_font_family();
         let text_colors = crate::settings_view::editor_text_colors(Appearance::as_ref(ctx));
         let row = Self::create_model_row(None, None, None, None, font_family, &text_colors, ctx);
-        // Subscribe to the new editors
         let name_editor = row.name_editor.clone();
         ctx.subscribe_to_view(&name_editor, |me, editor, event, ctx| {
             me.handle_model_editor_event(&editor, event, ctx);
@@ -831,7 +830,6 @@ impl View for CustomEndpointModal {
 
         let mut column = Flex::column();
 
-        // Description
         column.add_child(
             Container::new(
                 Text::new(
@@ -846,7 +844,6 @@ impl View for CustomEndpointModal {
             .with_margin_bottom(16.)
             .finish(),
         );
-        // Request/response protocol
         column.add_child(
             Container::new(label("API schema"))
                 .with_margin_bottom(4.)
@@ -858,7 +855,6 @@ impl View for CustomEndpointModal {
                 .finish(),
         );
 
-        // Endpoint name
         column.add_child(
             Container::new(label("Endpoint name"))
                 .with_margin_bottom(4.)
@@ -881,7 +877,6 @@ impl View for CustomEndpointModal {
             .finish(),
         );
 
-        // Endpoint URL
         column.add_child(
             Container::new(label("Endpoint URL"))
                 .with_margin_bottom(4.)
@@ -911,7 +906,6 @@ impl View for CustomEndpointModal {
             .finish(),
         );
 
-        // API key
         column.add_child(
             Container::new(label("API key"))
                 .with_margin_bottom(4.)
@@ -934,7 +928,6 @@ impl View for CustomEndpointModal {
             .finish(),
         );
 
-        // Model rows
         let has_remove_model_button = self.model_rows.len() > 1;
         let mut model_labels = Flex::row()
             .with_main_axis_size(MainAxisSize::Max)
@@ -968,7 +961,6 @@ impl View for CustomEndpointModal {
             );
         }
 
-        // Model column labels
         column.add_child(
             Container::new(model_labels.finish())
                 .with_margin_bottom(4.)
@@ -1076,7 +1068,6 @@ impl View for CustomEndpointModal {
                 .finish(),
         );
 
-        // Bottom buttons row
         let mut buttons_row = Flex::row()
             .with_main_axis_size(MainAxisSize::Max)
             .with_cross_axis_alignment(CrossAxisAlignment::Center);

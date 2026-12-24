@@ -144,7 +144,6 @@ impl InitProjectModel {
         }
         self.compute_project_scoped_rules_step(&pwd_path, ctx);
 
-        // Emit welcome step immediately, then progress to next
         ctx.emit(InitProjectModelEvent::InsertStep(InitStepKind::Welcome));
         self.maybe_emit_next_step(ctx);
     }
@@ -320,7 +319,6 @@ impl InitProjectModel {
     }
 
     fn compute_language_servers_step(&mut self, pwd_path: &Path, ctx: &mut ModelContext<Self>) {
-        // Start as Pending
         self.set_step(
             InitStepKind::LanguageServers,
             Some(InitStep::new_pending(InitStepKind::LanguageServers)),
@@ -366,7 +364,6 @@ impl InitProjectModel {
                     return;
                 }
 
-                // Check if already enabled and filter
                 let enabled_server_types: Vec<LSPServerType> = {
                     let enabled_lsp_servers =
                         PersistedWorkspace::as_ref(ctx).enabled_lsp_servers(&pwd_path);
@@ -413,7 +410,6 @@ impl InitProjectModel {
     }
 
     fn compute_project_scoped_rules_step(&mut self, pwd_path: &Path, ctx: &mut ModelContext<Self>) {
-        // Start as Pending
         self.set_step(
             InitStepKind::ProjectScopedRules,
             Some(InitStep::new_pending(InitStepKind::ProjectScopedRules)),
@@ -459,7 +455,6 @@ impl InitProjectModel {
                         )),
                     );
                 } else {
-                    // Collect linkable files
                     let linkable_files: Vec<PathBuf> = existing_files
                         .into_iter()
                         .filter(|p| {

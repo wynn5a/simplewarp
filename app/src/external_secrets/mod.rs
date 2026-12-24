@@ -57,7 +57,6 @@ pub enum SecretManager {
 pub enum SecretErrorType {
     NotInstalled,
     FetchFailed,
-    InvalidPlatform,
 }
 
 pub struct ErrorMessageAndCommand {
@@ -199,11 +198,6 @@ impl SecretManager {
                     link_message,
                 }
             }
-            SecretErrorType::InvalidPlatform => ErrorMessageAndCommand {
-                message: "Platform not supported".to_owned(),
-                link: None,
-                link_message: None,
-            },
         }
     }
 }

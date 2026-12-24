@@ -476,7 +476,6 @@ impl EnvVarCollectionView {
     pub(super) fn update_editor_interactivity(&mut self, ctx: &mut ViewContext<Self>) {
         let interaction_state = InteractionState::Editable;
 
-        // Update metadata editors.
         self.title_editor.update(ctx, |editor, ctx| {
             editor.set_interaction_state(interaction_state, ctx)
         });
@@ -484,7 +483,6 @@ impl EnvVarCollectionView {
             editor.set_interaction_state(interaction_state, ctx)
         });
 
-        // Update individual variable editors.
         for variable_row in self.variable_rows.iter() {
             variable_row
                 .variable_name_editor

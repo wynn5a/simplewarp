@@ -13,14 +13,12 @@ use crate::SyntaxTreeState;
 
 // Simple stub function to allow compilation - can be improved later
 fn mock_buffer_and_tree(text_content: &str, language: Arc<Language>) -> (Buffer, Tree) {
-    // Create a tree by parsing the text
     let snapshot = BufferSnapshot::from_plain_text(text_content);
     let tree = warpui_core::r#async::block_on(async {
         SyntaxTreeState::parse_text(snapshot, None, &language).await
     })
     .expect("test buffer is small and should parse");
 
-    // Create a minimal buffer
     let buffer = Buffer::new(Box::new(|_, _| IndentBehavior::Ignore));
     (buffer, tree)
 }

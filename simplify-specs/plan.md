@@ -2296,6 +2296,24 @@ input tokens by the provider's count.
 Follow-up: `agents.warp_agent.context.compaction_context_window` (Settings > Context, unset by
 default) lets auto-compaction work with a smaller window than the model's, for every profile.
 
+### Round: repo-wide cleanup scan (2026-12-24)
+
+Nine agents each scanned one area for comments that restate the code, dead code and stale config; the
+cross-area leftovers were then removed by hand. About 770 files, −8,200 / +720 lines, plus 8 binaries.
+
+- Code: enum variants never constructed, events never emitted, fields never read and helpers with no
+  caller. The larger ones: 98 unused `Icon` variants and their SVGs, the unused
+  `integration_testing/agent_mode` eval harness (its judge called a warp-server URL), the block
+  JSON round-trip, `CodeDiffState::ViewOnly`, `ButtonSize::{InputPrompt, UDIPromptChip}`,
+  `is_oz_environment_startup_command`, and `all_linearized_messages` (its last user was the harness).
+- Config: 7 unused cargo profiles, 3 no-op features, unused dependencies, 6 MSVC runtime DLLs that
+  `build.rs` never copied, the `iterm_images` cfg, stale CI, script, editor and ignore entries.
+- Kept: persisted serde variants, setting keys, migrations, and local features that are off by default.
+
+Format, the three clippy runs, 6,568/6,568 tests (6,576 before; the 8 fewer covered deleted code) and
+doc tests pass on macOS. Not run: clang-format and wgslfmt (not installed), and any Linux or Windows
+build, although a few files compiled only there were edited.
+
 ## Risks
 
 - **The agent loop lives on the client.** The system prompt, tool schemas, and loop control the

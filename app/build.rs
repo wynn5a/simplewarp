@@ -27,8 +27,6 @@ fn main() -> Result<()> {
 
     let target_os = env::var("CARGO_CFG_TARGET_OS")?;
 
-    add_features(&target_os);
-
     if target_os == "macos" {
         println!("cargo:rustc-link-lib=framework=MetalKit");
         println!("cargo:rustc-link-lib=framework=UserNotifications");
@@ -40,7 +38,6 @@ fn main() -> Result<()> {
             .file("src/platform/mac/objc/services.m")
             .compile("warp_objc");
 
-        // Build the dock tile plugin
         println!("cargo:rerun-if-changed=DockTilePlugin/WarpDockTilePlugin.m");
         println!("cargo:rerun-if-changed=DockTilePlugin/WarpDockTilePlugin.h");
         println!("cargo:rerun-if-changed=DockTilePlugin/Info.plist");
@@ -58,22 +55,15 @@ fn main() -> Result<()> {
             panic!("Dock tile plugin build failed");
         }
 
-        // Copy the dock tile plugin to the output directory
         let profile = get_build_profile_name();
         let target_dir = app_target_dir(&profile).expect("Failed to get app target directory");
         let plugin_src = Path::new("DockTilePlugin/WarpDockTilePlugin.docktileplugin");
         let plugin_dst = target_dir.join("WarpDockTilePlugin.docktileplugin");
 
-        if !status.success() {
-            fs::remove_dir_all(plugin_src).expect("Failed to clean up plugin directory");
-            panic!("Dock tile plugin build failed");
-        }
-
         if plugin_src.exists() {
-            fs::remove_dir_all(&plugin_dst).ok(); // Remove existing if any
+            fs::remove_dir_all(&plugin_dst).ok();
             fs::create_dir_all(&plugin_dst).expect("Failed to create plugin directory");
 
-            // Copy the plugin directory recursively
             for entry in WalkDir::new(plugin_src) {
                 let entry = entry.expect("Failed to read plugin directory");
                 let path = entry.path();
@@ -89,7 +79,6 @@ fn main() -> Result<()> {
                 }
             }
 
-            // Clean up the source plugin directory after copying
             fs::remove_dir_all(plugin_src).expect("Failed to clean up plugin directory");
         }
     }
@@ -137,12 +126,6 @@ fn get_build_profile_name() -> String {
         .into_owned()
 }
 
-fn add_features(target_os: &str) {
-    if target_os != "windows" {
-        println!("cargo:rustc-cfg=feature=\"iterm_images\"");
-    }
-}
-
 /// Copies the DLLs needed to run Warp on Windows.
 ///
 /// They are organized as follows:
@@ -169,7 +152,6 @@ fn copy_windows_assets(target_dir: &Path) {
         .join(WINDOWS_ASSETS_DIR)
         .join(target_arch);
 
-    // Copy conpty.dll into target directory.
     fs::copy(
         windows_asset_dir.join(CONPTY_DLL_FILE),
         target_dir.join(CONPTY_DLL_FILE),
@@ -178,7 +160,6 @@ fn copy_windows_assets(target_dir: &Path) {
         panic!("Could not copy conpty.dll from {windows_asset_dir:?} to {target_dir:?}: {err:#}")
     });
 
-    // Copy the DXC DLLs into the target directory.
     for dxc_file in [DXCOMPILER_DLL_FILE, DXIL_DLL_FILE] {
         fs::copy(
             windows_asset_dir.join(dxc_file),
@@ -189,7 +170,6 @@ fn copy_windows_assets(target_dir: &Path) {
         });
     }
 
-    // Copy OpenConsole.exe into {target_directory}/{arch}.
     let old_open_console_exe = windows_asset_dir.join(OPEN_CONSOLE_EXE_FILE);
     let new_platform_dir = target_dir.join(target_arch);
     let new_open_console_exe = new_platform_dir.join(OPEN_CONSOLE_EXE_FILE);

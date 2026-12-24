@@ -40,7 +40,6 @@ pub fn parse_control_codes_from_bytes(bytes: &[u8]) -> ParsedControlCodeOutput {
         } else if byte.is_ascii_graphic() || byte == b' ' {
             parsed_output.push(byte as char);
         } else {
-            // For non-control, non-printable bytes, show as hex notation
             let hex_string = format!("<0x{byte:02X}>");
             parsed_output.push_str(&hex_string);
         }

@@ -234,7 +234,6 @@ pub(super) fn get_all_restored_blocks(
 
     for (_, blocks) in all_block_items_by_pane.iter_mut() {
         blocks.sort_by_key(|item| item.start_ts());
-        // Only keep most recent command blocks
         blocks.drain(
             0..blocks
                 .len()
@@ -361,7 +360,6 @@ pub(super) fn delete_ai_conversation(
     use schema::ai_queries::dsl as queries_dsl;
 
     conn.transaction::<_, Error, _>(|conn| {
-        // Delete the AI query
         diesel::delete(
             queries_dsl::ai_queries.filter(queries_dsl::conversation_id.eq(conversation_id_str)),
         )

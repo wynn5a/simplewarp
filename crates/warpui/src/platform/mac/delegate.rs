@@ -28,9 +28,7 @@ use super::{Clipboard, Window, app, make_nsstring};
 
 // Functions implemented in objC files.
 unsafe extern "C" {
-    // Requests permissions to send desktop notifications.
     fn requestNotificationPermissions(on_completion_callback: *const c_void);
-    // Sends a desktop notification.
     fn sendNotification(
         title: id,
         body: id,

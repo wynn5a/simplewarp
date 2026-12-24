@@ -12,7 +12,6 @@ fn test_sort_comparison_total_order() {
     // Test that sort_menu_items produces consistent ordering that prevents panics
     // by verifying the expected Directory < TextFile < OtherFile hierarchy
 
-    // Test basic type ordering with different combinations
     let mut items1 = vec![
         create_directory_item("folder", DirectoryType::Directory),
         create_directory_item("text.txt", DirectoryType::TextFile),
@@ -51,7 +50,6 @@ fn test_sort_comparison_total_order() {
     sort_menu_items(&mut items_copy1);
     sort_menu_items(&mut items_copy2);
 
-    // Both sorts should produce identical results
     assert_eq!(items_copy1, items_copy2);
 
     // Verify the expected ordering: Directory, TextFile, OtherFile

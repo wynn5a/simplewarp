@@ -236,7 +236,6 @@ impl RuleView {
         ctx.subscribe_to_model(
             &project_context,
             |me, context_model, event, ctx| match event {
-                // Upon indexing a new path, update project rules.
                 ProjectContextModelEvent::PathIndexed => {
                     me.project_rules = context_model
                         .as_ref(ctx)
@@ -830,7 +829,6 @@ impl RuleView {
     ) -> Box<dyn Element> {
         let mut col = Flex::column();
 
-        // Filter the rows based on the search query
         let search_term = self.search_editor.as_ref(app).buffer_text(app);
         if !search_term.is_empty() {
             filtered_rules = filtered_rules

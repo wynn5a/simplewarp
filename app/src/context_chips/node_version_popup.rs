@@ -111,8 +111,6 @@ impl NodeVersionPopupView {
             None
         };
 
-        // Subscribe to command execution events to refresh
-        // when nvm is installed or a node version is installed
         ctx.subscribe_to_model(model_events, |me, _model, event, ctx| match event {
             ModelEvent::ExecutedInBandCommand(_) | ModelEvent::AfterBlockCompleted(_) => {
                 me.refresh(ctx);
@@ -232,7 +230,6 @@ impl NodeVersionPopupView {
             .finish(),
         );
 
-        // Heading
         col.add_child(
             Text::new(
                 "No node versions installed",
@@ -244,7 +241,6 @@ impl NodeVersionPopupView {
             .finish(),
         );
 
-        // Subheading
         col.add_child(
             Container::new(
                 Text::new(
@@ -262,7 +258,6 @@ impl NodeVersionPopupView {
             .finish(),
         );
 
-        // Button
         col.add_child(ChildView::new(&self.install_latest_node_button).finish());
 
         ConstrainedBox::new(col.finish())
@@ -427,7 +422,6 @@ impl TypedActionView for NodeVersionPopupView {
 fn detect_nvm_installed() -> bool {
     use std::env;
 
-    // Helper: check if an executable exists in PATH
     fn in_path(candidate: &str) -> bool {
         if let Ok(path_var) = env::var("PATH") {
             for dir in env::split_paths(&path_var) {
@@ -453,7 +447,6 @@ fn detect_nvm_installed() -> bool {
     {
         use std::path::Path;
 
-        // NVM_DIR env var with nvm.sh present
         if let Ok(nvm_dir) = env::var("NVM_DIR") {
             let nvm_sh = Path::new(&nvm_dir).join("nvm.sh");
             if nvm_sh.is_file() {
@@ -461,7 +454,6 @@ fn detect_nvm_installed() -> bool {
             }
         }
 
-        // Default NVM_DIR ~/.nvm/nvm.sh
         if let Some(home) = dirs::home_dir() {
             let nvm_sh = home.join(".nvm").join("nvm.sh");
             if nvm_sh.is_file() {
@@ -469,7 +461,6 @@ fn detect_nvm_installed() -> bool {
             }
         }
 
-        // Homebrew locations
         let brew_paths: &[&str] = &["/opt/homebrew/opt/nvm", "/usr/local/opt/nvm"];
         for base in brew_paths {
             let nvm_sh = Path::new(base).join("nvm.sh");

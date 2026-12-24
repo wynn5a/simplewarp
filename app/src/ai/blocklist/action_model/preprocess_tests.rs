@@ -16,7 +16,6 @@ fn create_test_action(id: AIAgentActionId) -> AIAgentAction {
             uses_pager: None,
             wait_until_completion: true,
         },
-        requires_result: false,
     }
 }
 

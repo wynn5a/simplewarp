@@ -62,7 +62,6 @@ use crate::{AgentNotificationsModel, GlobalResourceHandlesProvider, ObjectAction
 pub(crate) fn initialize_app(app: &mut App) {
     initialize_settings_for_tests(app);
 
-    // Add the necessary singleton models to the App
     app.add_singleton_model(|_ctx| ServerApiProvider::new_for_test());
     app.add_singleton_model(|_ctx| PtySpawner::new_for_test());
     app.add_singleton_model(|_| Prompt::mock());
@@ -99,7 +98,6 @@ pub(crate) fn initialize_app(app: &mut App) {
     app.add_singleton_model(|_| SettingsPaneManager::new());
     app.add_singleton_model(|_| AIFactManager::new());
 
-    // Initialize file-based MCP dependencies.
     app.add_singleton_model(|_| DetectedRepositories::default());
     app.add_singleton_model(HomeDirectoryWatcher::new_for_test);
     app.add_singleton_model(DirectoryWatcher::new);
@@ -643,9 +641,8 @@ fn test_open_file_notebook_focuses_existing_markdown_pane() {
     });
 }
 
-/// Regression test for the agent file-range preview's "Open file" button: the
-/// handler used to zero out `range_start`, so consumers that read the jump
-/// target off the `CodeSource` opened the file at the top.
+/// Regression test for the agent file-range preview's "Open file" button: consumers
+/// read the jump target off the `CodeSource`, so `range_start` must survive.
 #[test]
 fn test_open_file_with_target_event_preserves_requested_line() {
     use crate::code::editor_management::CodeManager;
@@ -697,8 +694,8 @@ fn test_open_file_with_target_event_preserves_requested_line() {
     });
 }
 
-/// Regression test for the raw-code toggle: the notebook-viewer target used to
-/// drop the `CodeSource` outright, so the raw view always started at line 1.
+/// Regression test for the raw-code toggle: the notebook-viewer target must
+/// keep the `CodeSource`, or the raw view starts at line 1.
 #[test]
 fn test_open_markdown_viewer_target_preserves_requested_line() {
     App::test((), |mut app| async move {
@@ -824,7 +821,6 @@ fn split_pane_state(
     pane_id: impl Into<PaneId>,
     ctx: &AppContext,
 ) -> SplitPaneState {
-    // Split pane state is now inferred from the pane group's focus state
     panes
         .focus_state_handle()
         .as_ref(ctx)
@@ -911,7 +907,6 @@ fn test_tab_renaming_editor_selections() {
 
         let workspace = mock_workspace(&mut app);
 
-        // Add second tab and rename both of them to prepare for the test
         workspace.update(&mut app, |workspace, ctx| {
             workspace.add_terminal_tab(false, ctx);
             workspace.rename_tab_internal(0, "short_title", ctx);
@@ -1323,7 +1318,6 @@ fn test_workspace_sessions_retrieves_tabs() {
                     .any(|x| { x.pane_view_locator().pane_id == pane_id })
             );
 
-            // Add a tab and check if workspace_sessions finds the second session from the new tab.
             workspace.add_terminal_tab(false, ctx);
             let new_pane_id = workspace
                 .get_pane_group_view(1)
@@ -1347,14 +1341,12 @@ fn test_workspace_sessions_retrieves_panes() {
         let workspace = mock_workspace(&mut app);
 
         workspace.update(&mut app, |workspace, ctx| {
-            // Add a new split pane to the right.
             if let Some(tab_view) = workspace.get_pane_group_view(0) {
                 tab_view.update(ctx, |view, ctx| {
                     view.handle_action(&PaneGroupAction::Add(Direction::Right), ctx);
                 })
             }
 
-            // Get the EntityId of the new pane added to the current tab.
             let new_pane_id = workspace
                 .get_pane_group_view(0)
                 .map(|tab| tab.read(ctx, |tab, _ctx| tab.pane_id_by_index(1).unwrap()))
@@ -1484,7 +1476,6 @@ fn test_notebook_pane_tracking() {
         let workspace = mock_workspace(&mut app);
 
         workspace.update(&mut app, |workspace, ctx| {
-            // Add a new notebook pane.
             workspace.open_notebook(
                 &NotebookSource::New {
                     title: None,
@@ -1495,7 +1486,6 @@ fn test_notebook_pane_tracking() {
                 true,
             );
 
-            // Get the ID of the new notebook.
             let pane_group = workspace
                 .get_pane_group_view(0)
                 .expect("Pane group does not exist")
@@ -1604,13 +1594,11 @@ fn test_terminal_model_isnt_leaked() {
             // Add another tab so that the workspace isn't destroyed when we close the tab.
             workspace.add_terminal_tab(false, ctx);
 
-            // Get a weak reference to the model.
             let model = workspace.get_active_session_terminal_model(ctx).unwrap();
             Arc::downgrade(&model)
         });
 
         workspace.update(&mut app, |workspace, ctx| {
-            // Remove the tab. This should destroy the corresponding terminal view.
             workspace.remove_tab(workspace.active_tab_index(), true, true, ctx);
         });
         // For some reason, the update call above results in more pending effects, one of which
@@ -1645,7 +1633,6 @@ fn test_focus_notebook() {
         });
 
         let notebook_id = pane_group.update(&mut app, |panes, ctx| {
-            // Add a notebook to the left.
             let notebook_view = ctx.add_typed_action_view(NotebookView::new);
             panes.add_pane_with_direction(
                 Direction::Left,
@@ -1674,7 +1661,6 @@ fn test_focus_notebook() {
             );
         });
 
-        // Add a terminal below.
         let second_terminal_id = pane_group.update(&mut app, |panes, ctx| {
             panes.add_terminal_pane(Direction::Down, None, ctx);
             get_newly_created_pane_id(panes, &[first_terminal_id.into(), notebook_id])
@@ -1708,7 +1694,6 @@ fn test_focus_notebook() {
             );
         });
 
-        // Close the new terminal.
         pane_group.update(&mut app, |panes, ctx| {
             panes.close_pane(second_terminal_id.into(), ctx);
         });
@@ -1753,7 +1738,6 @@ fn test_close_active_session() {
                 .expect("should be a terminal pane")
         });
 
-        // Add a terminal above.
         let second_terminal_id = pane_group.update(&mut app, |panes, ctx| {
             panes.add_terminal_pane(Direction::Up, None, ctx);
             get_newly_created_pane_id(panes, &[first_terminal_id.into()])
@@ -1762,7 +1746,6 @@ fn test_close_active_session() {
         });
 
         let notebook_id = pane_group.update(&mut app, |panes, ctx| {
-            // Add a notebook to the left.
             let notebook_view = ctx.add_typed_action_view(NotebookView::new);
             panes.add_pane_with_direction(
                 Direction::Left,
@@ -3271,7 +3254,6 @@ fn test_move_tab_to_group_expands_collapsed_group() {
                 .expect("active tab should be in a group");
             workspace.add_terminal_tab(false, ctx);
 
-            // Find the ungrouped tab.
             let ungrouped_idx = workspace
                 .tabs
                 .iter()
@@ -3319,7 +3301,6 @@ fn test_move_selected_tabs_to_group_expands_collapsed_group() {
                 .group_id
                 .expect("tab 0 should be in the new group");
 
-            // Collapse the group.
             workspace.handle_action(&WorkspaceAction::ToggleTabGroupCollapsed(group_id), ctx);
             assert!(
                 workspace.tab_groups[&group_id].collapsed,

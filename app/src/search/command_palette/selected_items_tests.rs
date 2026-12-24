@@ -14,7 +14,6 @@ fn test_enqueue_new_item() {
         binding_id: BindingId::new(),
     };
 
-    // Enqueue two items.
     selected_items.enqueue(summary_1.clone());
     selected_items.enqueue(summary_2.clone());
 
@@ -36,7 +35,6 @@ fn test_enqueue_existing_item() {
         binding_id: BindingId::new(),
     };
 
-    // Enqueue `summary_1` twice.
     selected_items.enqueue(summary_1.clone());
     selected_items.enqueue(summary_2.clone());
     selected_items.enqueue(summary_1.clone());

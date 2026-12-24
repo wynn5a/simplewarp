@@ -207,30 +207,25 @@ impl Command {
                     this_command_has_literal = true;
                 }
                 Part::ClosedSubshell(s) | Part::OpenSubshell(s) => {
-                    // Add the total subcommand as a command.
                     if let Some((first, last)) = s.first().zip(s.last()) {
                         all_commands
                             .push(src[first.span.start()..last.span.end()].trim().to_string());
                     }
 
-                    // Recursively decompose each command in the subcommand.
                     all_commands.extend(s.into_iter().flat_map(|c| c.item.decompose(src)));
                 }
                 Part::Concatenated(s) => {
-                    // Add the total concatenation as a command.
                     if let Some((first, last)) = s.first().zip(s.last()) {
                         all_commands
                             .push(src[first.span.start()..last.span.end()].trim().to_string());
                     }
 
-                    // Recursively decompose each part in the concatenation.
                     let new_command = Command::new(s);
                     all_commands.extend(new_command.decompose(src));
                 }
             }
         }
 
-        // If this command has a literal, add it to the list.
         match this_command {
             Some(c) if this_command_has_literal => all_commands.push(c.to_string()),
             _ => {}

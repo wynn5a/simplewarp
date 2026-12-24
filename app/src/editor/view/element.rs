@@ -804,7 +804,6 @@ impl EditorElement {
 
         let mut cursors = SmallVec::<[CursorData; 32]>::new();
 
-        // Looping over all selections.
         for (
             i,
             DrawableSelection {

@@ -35,10 +35,7 @@ pub enum ExportEvent {
     /// Export of this item was canceled.
     Canceled(ExportId),
     /// Export of this item failed.
-    Failed {
-        /// The overall export ID.
-        id: ExportId,
-    },
+    Failed { id: ExportId },
     /// Export completed.
     Completed { id: ExportId, path: PathBuf },
 }
@@ -48,7 +45,6 @@ struct Export {
     /// The ID of the window that started this export, for showing toasts.
     window_id: WindowId,
     state: State,
-    // Whether this is a bulk export.
     is_bulk: bool,
 }
 
@@ -442,7 +438,6 @@ async fn write_object(
         bail!("Cannot export unnamed object");
     }
 
-    // Create the full path if it doesn't exist
     if is_bulk {
         async_fs::create_dir_all(&parent_path)
             .await

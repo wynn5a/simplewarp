@@ -30,8 +30,6 @@ pub enum BuildTreeError {
     IOError(#[from] io::Error),
     #[error("Symlink is not supported")]
     Symlink,
-    #[error("Maximum directory depth exceeded")]
-    MaxDepthExceeded,
 }
 
 impl ErrorExt for BuildTreeError {
@@ -49,9 +47,6 @@ pub enum IgnoredPathStrategy {
 
     /// Lazy-load excluded directories
     IncludeLazy,
-
-    /// Exclude all ignored files except for the ones in the given list
-    IncludeOnly(Vec<String>),
 
     /// Add all of the ignored files into the tree
     Include,
@@ -518,13 +513,11 @@ impl Entry {
         }
         for (index, child) in directory.children.iter_mut().enumerate() {
             if child.path() == target_path {
-                // If the child's path is the target path, remove the child.
                 return match directory.children.remove(index) {
                     Entry::Directory(_) => None,
                     Entry::File(metadata) => Some(metadata),
                 };
             } else if target_path.starts_with(child.path()) {
-                // Child is a descendant of the target path, so recurse.
                 return child.remove_by_std_path(target_path);
             }
         }
@@ -613,13 +606,6 @@ fn evaluate_entry(
     if path_is_ignored {
         match options.ignored_path_strategy {
             IgnoredPathStrategy::Exclude => return Err(BuildTreeError::Ignored),
-            IgnoredPathStrategy::IncludeOnly(patterns) => {
-                if let Some(file_name) = curr_path.file_name().and_then(|n| n.to_str())
-                    && !patterns.iter().any(|pattern| file_name == pattern)
-                {
-                    return Err(BuildTreeError::Ignored);
-                }
-            }
             IgnoredPathStrategy::IncludeLazy => {
                 lazy = !force_included;
             }
@@ -1154,17 +1140,14 @@ impl DirectoryEntry {
     pub fn find_or_insert_child(&mut self, target_path: &Path) -> Option<&mut Entry> {
         let std_path = StandardizedPath::try_from_local(target_path).ok()?;
 
-        // First, try to find the child's position
         if let Some(index) = self
             .children
             .iter()
             .position(|child| *child.path() == std_path)
         {
-            // Child exists, return a mutable reference to it
             return Some(&mut self.children[index]);
         }
 
-        // Child not found, create new entry if the path is valid
         let new_entry = if target_path.is_dir() {
             Entry::Directory(DirectoryEntry {
                 children: vec![],
@@ -1184,7 +1167,6 @@ impl DirectoryEntry {
             return None;
         };
 
-        // Insert the new entry and return a mutable reference to it
         self.children.push(new_entry);
         self.children.last_mut()
     }
@@ -1194,17 +1176,14 @@ impl DirectoryEntry {
     pub fn find_or_insert_directory(&mut self, target_path: &Path) -> Option<&mut Entry> {
         let std_path = StandardizedPath::try_from_local(target_path).ok()?;
 
-        // First, try to find the child's position
         if let Some(index) = self
             .children
             .iter()
             .position(|child| *child.path() == std_path)
         {
-            // Child exists, return a mutable reference to it
             return Some(&mut self.children[index]);
         }
 
-        // Child not found, create new directory entry
         let new_entry = Entry::Directory(DirectoryEntry {
             children: vec![],
             path: std_path,
@@ -1212,7 +1191,6 @@ impl DirectoryEntry {
             loaded: false,
         });
 
-        // Insert the new entry and return a mutable reference to it
         self.children.push(new_entry);
         self.children.last_mut()
     }

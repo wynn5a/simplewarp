@@ -47,7 +47,6 @@ impl App {
         let mut callbacks =
             warpui_core::platform::app::AppCallbackDispatcher::new(callbacks, ui_app.clone());
 
-        // Run the event loop until the app terminates.
         event_loop::run(ui_app, &mut callbacks, Box::new(init_fn), receiver, sender)
     }
 }

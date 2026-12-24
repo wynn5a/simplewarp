@@ -107,7 +107,6 @@ pub enum SaveState {
     Success,
     /// Fails to save
     Failure(FailureType),
-    /// Not yet saved
     NotSaved,
 }
 
@@ -286,7 +285,7 @@ impl LaunchConfigSaveModal {
 
     /// Closes the modal
     pub fn close(&mut self, ctx: &mut ViewContext<Self>) {
-        self.reset_editor(ctx); // clears editor and resets placeholder
+        self.reset_editor(ctx);
         self.current_app_state = None;
         self.save_state = SaveState::NotSaved;
         ctx.notify();
@@ -354,7 +353,6 @@ impl LaunchConfigSaveModal {
         .finish()
     }
 
-    /// Helper function to add padding to a button
     fn add_button_padding(container: Container) -> Container {
         container
             .with_padding_top(20.)
@@ -487,11 +485,9 @@ impl LaunchConfigSaveModal {
             .finish()
     }
 
-    /// Renders the entire modal
     fn render_modal(&self, app: &AppContext) -> Box<dyn Element> {
         let appearance = Appearance::as_ref(app);
 
-        // Title of modal
         let header = Flex::column().with_child(
             ConstrainedBox::new(self.render_header(appearance))
                 .with_max_height(60.)
@@ -587,7 +583,6 @@ impl View for LaunchConfigSaveModal {
     }
 
     fn render(&self, app: &AppContext) -> Box<dyn Element> {
-        // renders the modal in a stack
         let mut stack = Stack::new();
         stack.add_positioned_child(
             SavePosition::new(self.render_modal(app), "save_modal:modal").finish(),
@@ -622,8 +617,7 @@ impl TypedActionView for LaunchConfigSaveModal {
     fn handle_action(&mut self, action: &ActionRequest, ctx: &mut ViewContext<Self>) {
         // TODO(vorporeal): We should figure out a better way to handle the
         // interactions with the filesystem here, whether it's compiling out
-        // the save modal more completely or doing something else.  Perhaps
-        // this will become moot when we put launch configs in Warp Drive.
+        // the save modal more completely or doing something else.
         let action = match action {
             ActionRequest::Action(action) => action.clone(),
             ActionRequest::Enter => LaunchConfigSaveAction::from_state(&self.save_state),

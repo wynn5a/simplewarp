@@ -39,7 +39,6 @@ enum QuitScope<'a> {
 pub struct UnsavedStateSummary<'a> {
     scope: QuitScope<'a>,
 
-    /// Total number of long-running commands.
     pub total_long_running_commands: usize,
     /// Number of windows with long-running commands.
     windows_with_long_running_commands: usize,

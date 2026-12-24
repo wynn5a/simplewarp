@@ -286,7 +286,6 @@ impl Button {
 
     fn render_inner_button(mut self, state: &MouseState) -> Box<dyn Element> {
         let styles = self.styles(state);
-        // Text & font / Icon
         let label = match self.label {
             ButtonLabel::Text(text) => Span::new(text, styles).build().finish(),
             ButtonLabel::CenteredText(text) => {
@@ -339,7 +338,6 @@ impl Button {
         };
 
         let mut container = Container::new(label);
-        // Setting up the border
         if let Some(corner) = styles.border_radius {
             container = container.with_corner_radius(corner);
         }
@@ -350,7 +348,6 @@ impl Button {
         }
         container = container.with_border(border);
 
-        // Position-related settings
         if let Some(padding) = styles.padding {
             container = container
                 .with_padding_left(padding.left)

@@ -535,7 +535,6 @@ pub struct VimEvent {
 }
 
 impl VimEvent {
-    /// Borrow the event type.
     pub fn event_type(&self) -> &VimEventType {
         &self.event_type
     }
@@ -1010,7 +1009,6 @@ impl VimFSA {
                 '0' => match self.pending_action_count {
                     None => VimEventType::Navigate(VimMotion::Line(LineMotion::Start)),
                     Some(_) => {
-                        // append "0" to the digit string
                         self.pending_action_count
                             .get_or_insert_with(String::new)
                             .push(c);
@@ -1018,7 +1016,6 @@ impl VimFSA {
                     }
                 },
                 '1'..='9' => {
-                    // append digit to the digit string
                     self.pending_action_count
                         .get_or_insert_with(String::new)
                         .push(c);
@@ -1371,7 +1368,6 @@ impl VimFSA {
                     },
                 ),
                 Some(_) => {
-                    // append "0" to the digit string
                     self.pending_operand_count
                         .get_or_insert_with(String::new)
                         .push(c);
@@ -1379,7 +1375,6 @@ impl VimFSA {
                 }
             },
             '1'..='9' => {
-                // append digit to the digit string
                 self.pending_operand_count
                     .get_or_insert_with(String::new)
                     .push(c);
@@ -1571,7 +1566,6 @@ impl VimFSA {
             '0' => match self.pending_action_count {
                 None => VimEventType::Navigate(VimMotion::Line(LineMotion::Start)),
                 Some(_) => {
-                    // append "0" to the digit string
                     self.pending_action_count
                         .get_or_insert_with(String::new)
                         .push(c);
@@ -1579,7 +1573,6 @@ impl VimFSA {
                 }
             },
             '1'..='9' => {
-                // append digit to the digit string
                 self.pending_action_count
                     .get_or_insert_with(String::new)
                     .push(c);

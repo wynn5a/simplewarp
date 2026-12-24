@@ -1726,7 +1726,6 @@ impl NotebooksEditorModel {
         diffs: Vec<ai::diff_validation::DiffDelta>,
         ctx: &mut ModelContext<Self>,
     ) {
-        // Get current markdown content
         let current_markdown = self.markdown(ctx);
 
         let lines: Vec<&str> = current_markdown.lines().collect();
@@ -1738,7 +1737,6 @@ impl NotebooksEditorModel {
             let start_line = delta.replacement_line_range.start.saturating_sub(1);
             let end_line = delta.replacement_line_range.end.saturating_sub(1);
 
-            // Add lines before this delta
             while current_line < start_line {
                 if current_line < lines.len() {
                     result_lines.push(lines[current_line]);
@@ -1746,16 +1744,13 @@ impl NotebooksEditorModel {
                 current_line += 1;
             }
 
-            // Skip the lines being replaced
             current_line = end_line;
 
-            // Add the insertion content
             for line in delta.insertion.lines() {
                 result_lines.push(line);
             }
         }
 
-        // Add any remaining lines
         while current_line < lines.len() {
             result_lines.push(lines[current_line]);
             current_line += 1;
@@ -1763,7 +1758,6 @@ impl NotebooksEditorModel {
 
         let new_markdown = result_lines.join("\n");
 
-        // Reset the editor with the new markdown content
         self.reset_with_markdown(&new_markdown, ctx);
     }
 }
@@ -1828,7 +1822,6 @@ impl CoreEditorModel for NotebooksEditorModel {
         }
 
         let selection_model = self.buffer_selection_model().clone();
-        // Edit the internal content model.
         self.update_content(
             |mut content, ctx| {
                 content.apply_edit(
@@ -1859,7 +1852,6 @@ impl CoreEditorModel for NotebooksEditorModel {
 
     fn insert(&mut self, text: &str, origin: EditOrigin, ctx: &mut ModelContext<Self::T>) {
         let selection_model = self.buffer_selection_model().clone();
-        // Edit the internal content model.
         self.update_content(
             |mut content, ctx| {
                 // Markdown triggers should only be active when the selection is a cursor in styleable

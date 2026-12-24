@@ -162,7 +162,6 @@ pub fn init(app: &mut AppContext) {
     ]);
 }
 
-// Constants matching the Drive panel styling
 const ITEM_FONT_SIZE: f32 = 14.;
 const FOLDER_INDENT: f32 = 16.; // Indentation per folder level
 const ITEM_PADDING: f32 = 4.;
@@ -524,7 +523,6 @@ impl FileTreeView {
         active_file_model: ModelHandle<ActiveFileModel>,
         ctx: &mut ViewContext<Self>,
     ) {
-        // Unsubscribe from old model if any.
         if let Some(ref old_model) = self.active_file_model {
             ctx.unsubscribe_to_model(old_model);
         }
@@ -588,11 +586,9 @@ impl FileTreeView {
     ) {
         self.expand_ancestors_to_path(repository_root, file_path, ctx);
 
-        // Create a FileTreeIdentifier to search for the file in the specific root
-        // We need to find the item first by rebuilding the tree, then looking for it
+        // The item can only be looked up once the tree has been rebuilt.
         self.rebuild_flattened_items();
 
-        // Now find the item in the specific root
         if let Some(root_dir) = self.root_directories.get(repository_root)
             && let Some((index, _)) = root_dir
                 .items
@@ -698,7 +694,6 @@ impl FileTreeView {
     /// can still see their focus. Explicitly-collapsed folders are not
     /// re-expanded.
     pub fn set_root_directories(&mut self, paths: Vec<PathBuf>, ctx: &mut ViewContext<Self>) {
-        // Convert PathBuf inputs to StandardizedPath at this entry point.
         let std_paths: Vec<StandardizedPath> = paths
             .iter()
             .filter_map(|p| StandardizedPath::try_from_local(p).ok())
@@ -1323,7 +1318,6 @@ impl FileTreeView {
             selected_item_index = Some(items.len());
         }
 
-        // Get item_states from the root directory
         let root_dir = self.root_directories.get_mut(root_path);
 
         match entry_map.get(current_path).cloned() {
@@ -1368,7 +1362,6 @@ impl FileTreeView {
                     draggable_state,
                 });
 
-                // Add children if expanded
                 if is_expanded {
                     for child in entry_map
                         .child_paths(&dir.path)
@@ -1407,7 +1400,6 @@ impl FileTreeView {
         item_highlight_state: ItemHighlightState,
         editor_view: Option<&ViewHandle<EditorView>>,
     ) -> Box<dyn Element> {
-        // Create the folder header row
         let mut header_row = Flex::row()
             .with_main_axis_size(MainAxisSize::Max)
             .with_cross_axis_alignment(CrossAxisAlignment::Center);
@@ -1424,7 +1416,6 @@ impl FileTreeView {
             );
         }
 
-        // Add expand/collapse button if the item is expandable.
         let expand_icon = render_state.is_expanded.map(|expanded| {
             if expanded {
                 Icon::ChevronDown
@@ -1452,7 +1443,6 @@ impl FileTreeView {
             .finish(),
         );
 
-        // Add the icon for the item.
         let icon_color = item_highlight_state.text_and_icon_color(appearance);
         let icon = match render_state.icon {
             ImageOrIcon::Icon(icon) => icon.to_warpui_icon(icon_color.into()).finish(),
@@ -1614,7 +1604,6 @@ impl FileTreeView {
         })
         .on_click(
             move |event_ctx: &mut EventContext, _app_ctx: &AppContext, _position| {
-                // Dispatch the action to select this item
                 event_ctx.dispatch_typed_action(FileTreeAction::ItemClicked {
                     id: id_for_click.clone(),
                 });
@@ -2110,7 +2099,6 @@ impl FileTreeView {
                 .cloned()
                 .collect();
 
-            // Update each affected root
             for root_path in &affected_roots {
                 let removed = self.rebuild_flattened_items_without(&std_path);
                 if !removed {
@@ -2122,7 +2110,6 @@ impl FileTreeView {
                 }
             }
 
-            // Emit event to notify workspace that a file was deleted
             ctx.emit(FileTreeEvent::FileDeleted { path: path.clone() });
 
             ctx.notify();
@@ -2325,7 +2312,6 @@ impl FileTreeView {
         let appearance = Appearance::as_ref(app);
         let theme = appearance.theme();
 
-        // Create loading icon
         let loading_icon = Icon::Loading
             .to_warpui_icon(warp_core::ui::theme::Fill::Solid(
                 internal_colors::neutral_6(theme),
@@ -2403,23 +2389,19 @@ impl FileTreeView {
             .finish()
         });
 
-        // Create placeholder lines with appropriate styling
         let placeholder_lines_with_styling =
             placeholder_lines.map(|line| Container::new(line).with_horizontal_padding(8.).finish());
 
-        // Create the main flex column with the placeholder item and all placeholder lines
         let mut main_column = Flex::column()
             .with_main_axis_size(MainAxisSize::Max)
             .with_child(header_row.finish());
 
-        // Add separator between header and placeholder lines
         main_column.add_child(
             Container::new(Empty::new().finish())
                 .with_margin_bottom(8.)
                 .finish(),
         );
 
-        // Add all placeholder lines directly to the main column
         main_column = main_column.with_children(placeholder_lines_with_styling);
 
         Container::new(Clipped::new(Shrinkable::new(1., main_column.finish()).finish()).finish())

@@ -300,7 +300,6 @@ impl LocalCommandExecutor {
             command_process.envs(&environment_variables);
         }
 
-        // Set the current dir, if any.
         if let Some(current_directory_path) = current_directory_path {
             command_process.current_dir(current_directory_path);
         }

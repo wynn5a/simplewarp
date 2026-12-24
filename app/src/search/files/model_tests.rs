@@ -16,7 +16,6 @@ mod file_search_model_tests {
             app.add_singleton_model(|_| DetectedRepositories::default());
             app.add_singleton_model(RepoMetadataModel::new);
             app.add_singleton_model(FileSearchModel::new);
-            // Verify the singleton was registered and is accessible
             app.read(|app| {
                 let _model = FileSearchModel::as_ref(app);
             });
@@ -102,7 +101,6 @@ mod file_search_model_tests {
         assert!(result.is_some());
         let match_result = result.unwrap();
         assert!(match_result.score > 0);
-        // Should match characters from both "comp" and "btn"
         assert!(match_result.matched_indices.len() >= 6);
     }
 
@@ -115,11 +113,9 @@ mod file_search_model_tests {
 
     #[test]
     fn test_fuzzy_match_path_wildcard_patterns() {
-        // Test * wildcard for file extension
         let result = FileSearchModel::fuzzy_match_path("src/main.rs", "*.rs");
         assert!(result.is_some());
 
-        // Test * wildcard for filename
         let result = FileSearchModel::fuzzy_match_path("src/main.rs", "main*");
         assert!(result.is_some());
 
@@ -127,25 +123,21 @@ mod file_search_model_tests {
         let result = FileSearchModel::fuzzy_match_path("src/main.rs", "main.?s");
         assert!(result.is_some());
 
-        // Test patterns that should not match
         let result = FileSearchModel::fuzzy_match_path("src/main.rs", "*.tsx");
         assert!(result.is_none());
     }
 
     #[test]
     fn test_should_skip_overly_broad_query() {
-        // Single wildcards should be skipped
         assert!(FileSearchModel::should_skip_overly_broad_query("*"));
         assert!(FileSearchModel::should_skip_overly_broad_query("?"));
         assert!(FileSearchModel::should_skip_overly_broad_query("  *  "));
 
-        // Consecutive wildcards should be skipped
         assert!(FileSearchModel::should_skip_overly_broad_query("**"));
         assert!(FileSearchModel::should_skip_overly_broad_query("*?"));
         assert!(FileSearchModel::should_skip_overly_broad_query("?*"));
         assert!(FileSearchModel::should_skip_overly_broad_query("??"));
 
-        // Valid queries should not be skipped
         assert!(!FileSearchModel::should_skip_overly_broad_query("main"));
         assert!(!FileSearchModel::should_skip_overly_broad_query("*.rs"));
         assert!(!FileSearchModel::should_skip_overly_broad_query("src/main"));
@@ -414,7 +406,6 @@ mod integration_tests {
 
     #[test]
     fn test_typical_search_workflow() {
-        // Simulate a typical search workflow
         let paths = vec![
             "src/main.rs",
             "src/lib.rs",
@@ -439,10 +430,8 @@ mod integration_tests {
             }
         }
 
-        // Should find "src/main.rs"
         assert!(!results.is_empty());
 
-        // Sort by score (highest first)
         results.sort_by(|a, b| b.match_result.score.cmp(&a.match_result.score));
 
         // "src/main.rs" should be the top result (exact filename match)

@@ -134,10 +134,8 @@ impl InputModePolicy for AgentViewInputModePolicy {
                     .as_ref(app)
                     .is_conversation_fullscreen(app)
                 {
-                    // Use context-specific check to determine if autodetection should be enabled
                     let is_nld_enabled = AISettings::as_ref(app).is_ai_autodetection_enabled();
 
-                    // If autodetection is enabled, unlock the input.
                     Some(PolicyConfigUpdate::new(InputConfig {
                         is_locked: !is_nld_enabled,
                         input_type: InputType::AI,

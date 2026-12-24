@@ -71,7 +71,6 @@ impl AddRegexModal {
             editor
         });
 
-        // Subscribe to editor events for tab navigation and re-rendering
         ctx.subscribe_to_view(&name_editor, |me, _, event, ctx| {
             me.handle_name_editor_event(event, ctx);
         });
@@ -136,7 +135,6 @@ impl AddRegexModal {
                 self.cancel(ctx);
             }
             EditorEvent::Edited(_) => {
-                // Re-render to update validation when name field changes
                 ctx.notify();
             }
             _ => {}
@@ -164,7 +162,6 @@ impl AddRegexModal {
                 self.cancel(ctx);
             }
             EditorEvent::Edited(_) => {
-                // Re-render to update button state when pattern field changes
                 ctx.notify();
             }
             _ => {}

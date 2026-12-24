@@ -6,7 +6,7 @@
 //! Git ops are host-scoped and not tied to a diff-state model, so this logic lives here rather
 //! than on a model.
 //!
-//! Callers own everything *around* the action: UI (toasts, telemetry, dialog
+//! Callers own everything *around* the action: UI (toasts, dialog
 //! lifecycle), transport/model (applying the returned delta to a
 //! `DiffStateModel`), and any execution-time guards.
 
@@ -21,7 +21,7 @@ use crate::util::git::{self, Commit, PrInfo};
 /// is computed once after the whole chain settles.
 ///
 /// When the chain creates a PR, the title/body come from `gh pr create
-/// --fill`; server-side AI generation is gone, so there is no AI path.
+/// --fill`.
 pub async fn run_commit_chain(
     repo_path: &Path,
     mode: CommitChainMode,

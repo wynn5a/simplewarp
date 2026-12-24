@@ -315,7 +315,6 @@ impl VimHandler for CodeEditorView {
                             model.vim_change_line_with_smart_indent(ctx);
                         } else {
                             model.delete(TextDirection::Forwards, TextUnit::Character, false, ctx);
-                            // Insert replacement text if provided
                             if *operator == VimOperator::Change && !replacement_text.is_empty() {
                                 model.insert(replacement_text, EditOrigin::UserInitiated, ctx);
                             }
@@ -332,7 +331,6 @@ impl VimHandler for CodeEditorView {
                     let existing_selections = model.selections(ctx).clone();
                     selection_change(model, ctx);
 
-                    // Copy selection to vim register
                     let buffer = model.content().as_ref(ctx);
                     let selection_model = model.buffer_selection_model().clone();
                     let selected_text = buffer
@@ -501,7 +499,6 @@ impl VimHandler for CodeEditorView {
             (Direction::Backward, Direction::Forward) => Direction::Backward,
         };
 
-        // Map vim::Direction to a FindDirection
         let find_dir = match effective_dir {
             Direction::Forward => FindDirection::Down,
             Direction::Backward => FindDirection::Up,
@@ -626,7 +623,6 @@ impl VimHandler for CodeEditorView {
         write_register_name: char,
         ctx: &mut ViewContext<Self>,
     ) {
-        // Read content from the specified vim register
         let Some(RegisterContent {
             text,
             motion_type: yanked_motion_type,
@@ -638,7 +634,6 @@ impl VimHandler for CodeEditorView {
         };
 
         self.model.update(ctx, |model, ctx| {
-            // Compute the visual selection
             let include_newline =
                 motion_type == MotionType::Linewise && yanked_motion_type == MotionType::Linewise;
             model.vim_visual_selection_range(motion_type, include_newline, ctx);
@@ -660,7 +655,6 @@ impl VimHandler for CodeEditorView {
                 });
             }
 
-            // Replace selection with yanked text
             model.update_content(
                 |mut content, ctx| {
                     content.apply_edit(
@@ -840,7 +834,6 @@ impl VimHandler for CodeEditorView {
                         newlines_found += 1;
                         let mut range_end = current_offset + 1;
 
-                        // Trim whitespace from the start of the next line
                         while range_end < buffer.max_charoffset() {
                             match buffer.char_at(range_end) {
                                 Some(ch) if ch.is_whitespace() && ch != '\n' => range_end += 1,
@@ -856,7 +849,6 @@ impl VimHandler for CodeEditorView {
                 }
             }
 
-            // If we have edits, update the model
             if let Ok(edits) = vec1::Vec1::try_from_vec(
                 replacement_ranges
                     .into_iter()
@@ -910,11 +902,9 @@ impl VimHandler for CodeEditorView {
                         );
                     });
                 }
-                // Implement line capping for normal mode
                 self.vim_maybe_enforce_cursor_line_cap(ctx);
             }
             VimMode::Insert => {
-                // Apply insert position for different insert commands (i, a, o, etc.)
                 self.vim_apply_insert_position(&new.position, ctx);
             }
             VimMode::Visual(_) => {

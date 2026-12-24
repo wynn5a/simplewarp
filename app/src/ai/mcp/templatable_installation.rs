@@ -69,7 +69,6 @@ impl TemplatableMCPServerInstallation {
             }
         };
 
-        // Hashes the name, template JSON, and variable values
         (name, template_json, variable_values_json).hash(&mut hasher);
 
         Some(hasher.finish())

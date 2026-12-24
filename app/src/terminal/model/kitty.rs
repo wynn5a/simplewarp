@@ -167,7 +167,6 @@ impl From<InvalidControlData> for KittyError {
 
 #[derive(Debug, Clone)]
 pub enum InvalidKittyPayload {
-    InvalidTransmissionMedium(KittyTransmissionMedium),
     KittyDecodeError(KittyDecodeError),
     InvalidKittyImage(InvalidKittyImage),
     FileError(FileError),
@@ -224,7 +223,6 @@ impl From<KittyDecodeError> for KittyError {
 pub enum InvalidKittyImage {
     KittyPngError(KittyPngError),
     KittyRgbError(KittyRgbError),
-    MalformedImage,
 }
 
 impl From<InvalidKittyImage> for KittyError {

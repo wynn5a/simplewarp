@@ -369,7 +369,6 @@ impl From<api::message::tool_call::insert_review_comments::Comment> for InsertRe
                 let diff_hunk = comment_line_range.diff_hunk;
                 comment_line_range.range.map(|r| InsertedCommentLine {
                     comment_line_range: r.start as usize..r.end as usize,
-                    diff_hunk_line_range: r.start as usize..r.end as usize,
                     diff_hunk_text: diff_hunk,
                     side: Some(side),
                 })

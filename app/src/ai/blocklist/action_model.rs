@@ -214,10 +214,6 @@ pub struct BlocklistAIActionModel {
 
     /// The ID of the terminal view this controller is associated with.
     terminal_view_id: EntityId,
-
-    /// In view-only mode, we never block on user acceptance and avoid any interactive controls.
-    /// This is used for agent session sharing to avoid any tools blocking on the viewer's acceptance.
-    is_view_only: bool,
 }
 
 impl BlocklistAIActionModel {
@@ -272,13 +268,7 @@ impl BlocklistAIActionModel {
             action_order: Default::default(),
             terminal_view_id,
             pending_preprocessed_actions: Default::default(),
-            is_view_only: false,
         }
-    }
-
-    /// Returns true if the action model is operating in view-only mode (used for shared-session viewers).
-    pub fn is_view_only(&self) -> bool {
-        self.is_view_only
     }
 
     pub fn shell_command_executor(&self, app: &AppContext) -> ModelHandle<ShellCommandExecutor> {
@@ -454,10 +444,7 @@ impl BlocklistAIActionModel {
                     continue;
                 }
 
-                if index == 0
-                    && !self.is_view_only
-                    && !self.running_actions.contains_key(conversation_id)
-                {
+                if index == 0 && !self.running_actions.contains_key(conversation_id) {
                     return Some(AIActionStatus::Blocked);
                 }
 
@@ -482,7 +469,6 @@ impl BlocklistAIActionModel {
     }
 
     pub fn get_action_result(&self, id: &AIAgentActionId) -> Option<&Arc<AIAgentActionResult>> {
-        // Search through all conversations' finished action results
         self.finished_action_results
             .values()
             .flat_map(|results| results.iter())
@@ -731,28 +717,13 @@ impl BlocklistAIActionModel {
 
         for action in actions_to_enqueue {
             let action_id = action.id.clone();
-            // Some actions may already have results. This can happen in session sharing when
-            // the sharer finishes and sends a result while preprocessing is still running on the viewer.
-            // This is an edge case that only happens with fast tool calls, but we still need to guard against it,
-            // as otherwise tools get stuck in a pending state on the viewer's side of things. This check
-            // must be scoped to the current conversation as some providers generate tool call IDs that
-            // only unique within a conversation.
+            // An action that already has a result must not be queued, or it gets stuck in a pending
+            // state. This check must be scoped to the current conversation as some providers
+            // generate tool call IDs that are only unique within a conversation.
             if self
                 .finished_action_results
                 .get(&conversation_id)
                 .is_some_and(|results| results.iter().any(|r| r.id == action_id))
-            {
-                continue;
-            }
-
-            // In view-only mode, if an action is already marked as running
-            // (which can happen if we receive a CommandExecutionStarted event
-            // before the action is queued), don't add it to the pending queue to avoid an inconsistent state.
-            if self.is_view_only
-                && self
-                    .running_actions
-                    .get(&conversation_id)
-                    .is_some_and(|running| running.contains(&action_id))
             {
                 continue;
             }
@@ -915,7 +886,6 @@ impl BlocklistAIActionModel {
         command: String,
         ctx: &mut ModelContext<Self>,
     ) {
-        // Search through all pending conversations to find the action and conversation ID
         let mut found_conversation_id = None;
         for (conversation_id, pending_actions_for_conversation) in self.pending_actions.iter_mut() {
             if let Some(action) = pending_actions_for_conversation

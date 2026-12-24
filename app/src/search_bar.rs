@@ -98,7 +98,6 @@ impl View for SearchBar {
             .finish(),
         );
 
-        // Setting up the border
         if let Some(corner) = styles.border_radius {
             container = container.with_corner_radius(corner);
         }
@@ -109,7 +108,6 @@ impl View for SearchBar {
         }
         container = container.with_border(border);
 
-        // Position-related settings
         if let Some(padding) = styles.padding {
             container = container
                 .with_padding_left(padding.left)

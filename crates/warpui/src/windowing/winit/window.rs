@@ -563,7 +563,6 @@ impl platform::WindowManager for IntegrationTestWindowManager {
 
         let mut app_state = self.app_state.lock();
 
-        // Move the window to the top of the stack.
         app_state.window_id_stack.retain(|id| *id != window_id);
         app_state.window_id_stack.insert(0, window_id);
     }
@@ -574,7 +573,6 @@ impl platform::WindowManager for IntegrationTestWindowManager {
 
     fn hide_window(&self, window_id: WindowId) {
         self.window_manager.hide_window(window_id);
-        // Remove the hidden window from the window stack.
         self.app_state
             .lock()
             .window_id_stack
@@ -606,7 +604,6 @@ impl platform::WindowManager for IntegrationTestWindowManager {
     fn close_window_async(&self, window_id: WindowId, termination_mode: TerminationMode) {
         self.window_manager
             .close_window_async(window_id, termination_mode);
-        // Remove the closed window from the window stack.
         self.app_state
             .lock()
             .window_id_stack

@@ -300,7 +300,6 @@ impl BlocklistAIInputModel {
 
         self.input_config = new_config;
 
-        // Emit specific events for what actually changed
         if old_config.input_type != new_config.input_type {
             ctx.emit(BlocklistAIInputEvent::InputTypeChanged { config: new_config });
         }
@@ -409,7 +408,6 @@ impl BlocklistAIInputModel {
         session_id: Option<SessionId>,
         ctx: &mut ModelContext<Self>,
     ) {
-        // Abort the last autodetect handle if exists.
         self.abort_in_progress_detection();
 
         // If the input mode is locked, there's no point in running autodetection.
@@ -482,7 +480,6 @@ impl BlocklistAIInputModel {
         let buffer_cloned = input.buffer_text.clone();
         let current_input_type = self.input_type();
 
-        // Determine if the input is a follow-up to an AI block.
         let is_agent_follow_up = {
             let model = self.model.lock();
             let block_list = model.block_list();
@@ -718,12 +715,10 @@ fn resolve_history_match(
             log::debug!("found match from command history");
             Some(InputType::Shell)
         }
-        // Command-only match -> Shell.
         (MatchedAt(_) | MatchedWithoutTimestamp, NoMatch) => {
             log::debug!("found match from command history");
             Some(InputType::Shell)
         }
-        // Prompt-only match -> AI.
         (NoMatch, MatchedAt(_) | MatchedWithoutTimestamp) => {
             log::debug!("found match from prompt history");
             Some(InputType::AI)

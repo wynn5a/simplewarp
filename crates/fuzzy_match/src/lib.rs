@@ -109,15 +109,12 @@ pub fn match_indices_case_insensitive_ignore_spaces(
     text: &str,
     query: &str,
 ) -> Option<FuzzyMatchResult> {
-    // Remove all spaces from the query
     let query_no_spaces: String = query.chars().filter(|c| !c.is_whitespace()).collect();
 
-    // If the query becomes empty after removing spaces, return no match
     if query_no_spaces.is_empty() {
         return None;
     }
 
-    // Perform the fuzzy match with the space-stripped query
     match_internal(
         text,
         &query_no_spaces,
@@ -223,7 +220,6 @@ pub fn match_wildcard_pattern(text: &str, pattern: &str) -> Option<FuzzyMatchRes
     if pattern.starts_with('*') && !pattern[1..].contains('*') && !pattern[1..].contains('?') {
         let suffix = &pattern[1..];
 
-        // First try exact suffix match
         if text.ends_with(suffix) {
             let text_char_count = text.chars().count();
             let suffix_char_count = suffix.chars().count();
@@ -325,7 +321,6 @@ fn find_partial_suffix_match(text: &str, partial_suffix: &str) -> Option<Vec<usi
 
     // Start from the end of the text and work backwards to find potential suffix matches
     for start_pos in (0..text_chars.len()).rev() {
-        // Check if the remaining text starts with our partial suffix
         let remaining_text = &text_chars[start_pos..];
 
         if remaining_text.len() >= partial_chars.len() {
@@ -404,7 +399,6 @@ fn find_substring_glob_match(text: &str, pattern: &str) -> Option<Vec<usize>> {
         let prefix = &pattern[..star_pos];
         let suffix_pattern = &pattern[star_pos..];
 
-        // Find the prefix in the text
         if let Some(prefix_start) = text.find(prefix) {
             let prefix_end = prefix_start + prefix.len();
             let remaining_text = &text[prefix_end..];
@@ -415,7 +409,6 @@ fn find_substring_glob_match(text: &str, pattern: &str) -> Option<Vec<usize>> {
                 && !suffix_pattern[1..].contains('*')
                 && !suffix_pattern[1..].contains('?')
             {
-                // Handle simple suffix patterns directly
                 let suffix_part = &suffix_pattern[1..];
                 if remaining_text.ends_with(suffix_part) {
                     let remaining_char_count = remaining_text.chars().count();
@@ -446,7 +439,6 @@ fn find_substring_glob_match(text: &str, pattern: &str) -> Option<Vec<usize>> {
             };
 
             if let Some(suffix_result) = suffix_result {
-                // Combine the matched indices
                 let prefix_start_char = text[..prefix_start].chars().count();
                 let prefix_char_count = prefix.chars().count();
                 let remaining_start_char = text[..prefix_end].chars().count();
@@ -484,7 +476,6 @@ fn find_substring_glob_match(text: &str, pattern: &str) -> Option<Vec<usize>> {
     let text_chars: Vec<char> = text.chars().collect();
     let pattern_chars: Vec<char> = pattern.chars().collect();
 
-    // Try matching the pattern starting at each position in the text
     for start_idx in 0..text_chars.len() {
         if is_glob_match_at_position(&text_chars, &pattern_chars, start_idx) {
             // Found a match starting at start_idx
@@ -535,14 +526,11 @@ fn is_glob_match_chars_recursive(
     text_idx: usize,
     pattern_idx: usize,
 ) -> bool {
-    // If we've consumed the entire pattern
     if pattern_idx >= pattern.len() {
         return text_idx >= text.len();
     }
 
-    // If we've consumed the entire text but pattern remains
     if text_idx >= text.len() {
-        // Only match if the remaining pattern is all '*'
         return pattern[pattern_idx..].iter().all(|&c| c == '*');
     }
 
@@ -560,12 +548,8 @@ fn is_glob_match_chars_recursive(
             }
             false
         }
-        '?' => {
-            // ? matches exactly one character
-            is_glob_match_chars_recursive(text, pattern, text_idx + 1, pattern_idx + 1)
-        }
+        '?' => is_glob_match_chars_recursive(text, pattern, text_idx + 1, pattern_idx + 1),
         c => {
-            // Regular character - must match exactly (case insensitive)
             if text[text_idx].eq_ignore_ascii_case(&c) {
                 is_glob_match_chars_recursive(text, pattern, text_idx + 1, pattern_idx + 1)
             } else {
@@ -581,14 +565,11 @@ fn is_glob_match_recursive(
     text_idx: usize,
     pattern_idx: usize,
 ) -> bool {
-    // If we've consumed the entire pattern
     if pattern_idx >= pattern.len() {
         return text_idx >= text.len();
     }
 
-    // If we've consumed the entire text but pattern remains
     if text_idx >= text.len() {
-        // Only match if the remaining pattern is all '*'
         return pattern[pattern_idx..].iter().all(|&c| c == b'*');
     }
 
@@ -606,12 +587,8 @@ fn is_glob_match_recursive(
             }
             false
         }
-        b'?' => {
-            // ? matches exactly one character
-            is_glob_match_recursive(text, pattern, text_idx + 1, pattern_idx + 1)
-        }
+        b'?' => is_glob_match_recursive(text, pattern, text_idx + 1, pattern_idx + 1),
         c => {
-            // Regular character - must match exactly (case insensitive)
             if text[text_idx].eq_ignore_ascii_case(&c) {
                 is_glob_match_recursive(text, pattern, text_idx + 1, pattern_idx + 1)
             } else {
@@ -652,7 +629,6 @@ pub fn match_wildcard_pattern_case_insensitive(
         return Some(FuzzyMatchResult::no_match());
     }
 
-    // Convert both text and pattern to lowercase for case insensitive matching
     let text_lower = text.to_lowercase();
     let pattern_lower = pattern.to_lowercase();
 

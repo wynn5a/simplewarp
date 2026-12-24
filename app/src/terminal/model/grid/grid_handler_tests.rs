@@ -1504,56 +1504,6 @@ fn test_emoji_variation_selector() {
 }
 
 #[test]
-pub fn test_grid_agnostic_point() {
-    let mut grid = mock_blockgrid(
-        "\
-        This is a wrap.\r\n\
-        Short line\r\n\
-        Another long line.\r\n",
-    );
-    grid.resize(SizeInfo::new_without_font_metrics(10, 10));
-
-    let grid_handler = grid.grid_handler();
-
-    let grid_agnostic_point = grid_handler.grid_agnostic_point(Point { row: 0, col: 0 });
-    assert_eq!(grid_agnostic_point, Point { row: 0, col: 0 });
-
-    let grid_agnostic_point = grid_handler.grid_agnostic_point(Point { row: 0, col: 9 });
-    assert_eq!(grid_agnostic_point, Point { row: 0, col: 9 });
-
-    let grid_agnostic_point = grid_handler.grid_agnostic_point(Point { row: 1, col: 0 });
-    assert_eq!(grid_agnostic_point, Point { row: 0, col: 10 });
-
-    let grid_agnostic_point = grid_handler.grid_agnostic_point(Point { row: 4, col: 0 });
-    assert_eq!(grid_agnostic_point, Point { row: 2, col: 10 });
-
-    let grid_agnostic_point = grid_handler.grid_agnostic_point(Point { row: 4, col: 7 });
-    assert_eq!(grid_agnostic_point, Point { row: 2, col: 17 });
-}
-
-#[test]
-pub fn test_compatible_point() {
-    let mut grid = mock_blockgrid(
-        "\
-        This is a wrap.\r\n\
-        Short line\r\n\
-        Another long line.\r\n",
-    );
-    grid.resize(SizeInfo::new_without_font_metrics(10, 10));
-
-    let grid_handler = grid.grid_handler();
-
-    let compatible_point = grid_handler.compatible_point(Point { row: 0, col: 0 });
-    assert_eq!(compatible_point, Point { row: 0, col: 0 });
-
-    let compatible_point = grid_handler.compatible_point(Point { row: 0, col: 11 });
-    assert_eq!(compatible_point, Point { row: 1, col: 1 });
-
-    let compatible_point = grid_handler.compatible_point(Point { row: 2, col: 10 });
-    assert_eq!(compatible_point, Point { row: 4, col: 0 });
-}
-
-#[test]
 fn multibyte_char_offset() {
     let blockgrid = mock_blockgrid(
         "\

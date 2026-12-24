@@ -49,7 +49,6 @@ impl Clipboard for LinuxClipboard {
                 log::info!(
                     "Primary clipboard is not supported, falling back to default clipboard."
                 );
-                // Try the default clipboard.
                 self.write(contents);
             }
             Err(err) => {
@@ -69,7 +68,6 @@ impl Clipboard for LinuxClipboard {
                 log::info!(
                     "Primary clipboard is not supported, falling back to default clipboard."
                 );
-                // Try the default clipboard.
                 match self.read_from_specific_clipboard(LinuxClipboardKind::Clipboard) {
                     Ok(content) => content,
                     Err(err) => {
@@ -95,7 +93,6 @@ impl LinuxClipboard {
     fn parse_valid_filepaths_from_text(&mut self, text_content: &str) -> Option<Vec<String>> {
         let mut file_paths = Vec::new();
 
-        // Check for absolute filepaths
         for line in text_content.trim().lines() {
             let line = line.trim();
             if line.is_empty() {
@@ -138,7 +135,6 @@ impl LinuxClipboard {
             ..Default::default()
         };
 
-        // Get file paths from clipboard (Linux-specific)
         content.paths = self.parse_valid_filepaths_from_text(&content.plain_text);
 
         // Attempt to use HTML data first.
@@ -146,7 +142,6 @@ impl LinuxClipboard {
             Ok(html) => {
                 content.html = html.is_empty().not().then_some(html);
 
-                // Try to get image content from clipboard
                 content.images = crate::clipboard_utils::read_images_from_clipboard(
                     &mut self.inner,
                     &content.html,
@@ -162,7 +157,6 @@ impl LinuxClipboard {
             }
         }
 
-        // Fallback to using plaintext
         content.images = crate::clipboard_utils::read_images_from_clipboard(
             &mut self.inner,
             &None, // No HTML in fallback case

@@ -13,7 +13,6 @@ use super::color::blend::Blend;
 use super::color::contrast::{MinimumAllowedContrast, pick_best_foreground_color};
 use super::color::{ContrastingColor, OPAQUE, Opacity, coloru_with_opacity, hex_color, mid_coloru};
 use crate::paths::themes_dir;
-// Import relative_luminance from contrast module for brightness calculation
 use crate::ui::color::contrast::relative_luminance;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -358,8 +357,6 @@ impl Fill {
     pub fn fade_into_background(self, background_color: &Self) -> Self {
         let background_luminance = relative_luminance(background_color.into_solid());
 
-        // Threshold for determining if background is "light" vs "dark"
-        // 0.5 is approximately middle gray in terms of perceived brightness
         let is_light_background = background_luminance > 0.2;
 
         // Use different opacity levels based on background brightness:

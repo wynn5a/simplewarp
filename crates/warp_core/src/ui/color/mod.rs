@@ -54,8 +54,6 @@ pub fn coloru_with_opacity(color: ColorU, opacity: Opacity) -> ColorU {
 }
 
 /// mid_coloru determines a color 'in-between' the 2 colors (or simply, an average of 2 colors).
-/// Currently used to figure the midpoint color for gradients (which is then needed for the font
-/// color computation etc.).
 pub fn mid_coloru(c1: ColorU, c2: ColorU) -> ColorU {
     let r = (c1.r as f32 + c2.r as f32) / 2.;
     let g = (c1.g as f32 + c2.g as f32) / 2.;
@@ -63,9 +61,8 @@ pub fn mid_coloru(c1: ColorU, c2: ColorU) -> ColorU {
     ColorU::new(r as u8, g as u8, b as u8, OPAQUE)
 }
 
-/// "those are kinda arbitrary" -- Agata. We could tweak these factors.
+/// "those are kinda arbitrary" -- Agata. We could tweak this factor.
 const DARKEN_COLORU_SHADE_FACTOR: f32 = 0.52;
-const LIGHTEN_COLORU_SHADE_FACTOR: f32 = 0.5;
 
 /// Finds a darker version of the given color using DARKEN_COLORU_SHADE_FACTOR form factor.
 pub fn darken(c: ColorU) -> ColorU {
@@ -74,19 +71,6 @@ pub fn darken(c: ColorU) -> ColorU {
     let g = ((c.g as f32) * shade_factor).ceil() as u8;
     let b = ((c.b as f32) * shade_factor).ceil() as u8;
     ColorU::new(r, g, b, c.a)
-}
-
-/// Finds a ligher version of the given color using LIGHTEN_COLORU_SHADE_FACTOR form factor.
-pub fn lighten(c: ColorU) -> ColorU {
-    // applying the shade factor only to the difference between 255 and channel
-    // (doing so to the actual channel value could produce incorrect results
-    // since channels are capped at 255 value).
-    let r = ((OPAQUE - c.r) as f32 * LIGHTEN_COLORU_SHADE_FACTOR).ceil() as u8;
-    let g = ((OPAQUE - c.g) as f32 * LIGHTEN_COLORU_SHADE_FACTOR).ceil() as u8;
-    let b = ((OPAQUE - c.b) as f32 * LIGHTEN_COLORU_SHADE_FACTOR).ceil() as u8;
-    // in the result, we add the computed value to the current channel value
-    // to get the actual lighter color.
-    ColorU::new(r + c.r, g + c.g, b + c.b, c.a)
 }
 
 pub fn pick_foreground_color(background: ColorU) -> ColorU {

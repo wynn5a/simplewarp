@@ -576,11 +576,6 @@ struct CodeReviewPaneContext {
 }
 
 /// Parameters for updating the right panel's 'state.
-/// Context saved when the session config modal triggers `open_tab_config` and
-/// the tab config has params (worktree). The params modal opens asynchronously,
-/// so we store what we need to finish the tab replacement when it completes.
-struct PendingSessionConfigReplacement {}
-
 struct RightPanelUpdateParams<'a> {
     pane_group: &'a ViewHandle<PaneGroup>,
     target_open_state: bool,
@@ -651,12 +646,6 @@ pub struct Workspace {
     show_tab_group_right_click_menu: Option<(TabGroupId, TabContextMenuAnchor)>,
     /// Open multi-tab selection menu (right-click on any tab in a multi-tab selection).
     show_tab_selection_right_click_menu: Option<(usize, TabContextMenuAnchor)>,
-    // TODO(CORE-2300): this used to be add_tab_dropdown_menu.
-    // Because we are rolling out the change behind a feature flag,
-    // keep this comment here until the feature flag is removed.
-    // Otherwise people might be confused as to why there is a right click
-    // menu in the "new_session_dropdown_menu"
-    // Same applies to "show_new_session_dropdown_menu"
     new_session_dropdown_menu: ViewHandle<Menu<WorkspaceAction>>,
     /// Anchor used to position the new-session dropdown when it's open. The
     /// variant determines whether the menu sits below the `+` add-tab button
@@ -674,7 +663,6 @@ pub struct Workspace {
     launch_config_save_modal: ModalViewState<LaunchConfigSaveModal>,
     tab_config_params_modal: ModalViewState<Modal<TabConfigParamsModal>>,
     session_config_modal: ModalViewState<Modal<SessionConfigModal>>,
-    pending_session_config_replacement: Option<PendingSessionConfigReplacement>,
     new_worktree_modal: ModalViewState<Modal<NewWorktreeModal>>,
     rewind_confirmation_dialog: ViewHandle<RewindConfirmationDialog>,
     delete_conversation_confirmation_dialog: ViewHandle<DeleteConversationConfirmationDialog>,
@@ -686,7 +674,6 @@ pub struct Workspace {
     header_toolbar_editor_modal: ViewHandle<HeaderToolbarEditorModal>,
     header_toolbar_context_menu: ViewHandle<Menu<WorkspaceAction>>,
     show_header_toolbar_context_menu: Option<Vector2F>,
-    /// Dropdown menu for the title-bar team-switcher pill.
     theme_creator_modal: ViewHandle<ThemeCreatorModal>,
     theme_deletion_modal: ViewHandle<ThemeDeletionModal>,
     toast_stack: ViewHandle<DismissibleToastStack<WorkspaceAction>>,
@@ -1479,7 +1466,6 @@ impl Workspace {
     ) {
         use crate::tab_configs::session_config::{build_tab_config, write_tab_config};
 
-        // Build a TabConfig.
         let config = build_tab_config(
             &selection.session_type,
             &selection.directory,
@@ -1503,8 +1489,6 @@ impl Workspace {
         if has_params {
             // When the config has params (worktree), open_tab_config shows the
             // params modal instead of creating the tab immediately.
-            // Store the replacement context so we can finish when the modal completes.
-            self.pending_session_config_replacement = Some(PendingSessionConfigReplacement {});
             self.open_tab_config(config, ctx);
         } else {
             let worktree_branch_name = self.maybe_generate_worktree_name(&config);
@@ -1731,7 +1715,6 @@ impl Workspace {
             move_to_group_sidecar_menu,
         ) = Self::build_menus(ctx);
 
-        // Subscribe to network changes
         ctx.subscribe_to_model(
             &NetworkStatus::handle(ctx),
             Self::handle_network_status_event,
@@ -1749,7 +1732,7 @@ impl Workspace {
             me.handle_palette_event(event, ctx);
         });
 
-        // Handle theme updates when there is a cloud update to themes while the picker is open.
+        // Keep an open theme picker in step with theme settings changed elsewhere.
         ctx.subscribe_to_model(&ThemeSettings::handle(ctx), |me, _, _, ctx| {
             if me.is_theme_chooser_open() {
                 me.theme_chooser_view.update(ctx, |view, ctx| {
@@ -1962,7 +1945,6 @@ impl Workspace {
             launch_config_save_modal,
             tab_config_params_modal,
             session_config_modal,
-            pending_session_config_replacement: None,
             new_worktree_modal,
             rewind_confirmation_dialog,
             delete_conversation_confirmation_dialog,
@@ -2182,14 +2164,12 @@ impl Workspace {
         if let SessionSettingsChangedEvent::HonorPS1 = event {
             let honor_ps1 = *session_settings.as_ref(ctx).honor_ps1;
             for tab in &self.tabs {
-                // Each tab has a pane group.
                 tab.pane_group.update(ctx, |pane_group, ctx| {
                     pane_group.send_prompt_change_bindkey_to_all_sessions(honor_ps1, ctx);
                 });
             }
         }
 
-        // When Notifications settings change, request system notification permissions if needed.
         if let SessionSettingsChangedEvent::Notifications = event {
             self.request_notification_permissions_if_needed(ctx);
         }
@@ -2244,7 +2224,6 @@ impl Workspace {
                 ctx.notify();
             }
             TabSettingsChangedEvent::ShowCodeReviewButton => {
-                // Close the right panel if it's open and the setting was just disabled.
                 if !*TabSettings::as_ref(ctx).show_code_review_button {
                     let pane_group = self.active_tab_pane_group().clone();
                     if pane_group.as_ref(ctx).right_panel_open {
@@ -2318,8 +2297,6 @@ impl Workspace {
             });
 
         if !window.tabs.is_empty() {
-            // Focus the active tab from the launch config.
-
             let mut index = start_index + window.active_tab_index.unwrap_or_default();
 
             if index >= self.tab_count() {
@@ -2534,7 +2511,6 @@ impl Workspace {
         }
 
         self.left_panel_view.update(ctx, |lp, ctx| {
-            // Restore which panel tab was active
             let active_view = match left_panel_snapshot.left_panel_displayed_tab {
                 LeftPanelDisplayedTab::FileTree => ToolPanelView::ProjectExplorer,
                 LeftPanelDisplayedTab::GlobalSearch => ToolPanelView::GlobalSearch {
@@ -2814,14 +2790,11 @@ impl Workspace {
     /// This function shifts focus to the panel on the left.
     /// The only focusable panel is the theme chooser.
     fn focus_left_panel(&mut self, ctx: &mut ViewContext<Self>) {
-        // Starts from terminal
         if self.active_tab_pane_group().is_self_or_child_focused(ctx) {
             if self.is_theme_chooser_open() {
                 ctx.focus(&self.theme_chooser_view);
             }
-        }
-        // Starts from a left panel: theme chooser
-        else if self.theme_chooser_view.is_self_or_child_focused(ctx) {
+        } else if self.theme_chooser_view.is_self_or_child_focused(ctx) {
             self.focus_active_tab(ctx);
         }
 
@@ -2832,14 +2805,11 @@ impl Workspace {
 
     /// This function shifts focus to the panel on the right.
     fn focus_right_panel(&mut self, ctx: &mut ViewContext<Self>) {
-        // Starts from terminal
         if self.active_tab_pane_group().is_self_or_child_focused(ctx) {
             if self.is_theme_chooser_open() {
                 ctx.focus(&self.theme_chooser_view);
             }
-        }
-        // Starts from a left panel: theme chooser
-        else if self.theme_chooser_view.is_self_or_child_focused(ctx) {
+        } else if self.theme_chooser_view.is_self_or_child_focused(ctx) {
             self.focus_active_tab(ctx);
         }
 
@@ -2941,7 +2911,6 @@ impl Workspace {
         app: &'a AppContext,
     ) -> impl Iterator<Item = SessionNavigationData> + 'a {
         self.tabs.iter().flat_map(move |tab| {
-            // Each tab has a pane group
             let pane_group_id = tab.pane_group.id();
             let view = tab.pane_group.as_ref(app);
 
@@ -3103,7 +3072,6 @@ impl Workspace {
     }
 
     fn rename_tab_internal(&mut self, index: usize, title: &str, ctx: &mut ViewContext<Self>) {
-        // Focusing on the clicked tab
         if index >= self.tab_count() {
             return;
         }
@@ -3956,10 +3924,10 @@ impl Workspace {
             .write(ClipboardContent::plain_text(version.to_string()));
     }
 
-    /// Builds the unified new-session menu items
-    /// tab bar chevron and the vertical tab bar `+` button.
+    /// Builds the unified new-session menu items for the tab bar chevron and the vertical tab bar
+    /// `+` button.
     ///
-    /// Order: Agent → Terminal (sidecar) → Cloud Agent → [tab configs] → separator → New worktree config (sidecar) → New tab config → separator → Reopen closed session.
+    /// Order: Agent → Terminal (sidecar) → [tab configs] → separator → New worktree config (sidecar) → New tab config → separator → Reopen closed session.
     fn unified_new_session_menu_items(
         &self,
         ctx: &mut ViewContext<Self>,
@@ -4649,7 +4617,6 @@ impl Workspace {
         // members after the pinned area. They are now ungrouped and
         // thus no longer pinned.
         if was_pinned && let Some((first, last)) = member_range {
-            // Remove ungrouped tabs from the tab list.
             let active_pane_group_id = self
                 .tabs
                 .get(self.active_tab_index)
@@ -4658,7 +4625,6 @@ impl Workspace {
             // Recompute boundary now that the (formerly group-pinned)
             // block has been removed from the list.
             let target = self.pinned_boundary_index(&self.tabs);
-            // Place the ungrouped tabs at their new target index.
             self.tabs.splice(target..target, drained);
             self.restore_active_tab_index(active_pane_group_id);
         }
@@ -5362,13 +5328,11 @@ impl Workspace {
                     }
                 });
             }
-            // Navigate to and focus existing pane
             self.focus_pane(locator, ctx);
             return;
         }
 
         let ps1_grid_info = self.active_session_ps1_grid_info(ctx);
-        // Open new tab and update current page
         self.settings_pane.update(ctx, move |settings_pane, ctx| {
             // TODO: This check shouldn't be necessary, but `active_session_ps1_grid_info` returns
             // None when the active tab has no running terminal sessions, e.g. if it contains only
@@ -5534,7 +5498,6 @@ impl Workspace {
                         );
                     }
                 });
-                // Only focus the pane for non-preview opens
                 if !preview {
                     self.active_tab_pane_group().update(ctx, |pane_group, ctx| {
                         pane_group.focus_pane(pane_id, true, ctx);
@@ -5660,13 +5623,10 @@ impl Workspace {
             view.set_original_pane_id(Some(focused_pane_id));
         });
 
-        // Check if the ExpandEditToPane feature flag is enabled
         // Try to temporarily replace the current pane with the diff view
         let new_pane = CodeDiffPane::from_view(view.clone(), ctx);
         self.active_tab_pane_group().update(ctx, |pane_group, ctx| {
             if !pane_group.replace_pane(focused_pane_id, new_pane, true, ctx) {
-                // If replacement failed, remove the pane we just added and fall back
-                //pane_group.close_pane(new_pane_id, ctx);
                 log::warn!("Failed to temporarily replace pane, falling back to new tab");
             }
         });
@@ -5682,7 +5642,6 @@ impl Workspace {
         // Ensure there is only one AI Fact Collection pane per window
         let manager = AIFactManager::handle(ctx);
 
-        // Navigate to and focus existing pane
         if let Some(locator) = manager.as_ref(ctx).find_pane(ctx.window_id()) {
             if let Some(page) = page {
                 self.ai_fact_view.update(ctx, |view, ctx| {
@@ -5741,7 +5700,6 @@ impl Workspace {
             .ok()
             .map(|path| path.to_string_lossy().into_owned())
         {
-            // Get the active session for this tab if it exists.
             let mut active_session_handle = self
                 .active_tab_pane_group()
                 .read(ctx, |pane_group_view, ctx| {
@@ -5943,7 +5901,6 @@ impl Workspace {
                 .get_handle(window_id, ModalType::LeftPanelWidth)
                 && let Ok(mut state) = handle.lock()
             {
-                // Get the current width from ResizableData - this reflects the most recent tab's width
                 let current_width = state.size();
 
                 // Only recompute default if the current width is at the default value
@@ -5955,8 +5912,6 @@ impl Workspace {
                         compute_default_panel_widths(ctx, window_id, has_horizontal_split);
                     state.set_size(left_width);
                 }
-                // If current_width is not the default, it means we have a width from a previous tab,
-                // so we don't need to do anything - the width is already preserved
             }
 
             // Auto-expand the file tree when the left panel is opened and the project explorer is
@@ -6092,7 +6047,6 @@ impl Workspace {
                     .get_handle(window_id, ModalType::RightPanelWidth)
                     && let Ok(mut state) = handle.lock()
                 {
-                    // Get the current width from ResizableData - this reflects the most recent tab's width
                     let current_width = state.size();
 
                     // Only recompute default if the current width is at the default value
@@ -6105,8 +6059,6 @@ impl Workspace {
                             compute_default_panel_widths(ctx, window_id, has_horizontal_split);
                         state.set_size(right_width);
                     }
-                    // If current_width is not the default, it means we have a width from a previous tab,
-                    // so we don't need to do anything - the width is already preserved
                 }
                 self.setup_code_review_panel(panel_update_params.review_pane_context, ctx);
             }
@@ -6449,7 +6401,6 @@ impl Workspace {
     /// Opens the sidecar when "Move to group" is hovered, hides it otherwise.
     /// Handles both the single-tab pane menu and the multi-tab selection menu.
     fn update_move_to_group_sidecar(&mut self, ctx: &mut ViewContext<Self>) {
-        // If neither menu is open, nothing to update.
         if self.show_tab_right_click_menu.is_none()
             && self.show_tab_selection_right_click_menu.is_none()
         {
@@ -6939,7 +6890,6 @@ impl Workspace {
             return;
         };
 
-        // Check what the hovered item is by reading its label.
         let hovered_label = self.new_session_dropdown_menu.read(ctx, |menu, _| {
             menu.items().get(hovered_index).and_then(|item| match item {
                 MenuItem::Item(fields) => Some(fields.label().to_string()),
@@ -7040,16 +6990,9 @@ impl Workspace {
     ) {
         match event {
             ModalEvent::Close => {
-                self.cancel_tab_config_params_modal(ctx);
+                self.close_tab_config_params_modal(ctx);
             }
         }
-    }
-
-    /// Cleans up pending state and closes the tab-config params modal without
-    /// creating a tab config. Used when the modal is dismissed or cancelled.
-    fn cancel_tab_config_params_modal(&mut self, ctx: &mut ViewContext<Self>) {
-        self.pending_session_config_replacement = None;
-        self.close_tab_config_params_modal(ctx);
     }
 
     fn handle_tab_config_params_modal_body_event(
@@ -7074,7 +7017,7 @@ impl Workspace {
                 });
             }
             TabConfigParamsModalEvent::Close => {
-                self.cancel_tab_config_params_modal(ctx);
+                self.close_tab_config_params_modal(ctx);
             }
         }
     }
@@ -7676,7 +7619,6 @@ impl Workspace {
         let resizable_data = ResizableData::handle(app);
         let modal_sizes = resizable_data.as_ref(app).get_all_handles(window_id);
 
-        // Reads the current width of the universal search modal, to store with the window snapshot
         let universal_search_width = modal_sizes.map(|ms| {
             ms.universal_search_width
                 .lock()
@@ -8096,7 +8038,6 @@ impl Workspace {
         skip_confirmation: bool,
         ctx: &mut ViewContext<Self>,
     ) {
-        // Figure out what indices we want to delete for the "other tabs" case.
         let indices_to_remove = (0..self.tabs.len()).filter(|i| *i != index);
 
         self.close_tabs(indices_to_remove, skip_confirmation, true, ctx);
@@ -8115,23 +8056,12 @@ impl Workspace {
             TabMovement::Left => 0..index,
             TabMovement::Right => (index + 1)..self.tabs.len(),
         };
-        let tabs_closed = self.close_tabs(indices_to_remove, skip_confirmation, true, ctx);
-
-        // Telemetry whenever tabs actually closed, not when confirmation dialog comes up.
-        if tabs_closed {
-            match direction {
-                TabMovement::Right if self.active_tab_index > index => {}
-                _ => (),
-            }
-        }
+        self.close_tabs(indices_to_remove, skip_confirmation, true, ctx);
     }
 
     /// Closes all tabs that have code panes with the specified file path open.
-    /// This is used when a file is renamed or deleted in the file tree
     fn close_tabs_with_file_path(&mut self, old_path: &Path, ctx: &mut ViewContext<Self>) {
-        // Find all code panes across all tabs that have this file open
         for tab_data in &self.tabs {
-            // Check if this tab has any code panes with the old file path open
             tab_data.pane_group.update(ctx, |pane_group, ctx| {
                 // Collect code panes first to avoid borrowing issues
                 let code_panes: Vec<_> = pane_group.code_panes(ctx).collect();
@@ -8405,7 +8335,6 @@ impl Workspace {
             ctx,
         );
 
-        // If the default session mode is Agent and AI is enabled, enter agent view
         if should_enter_agent_view {
             self.enter_agent_view_on_active_tab(ctx);
         }
@@ -8474,7 +8403,6 @@ impl Workspace {
             self.active_tab_pane_group().as_ref(ctx).left_panel_open
         };
 
-        // Capture the active tab's colors before creating the new tab.
         let active_tab = self.tabs.get(self.active_tab_index);
         let active_tab_selected_color = active_tab.map(|tab| tab.selected_color);
         let active_tab_default_color = active_tab.and_then(|tab| tab.default_directory_color);
@@ -8946,7 +8874,6 @@ impl Workspace {
         ctx.spawn(future, move |_workspace, conversation, ctx| {
             let Some(conversation) = conversation else {
                 log::warn!("Failed to load conversation {conversation_id}");
-                // Unset the loading status
                 terminal_view_for_closure.update(ctx, |terminal_view, ctx| {
                     terminal_view
                         .model
@@ -8962,7 +8889,6 @@ impl Workspace {
             };
 
             terminal_view_for_closure.update(ctx, |terminal_view, ctx| {
-                // Unset the loading status
                 terminal_view
                     .model
                     .lock()
@@ -9019,7 +8945,6 @@ impl Workspace {
                     let toast = DismissibleToast::error("Failed to load conversation.".to_owned());
                     toast_stack.add_ephemeral_toast(toast, window_id, ctx);
                 });
-                // Close the loading pane
                 if let Some(pane_group) = ctx.view_with_id::<PaneGroup>(window_id, pane_group_id) {
                     pane_group.update(ctx, |pane_group, ctx| {
                         pane_group.close_pane(loading_pane_id, ctx);
@@ -9028,7 +8953,6 @@ impl Workspace {
                 return;
             };
 
-            // Replace the loading pane with real terminal
             if let Some(pane_group) = ctx.view_with_id::<PaneGroup>(window_id, pane_group_id) {
                 pane_group.update(ctx, |pane_group, ctx| {
                     pane_group.replace_loading_pane_with_terminal(
@@ -9052,7 +8976,6 @@ impl Workspace {
     ) {
         let window_id = ctx.window_id();
 
-        // Create a new tab with loading pane
         let new_pane_group = ctx.add_typed_action_view(|ctx| {
             PaneGroup::new_for_conversation_transcript_viewer_loading(
                 self.user_default_shell_unsupported_banner_model_handle
@@ -9070,7 +8993,6 @@ impl Workspace {
         let new_tab_index = self.tab_count() - 1;
         self.activate_tab_internal(new_tab_index, ctx);
 
-        // Get both IDs from the NEW tab's pane group
         let pane_group_id = new_pane_group.id();
         let loading_pane_id = new_pane_group.as_ref(ctx).focused_pane_id(ctx);
 
@@ -9086,7 +9008,6 @@ impl Workspace {
                     let toast = DismissibleToast::error("Failed to load conversation.".to_owned());
                     toast_stack.add_ephemeral_toast(toast, window_id, ctx);
                 });
-                // Close the loading tab
                 if let Some(tab_index) = workspace
                     .tabs
                     .iter()
@@ -9097,7 +9018,6 @@ impl Workspace {
                 return;
             };
 
-            // Find the tab with this pane_group_id and replace its loading pane
             if let Some(tab_pane_group) = workspace
                 .tabs
                 .iter()
@@ -9179,13 +9099,12 @@ impl Workspace {
 
         // True when the fork is paired with a follow-up that fires immediately after restore
         // (a prompt to send, or a `/summarize` triggered by `summarize_after_fork`).
-        // Used to suppress the `couldn't find original conversation directory` ephemeral hint
-        // for cloud-to-local forks, which would otherwise mask the warping indicator while the
-        // agent processes the follow-up. See `BlocklistAIStatusBar::render`'s
+        // Suppresses the `couldn't find original conversation directory` ephemeral hint, which
+        // would otherwise mask the warping indicator while the agent processes the follow-up. See
+        // `BlocklistAIStatusBar::render`'s
         // `ephemeral_message_model.current_message().is_none()` gate.
         let has_initial_query = summarize_after_fork || initial_prompt.is_some();
 
-        // Load the conversation data asynchronously
         let future = history_model
             .as_ref(ctx)
             .load_conversation_data(conversation_id);
@@ -9272,7 +9191,6 @@ impl Workspace {
             }
         };
 
-        // Handle forking into the current pane
         if destination.is_current_pane() {
             if let Some(terminal_view) = self.active_session_view(ctx) {
                 let forked_conversation_id = forked_conversation.id();
@@ -9327,13 +9245,11 @@ impl Workspace {
                 ctx,
             );
 
-            // Handle sending summarize and/or initial prompt to the forked conversation
             if let Some(terminal_view) = self
                 .active_tab_pane_group()
                 .as_ref(ctx)
                 .active_session_view(ctx)
             {
-                // Copy model selection and execution profile from source to new terminal view
                 if let Some(source_id) = source_terminal_view_id {
                     Self::copy_model_and_profile_to_terminal_view(
                         source_id,
@@ -9377,11 +9293,9 @@ impl Workspace {
             new_pane_id.into()
         });
 
-        // Handle sending summarize and/or initial prompt to the forked conversation
         let forked_conversation_id = forked_conversation.id();
         let tab_pane_group_handle = active_pane_group.clone();
         if let Some(terminal_view) = tab_pane_group_handle.as_ref(ctx).focused_session_view(ctx) {
-            // Copy model selection and execution profile from source to new terminal view
             if let Some(source_id) = source_terminal_view_id {
                 Self::copy_model_and_profile_to_terminal_view(source_id, terminal_view.id(), ctx);
             }
@@ -9396,7 +9310,6 @@ impl Workspace {
                 ctx,
             );
         }
-        // After splitting, focus the newly created pane
         let locator = PaneViewLocator {
             pane_group_id: active_pane_group_id,
             pane_id: created_pane_id,
@@ -10070,7 +9983,7 @@ impl Workspace {
         source: PaletteSource,
         ctx: &mut ViewContext<Self>,
     ) {
-        // If the invite modal is open, don't show the palette since it won't be visible anyway
+        // The palette would not be visible behind another modal.
         if !self
             .current_workspace_state
             .is_any_non_palette_modal_open(ctx)
@@ -10304,7 +10217,6 @@ impl Workspace {
             }
             pane_group::Event::ActiveSessionChanged => {
                 self.update_active_session(ctx);
-                // ctx.notify();
             }
             pane_group::Event::Escape => {}
             pane_group::Event::Exited { add_to_undo_stack } => {
@@ -10340,7 +10252,6 @@ impl Workspace {
                 };
 
                 if let Ok(notification_data_str) = serde_json::to_string(&notification_data) {
-                    // Read the notification sound setting from SessionSettings
                     let play_sound = SessionSettings::as_ref(ctx)
                         .notifications
                         .play_notification_sound;
@@ -10353,7 +10264,6 @@ impl Workspace {
                             play_sound,
                         ),
                         move |workspace, notification_error, ctx| {
-                            // Report unknown errors.
                             if let NotificationSendError::Other { error_message } =
                                 &notification_error
                             {
@@ -10363,7 +10273,6 @@ impl Workspace {
                                 );
                             }
 
-                            // Surface error to user
                             workspace.show_notification_error(
                                 notification_error,
                                 pane_group_id,
@@ -10404,7 +10313,6 @@ impl Workspace {
                 self.open_workflow_with_temporary(*workflow.clone(), ctx)
             }
             pane_group::Event::OpenAIFactCollection { sync_id } => {
-                // Entrypoint from AI blocklist
                 let page = if sync_id.is_some() {
                     AIFactPage::RuleEditor { sync_id: *sync_id }
                 } else {
@@ -10422,11 +10330,9 @@ impl Workspace {
                 self.open_agent_toolbar_editor(AgentToolbarEditorMode::CLIAgent, ctx);
             }
             pane_group::Event::OpenMCPSettingsPage { page } => {
-                // Open the MCP servers settings page to the list page
                 self.open_mcp_servers_page(page.unwrap_or_default(), ctx);
             }
             pane_group::Event::OpenAddRulePane => {
-                // Open the AI Fact Collection pane directly with the Rule Editor page for adding a new rule
                 self.open_ai_fact_collection_pane(
                     None,
                     Some(AIFactPage::RuleEditor { sync_id: None }),
@@ -10507,14 +10413,6 @@ impl Workspace {
             pane_group::Event::MaximizePaneToggled => {
                 ctx.notify();
             }
-            pane_group::Event::FocusPaneGroup => {
-                for (index, tab) in self.tabs.iter().enumerate() {
-                    if tab.pane_group.id() == pane_group.id() {
-                        self.activate_tab(index, ctx);
-                        break;
-                    }
-                }
-            }
             pane_group::Event::FocusPane { pane_to_focus } => {
                 let Some(tab_index_to_focus) = self
                     .tabs
@@ -10539,7 +10437,6 @@ impl Workspace {
                 }
             }
             pane_group::Event::FocusPaneInWorkspace { locator } => {
-                // Focus an existing pane by its locator (used when avoiding duplicate file panes during undo close pane)
                 self.focus_pane(*locator, ctx);
             }
             pane_group::Event::PaneFocused => {
@@ -10898,14 +10795,12 @@ impl Workspace {
                 remote_pane_id,
                 upload_id,
             } => {
-                // Find the local pane handling the upload.
                 let local_pane_id = *self
                     .file_upload_sessions
                     .upload_id_to_local_map
                     .get(&(*remote_pane_id, *upload_id))
                     .expect("Upload ID should map to a local session");
 
-                // Toggle the visibility of the local pane.
                 let local_pane_open =
                     self.active_tab_pane_group().update(ctx, |pane_group, ctx| {
                         pane_group.toggle_pane_visibility_for_job(local_pane_id.into(), ctx)
@@ -10933,14 +10828,12 @@ impl Workspace {
                 remote_pane_id,
                 upload_id,
             } => {
-                // Find the local pane handling the upload.
                 let local_pane_id = *self
                     .file_upload_sessions
                     .upload_id_to_local_map
                     .get(&(*remote_pane_id, *upload_id))
                     .expect("Upload ID should map to a local session");
 
-                // Close the local pane.
                 self.active_tab_pane_group().update(ctx, |pane_group, ctx| {
                     pane_group.close_pane(local_pane_id.into(), ctx);
                 });
@@ -10967,14 +10860,6 @@ impl Workspace {
             }
             pane_group::Event::OpenThemeChooser => {
                 self.show_theme_chooser_for_custom_theme(ctx);
-            }
-            pane_group::Event::OpenConversationHistory => {
-                self.open_palette_action(
-                    PaletteMode::Conversations,
-                    PaletteSource::ConversationManager,
-                    None,
-                    ctx,
-                );
             }
             pane_group::Event::OpenAddPromptPane { initial_content } => {
                 self.open_agent_mode_workflow_with_prompt(initial_content.clone(), ctx);
@@ -11140,7 +11025,6 @@ impl Workspace {
         init_content: &InitContent,
         ctx: &mut ViewContext<Self>,
     ) {
-        // View-only sessions should not show command search
         // Close all overlays including chip menus before opening command search
         self.close_all_overlays(ctx);
 
@@ -11236,7 +11120,6 @@ impl Workspace {
             }
         };
 
-        // Update working directories for the current pane group
         let pane_group_handle = pane_group_handle.clone();
         self.refresh_working_directories_for_pane_group(&pane_group_handle, ctx);
 
@@ -11420,7 +11303,6 @@ impl Workspace {
 
         let active_pane_group = self.active_tab_pane_group();
 
-        // Add a terminal pane to the right
         active_pane_group.update(ctx, |pane_group, ctx| {
             pane_group.add_terminal_pane(PaneGroupDirection::Right, None, ctx);
         });
@@ -12095,15 +11977,12 @@ impl Workspace {
                     self.notify_terminal_focus_change(Some(terminal_view.id()), ctx);
                 }
 
-                // Re-render if fullscreen state for active window has changed.
-                if current.is_active_window_fullscreen != previous.is_active_window_fullscreen {
-                    ctx.notify();
-                } else if did_window_change_focus {
-                    // Re-render if this window's focus state has changed.
+                if current.is_active_window_fullscreen != previous.is_active_window_fullscreen
+                    || did_window_change_focus
+                {
                     ctx.notify();
                 } else if current.stage != previous.stage {
-                    // Re-render if the app's focus state has changed (Active/Inactive)
-                    // This ensures dimming updates properly when the app gains/loses focus
+                    // Dimming depends on whether the app is focused.
                     ctx.notify();
                 }
             }
@@ -13234,7 +13113,6 @@ impl Workspace {
     ) -> Box<dyn Element> {
         let mut tab_bar = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
 
-        // Check if vertical tabs mode is active
         let vertical_tabs_active = *TabSettings::as_ref(ctx).use_vertical_tabs;
 
         // Render config-driven left-side toolbar buttons (both horizontal and vertical tabs)
@@ -13352,7 +13230,6 @@ impl Workspace {
             // `Group`.
             let slots = self.tab_bar_slots();
 
-            // Render each slot in the tab bar, either an individual tab or tab group.
             for slot in &slots {
                 let start_index = match slot {
                     TabBarSlot::Single { index } => *index,
@@ -13477,8 +13354,7 @@ impl Workspace {
                 }
             }
             HeaderToolbarItemKind::CodeReview => self.render_right_panel_button(appearance, ctx),
-            // The agent management view and the notifications mailbox were removed;
-            // these variants only survive so persisted toolbar configs keep deserializing.
+            // These variants only exist so persisted toolbar configs keep deserializing.
             HeaderToolbarItemKind::AgentManagement
             | HeaderToolbarItemKind::NotificationsMailbox => {
                 return None;
@@ -15148,7 +15024,6 @@ impl Workspace {
             }
         }
 
-        // Update tab indicators based on the new sync state.
         ctx.notify();
     }
 
@@ -16065,12 +15940,10 @@ impl TypedActionView for Workspace {
                 self.show_settings_with_section(Some(SettingsSection::AgentMCPServers), ctx);
             }
             TabHoverWidthStart { width } => {
-                // Store the fixed width value for the tab to maintain consistent size during hover
                 self.tab_fixed_width = Some(*width);
                 ctx.notify();
             }
             TabHoverWidthEnd => {
-                // Clear the stored width when hover ends
                 self.tab_fixed_width = None;
                 ctx.notify();
             }
@@ -16106,7 +15979,6 @@ impl TypedActionView for Workspace {
 
                     self.activate_tab(tab_index, ctx);
 
-                    // Focus the terminal view using the existing FocusTerminalViewInWorkspace logic
                     for (tab_idx, tab) in self.tabs.iter().enumerate() {
                         let pane_group_handle = &tab.pane_group;
                         let pane_group = pane_group_handle.as_ref(ctx);
@@ -16124,7 +15996,6 @@ impl TypedActionView for Workspace {
                         }
                     }
 
-                    // Dismiss any currently visible toasts for this conversation
                     if let Some(latest_uuid) =
                         self.agent_toast_stack.as_ref(ctx).latest_toast_uuid()
                     {
@@ -16338,7 +16209,6 @@ impl TypedActionView for Workspace {
                             .as_ref(ctx)
                             .active_global_search_view(ctx)
                     {
-                        // If we detect selected text in the active pane, pre-populate the global search input
                         global_search_view.update(ctx, |view, ctx| {
                             view.set_initial_query(selected_text, ctx);
                         });
@@ -16380,13 +16250,11 @@ impl TypedActionView for Workspace {
                 exchange_id,
                 conversation_id,
             } => {
-                // Extract the user query before the rewind to prefill the input
                 let user_query = BlocklistAIHistoryModel::as_ref(ctx)
                     .conversation(conversation_id)
                     .and_then(|c| c.root_task_exchanges().find(|e| e.id == *exchange_id))
                     .and_then(|e| query_for_rewind_prefill(&e.input));
 
-                // Dispatch to the active terminal to execute the rewind
                 if let Some(terminal_view) = self
                     .active_tab_pane_group()
                     .as_ref(ctx)
@@ -16404,7 +16272,6 @@ impl TypedActionView for Workspace {
                     });
                 }
 
-                // Prefill the input after the rewind
                 if let Some(query) = user_query {
                     self.insert_in_input(&query, true, false, true, ctx);
                 }
@@ -17015,7 +16882,7 @@ impl View for Workspace {
                 }
             }
 
-            // Action sidecar for actionable items (Terminal, Agent, Cloud Agent, tab configs).
+            // Action sidecar for actionable items (Terminal, Agent, tab configs).
             if let Some(sidecar_item) = &self.tab_config_action_sidecar_item {
                 let anchor_label = self.new_session_dropdown_menu.read(app, |menu, _| {
                     menu.hovered_index().and_then(|idx| {
@@ -17329,7 +17196,6 @@ impl View for Workspace {
             );
         }
 
-        // Add workspace-wide UI event handling.
         let stack = if *TabSettings::as_ref(app).use_vertical_tabs
             && self.vertical_tabs_panel_open
             // The vertical-tabs detail sidecar can become stale if the pointer moves through a
@@ -17808,8 +17674,7 @@ impl Workspace {
             // source. `source_tab_index` now points at an unrelated tab, so
             // running `execute_handoff_back_to_caller` + `remove_tab` here
             // would corrupt that bystander and leave the pane group attached
-            // to two windows. This is the Overlap A case from the TECH.md
-            // at `pei/tab-dragging/put-back-plus-new-window-overlap`.
+            // to two windows.
             // `on_drop` is supposed to filter these drops out before they
             // reach `DropInto`; bail out defensively if something slips
             // through.

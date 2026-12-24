@@ -1998,7 +1998,6 @@ fn handle_secret_redaction<'a>(
     }
 }
 
-/// Renders a native glyph.
 fn render_native_glyph(native_glyph: NativeGlyph, ctx: &mut PaintContext, app: &AppContext) {
     let NativeGlyph {
         cell_bounds,

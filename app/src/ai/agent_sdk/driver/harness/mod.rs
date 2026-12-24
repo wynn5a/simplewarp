@@ -111,7 +111,6 @@ impl HarnessKind {
 
 impl fmt::Debug for HarnessKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // Use the `Display` method on the [`Harness`] enum.
         write!(f, "{}", self.harness())
     }
 }

@@ -57,7 +57,6 @@ impl ReconnectingPeer {
     ) -> Result<rmcp::Peer<rmcp::RoleClient>, ReconnectingPeerError> {
         let installation_uuid = self.installation_uuid;
 
-        // First, check if we have a connected peer.
         let peer_result = self
             .spawner
             .spawn(move |manager, _ctx| manager.get_peer_if_connected(installation_uuid))
@@ -68,7 +67,6 @@ impl ReconnectingPeer {
             return Ok(peer);
         }
 
-        // Peer is not connected, trigger reconnection.
         log::debug!("Triggering reconnection for MCP server {installation_uuid}");
         let (tx, rx) = tokio::sync::oneshot::channel();
 
@@ -79,7 +77,6 @@ impl ReconnectingPeer {
             .await
             .map_err(|_| ReconnectingPeerError::ModelDropped)?;
 
-        // Wait for reconnection to complete.
         let peer = rx
             .await
             .map_err(|_| ReconnectingPeerError::ReconnectionFailed("Channel closed".to_string()))?

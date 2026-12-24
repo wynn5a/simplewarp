@@ -170,31 +170,6 @@ fn test_display_replacement_fuzzy() {
 }
 
 #[test]
-fn test_fuzzy_substring_search_with_whitespace() {
-    App::test((), |mut app| async move {
-        app.add_singleton_model(|_| Appearance::mock());
-        let (_, suggestions) = app.add_window(WindowStyle::NotStealFocus, InputSuggestions::new);
-
-        let options = vec!["axbycz".to_string(), "   axbycz".to_string()];
-        suggestions.update(&mut app, |input_suggestions, ctx_input_suggestions| {
-            input_suggestions.fuzzy_substring_search(
-                "abc".to_string(),
-                options,
-                ctx_input_suggestions,
-            );
-        });
-        suggestions.read(&app, |suggestions, _| {
-            let highlights = suggestions
-                .items()
-                .iter()
-                .map(|item| item.matches())
-                .collect::<Vec<_>>();
-            assert_eq!(highlights, [Some(&vec![0, 2, 4]), Some(&vec![0, 2, 4])]);
-        });
-    });
-}
-
-#[test]
 fn test_preselect_first_item() {
     App::test((), |mut app| async move {
         app.add_singleton_model(|_| Appearance::mock());

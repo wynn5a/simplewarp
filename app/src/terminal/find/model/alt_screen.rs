@@ -79,7 +79,6 @@ impl AltScreenFindRun {
             .and_then(|index| self.matches.get(index))
     }
 
-    /// Returns list of all alt screen matches
     pub fn matches(&self) -> &[RangeInclusive<Point>] {
         &self.matches
     }

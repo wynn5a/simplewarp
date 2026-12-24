@@ -128,14 +128,12 @@ pub fn test_close_notebook_window() -> Builder {
                 ),
         )
         .with_step(add_and_save_window("second window"))
-        // Close the first window
         .with_step(
             close_window("first window", 1).add_named_assertion_with_data_from_prior_step(
                 "Verify notebook is closed",
                 assert_notebook_not_open("the notebook"),
             ),
         )
-        // Reopen the notebook in the remaining window.
         .with_step(
             open_notebook("second window", "the notebook")
                 .add_assertion(assert_tab_title(0, "Test Notebook")),

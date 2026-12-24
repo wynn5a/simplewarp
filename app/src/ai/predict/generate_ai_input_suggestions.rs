@@ -1,5 +1,4 @@
-//! This module contains all auxiliary code for hitting the GenerateAIInputSuggestions endpoint in
-//! warp-server that serves Agent Predict.
+//! Auxiliary code for next command suggestions.
 
 mod api;
 
@@ -90,7 +89,6 @@ impl HistoryContext {
             .iter()
             .chain(std::iter::once(&self.next_command))
         {
-            // Skip all commands up to the specified ID
             if command.id == id {
                 command_strings.clear();
                 skipped = true;

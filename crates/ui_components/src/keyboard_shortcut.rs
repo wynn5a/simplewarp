@@ -125,15 +125,13 @@ impl Key {
                 "escape" => "ESC".into(),
                 "enter" => "⏎".into(),
                 "delete" => "⌫".into(),
-                _ => {
-                    // Capitalize the first letter of the key name
-                    key.chars()
-                        .next()
-                        .map(|c| c.to_ascii_uppercase())
-                        .into_iter()
-                        .chain(key.chars().skip(1))
-                        .collect()
-                }
+                _ => key
+                    .chars()
+                    .next()
+                    .map(|c| c.to_ascii_uppercase())
+                    .into_iter()
+                    .chain(key.chars().skip(1))
+                    .collect(),
             },
         };
         // Single character keys should still be uppercase.

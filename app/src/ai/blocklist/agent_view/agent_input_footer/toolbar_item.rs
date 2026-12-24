@@ -70,7 +70,7 @@ pub enum AgentToolbarItemKind {
     // Agent view only – shows fast-forward (auto-approve) toggle in the footer
     FastForwardToggle,
 
-    // Agent view only – "Hand off to cloud" chip.
+    // Never rendered; the variant stays so persisted toolbar layouts that list it still parse.
     HandoffToCloud,
 }
 
@@ -119,8 +119,6 @@ impl AgentToolbarItemKind {
             Self::VoiceInput => None,
             Self::Settings => Some(Icon::Settings),
             Self::FastForwardToggle => Some(Icon::FastForward),
-            // The bundled `upload-cloud-01.svg` (cloud-with-upward-arrow) is the
-            // closest fit among the existing icons for V0; design may swap it later.
             Self::HandoffToCloud => Some(Icon::UploadCloud),
         }
     }
@@ -130,10 +128,6 @@ impl AgentToolbarItemKind {
     /// handles runtime conditions that depend on user settings or workspace state.
     pub fn is_available(&self, app: &warpui::AppContext) -> bool {
         match self {
-            // Local-to-cloud handoff was removed when `FeatureFlag::OzHandoff`
-            // was folded permanently off (round 4an) — it required a Warp
-            // account/server, which this build never has. The variant stays
-            // for persisted-toolbar-layout backwards compatibility.
             Self::HandoffToCloud | Self::RichInput | Self::VoiceInput => false,
             // Matches the gating on every other project explorer entry point, so the chip
             // cannot open a tool view the rest of the app hides. See

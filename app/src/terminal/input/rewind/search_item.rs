@@ -182,7 +182,6 @@ impl SearchItem for RewindSearchItem {
             .finish()
         };
 
-        // Stack the two lines vertically
         let content = Flex::column()
             .with_cross_axis_alignment(CrossAxisAlignment::Start)
             .with_child(query_text.finish())

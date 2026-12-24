@@ -182,8 +182,7 @@ impl CLIAgent {
         self.command_prefixes().first().copied().unwrap_or_default()
     }
 
-    /// Serialized version of the CLIAgent name (e.g. "Claude", "Gemini"). Used for the
-    /// session-sharing protocol's opaque `cli_agent` string field.
+    /// Serialized version of the CLIAgent name (e.g. "Claude", "Gemini").
     pub fn to_serialized_name(&self) -> String {
         serde_json::to_value(self)
             .ok()
@@ -196,7 +195,7 @@ impl CLIAgent {
         serde_json::from_value(name.into()).unwrap_or(CLIAgent::Unknown)
     }
 
-    /// Returns the [`CLIAgent`] corresponding to a cloud-agent [`Harness`] when it represents a
+    /// Returns the [`CLIAgent`] corresponding to a [`Harness`] when it represents a
     /// third-party agent. Returns `None` for [`Harness::Oz`] (Warp's built-in harness has no
     /// distinct CLI agent identity).
     pub fn from_harness(harness: Harness) -> Option<Self> {

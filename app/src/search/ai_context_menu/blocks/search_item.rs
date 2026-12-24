@@ -58,7 +58,6 @@ impl SearchItem for BlockSearchItem {
         highlight_state: ItemHighlightState,
         appearance: &Appearance,
     ) -> Box<dyn Element> {
-        // Show error icon if the block failed, otherwise show the regular block icon
         let (icon_path, icon_color) = if !self.exit_code.was_successful() {
             (
                 "bundled/svg/alert-triangle.svg",
@@ -88,7 +87,6 @@ impl SearchItem for BlockSearchItem {
     ) -> Box<dyn Element> {
         let appearance = Appearance::as_ref(app);
 
-        // Create command text with highlighting
         let mut command_text = Text::new(
             self.command.clone(),
             appearance.ui_font_family(),
@@ -103,7 +101,6 @@ impl SearchItem for BlockSearchItem {
             );
         }
 
-        // Create directory text with lighter color
         let directory_text = self.directory.as_ref().map(|directory| {
             Text::new(
                 directory.clone(),
@@ -114,7 +111,6 @@ impl SearchItem for BlockSearchItem {
             .finish()
         });
 
-        // Create row with command name and directory on the same line
         let mut row = Flex::row()
             .with_child(command_text.finish())
             .with_cross_axis_alignment(CrossAxisAlignment::Center);
@@ -130,10 +126,8 @@ impl SearchItem for BlockSearchItem {
         let appearance = Appearance::as_ref(ctx);
         let theme = appearance.theme();
 
-        // Create main text: command (truncate for hover card too)
         let main_text = truncate_from_end(&self.command, 100);
 
-        // Create sub text: last 3 lines of output
         let sub_text = if self.output_lines.is_empty() {
             "No output".to_string()
         } else {
@@ -142,10 +136,8 @@ impl SearchItem for BlockSearchItem {
             truncate_from_end(&joined, 400)
         };
 
-        // Create time ago text
         let time_ago_text = time_ago_string(self.completed_ts.as_ref());
 
-        // Create main text element - use monospace font for command
         let main_text_element = Text::new(
             main_text,
             appearance.monospace_font_family(),
@@ -155,7 +147,6 @@ impl SearchItem for BlockSearchItem {
         .with_style(Properties::default().weight(Weight::Medium))
         .finish();
 
-        // Create sub text element - output lines
         let sub_text_element = Text::new(
             sub_text,
             appearance.monospace_font_family(),
@@ -164,7 +155,6 @@ impl SearchItem for BlockSearchItem {
         .with_color(theme.nonactive_ui_text_color().into())
         .finish();
 
-        // Create time ago element
         let time_ago_element = Text::new(
             time_ago_text,
             appearance.ui_font_family(),
@@ -173,7 +163,6 @@ impl SearchItem for BlockSearchItem {
         .with_color(theme.nonactive_ui_text_color().into())
         .finish();
 
-        // Create modal content with reduced spacing
         let content = Flex::column()
             .with_child(main_text_element)
             .with_child(

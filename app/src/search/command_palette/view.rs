@@ -56,7 +56,6 @@ lazy_static! {
     );
 }
 
-/// Position ID for the command palette list.
 const PALETTE_LIST_SAVE_POSITION_ID: &str = "command_palette:list";
 
 /// Max number of results to be returned by the search mixer. We set this to an arbitrarily
@@ -126,7 +125,6 @@ pub struct View {
     pub data_source_store: ModelHandle<DataSourceStore>,
     zero_state_items: ModelHandle<zero_state::Items>,
 
-    /// The current navigation mode.
     navigation_mode: NavigationMode,
 }
 
@@ -361,7 +359,6 @@ impl View {
         }
     }
 
-    /// Returns the active query filters
     pub fn active_query_filter(&self, app: &AppContext) -> Option<QueryFilter> {
         self.search_bar_state.as_ref(app).active_query_filter()
     }

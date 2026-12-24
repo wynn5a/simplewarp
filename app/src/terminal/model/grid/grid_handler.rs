@@ -488,12 +488,7 @@ impl GridHandler {
         // the grid.
         let grid_max_scroll_limit = 0;
 
-        let grid = GridStorage::new(
-            size_info.rows(),
-            size_info.columns(),
-            grid_max_scroll_limit,
-            obfuscate_secrets,
-        );
+        let grid = GridStorage::new(size_info.rows(), size_info.columns(), grid_max_scroll_limit);
 
         let ansi_handler_state = ansi_handler::State::new(
             &size_info,
@@ -634,7 +629,6 @@ impl GridHandler {
         let mut ansi_handler_state = self.ansi_handler_state.clone();
         ansi_handler_state.scroll_region = VisibleRow(0)..VisibleRow(grid.visible_rows());
 
-        // Create a new grid handler with the new grid.
         let mut grid = GridHandler {
             grid,
             flat_storage: FlatStorage::new(self.columns(), self.flat_storage.max_rows(), None),
@@ -832,18 +826,15 @@ impl GridHandler {
             let last_state = mem::replace(&mut state, locator.advance(item.cell().c));
             let link_changed = match (state, last_state) {
                 (UrlLocation::Url(_length, _num_illegal_end_chars), UrlLocation::Scheme) => {
-                    // Create empty URL.
                     url = Link {
                         range: RangeInclusive::new(Point::default(), Point::default()),
                         is_empty: true,
                     };
 
-                    // Push schemes into URL.
                     for scheme_point in &scheme_buffer {
                         url.extend_link(*scheme_point);
                     }
 
-                    // Push the new char into URL.
                     url.extend_link(current_point);
                     true
                 }
@@ -1411,7 +1402,6 @@ impl GridHandler {
             left = format!("{}{}", prefix_chunk.content, left);
             left_width += prefix_chunk.total_cell_width;
 
-            // Initialize a new right fragment.
             let mut right = String::new();
             let mut right_width = 0;
 
@@ -1906,7 +1896,6 @@ impl GridHandler {
         row.occ = cursor_point.col;
     }
 
-    /// Find next matching bracket.
     pub fn bracket_search(&self, point: Point) -> Option<Point> {
         let point = self.maybe_translate_point_from_displayed_to_original(point);
         let start_char = self
@@ -1933,20 +1922,17 @@ impl GridHandler {
         let mut skip_pairs = 0;
 
         loop {
-            // Check the next cell
             if forward {
                 cursor.move_forward();
             } else {
                 cursor.move_backward();
             };
 
-            // Break if there are no more cells
             let cursor_item = match cursor.current_item() {
                 Some(item) => item,
                 None => break,
             };
 
-            // Check if the bracket matches
             if cursor_item.cell().c == end_char && skip_pairs == 0 {
                 return Some(cursor_item.point());
             } else if cursor_item.cell().c == start_char {
@@ -2191,110 +2177,6 @@ impl GridHandler {
         right: Point,
     ) -> Option<Match> {
         dfas.regex_search_rightwards(left, right, self)
-    }
-
-    /// Computes the [`Point`] that `point` would be if
-    /// the grid had no wrapping. In essence, this computes
-    /// a grid-agnostic point.
-    ///
-    /// See [`Grid::compatible_point`] for its counterpart.
-    ///
-    /// Example: suppose the grid was
-    ///    0123456789
-    ///   ┌──────────┐
-    /// 0 │This is a │
-    /// 1 │wrap.     │
-    /// 2 |Short line│
-    /// 3 │Another lo│
-    /// 4 │ng line.  │
-    ///   └──────────┘
-    ///
-    ///    0123456789 abcdefgh
-    ///   ┌──────────┐
-    /// 0 │This is a │wrap.
-    /// 1 |Short line│
-    /// 2 |Another lo│ng line.
-    ///   └──────────┘
-    ///
-    /// The "unwrapped point" of (4, 0) would
-    /// be (2, a).
-    ///
-    /// TODO: this is an O(r) operation, where r is the number
-    /// of rows in the grid. Consider optimizing this.
-    pub fn grid_agnostic_point(&self, point: Point) -> Point {
-        // Find what line this point should be on if it's on a wrapped line.
-        // This will also tell us the absolute column position.
-        let mut start = self.line_search_left(point);
-        start.col = point.col + (self.columns() * (point.row - start.row));
-
-        // For any wrapped line, we need to adjust our row position
-        // by 1, because we want to produce a point over an unwrapped grid.
-        let mut row = start.row;
-        while row > 0 {
-            if self.row_wraps(row - 1) {
-                start.row -= 1;
-            }
-            row -= 1;
-        }
-
-        start
-    }
-
-    /// Computes a [`Point`] that is compatible with
-    /// the grid's size (rows and columns). This is useful
-    /// when trying to adapt a point from a different
-    /// grid to this grid.
-    ///
-    /// See [`Grid::grid_agnostic_point`] for its counterpart.
-    ///
-    /// Example: suppose the point was (2, a)
-    /// and came from the following grid:
-    ///
-    ///    0123456789 abcdefgh
-    ///   ┌──────────┐
-    /// 0 │This is a │wrap.
-    /// 1 |Short line│
-    /// 2 |Another lo│ng line.
-    ///   └──────────┘
-    ///
-    /// If our grid is:
-    ///
-    ///    0123456789
-    ///   ┌──────────┐
-    /// 0 │This is a │
-    /// 1 │wrap.     │
-    /// 2 |Short line│
-    /// 3 │Another lo│
-    /// 4 │ng line.  │
-    ///   └──────────┘
-    ///
-    /// then the resultant point would be (4, 0).
-    ///
-    /// TODO: this is an O(r) operation, where r is the number
-    /// of rows in the grid. Consider optimizing this.
-    pub fn compatible_point(&self, point: Point) -> Point {
-        // Find the corresponding row in the grid for the
-        // unwrapped `point.row`.
-        let mut row = 0;
-        let mut num_unwrapped_rows_so_far = 0;
-        while row < self.total_rows() {
-            if point.row == num_unwrapped_rows_so_far {
-                break;
-            } else if !self.row_wraps(row) {
-                num_unwrapped_rows_so_far += 1;
-            }
-            row += 1;
-        }
-
-        // Adjust the column to make sure it fits within the grid column limit.
-        // If we're over by a whole column size, we need to move to the next row.
-        let mut col = point.col;
-        while col >= self.columns() && row < self.total_rows() && self.row_wraps(row) {
-            row += 1;
-            col -= self.columns();
-        }
-
-        Point { row, col }
     }
 
     /// Determine if bracketed paste is needed

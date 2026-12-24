@@ -30,12 +30,7 @@
 //! ## Converting Line Endings
 //!
 //! If you already have a multiline string type, and need to convert to a different line ending, use
-//! one of the following methods:
-//!
-//! * `to_format` for converting to a statically-known ending ([`MultilineStr::to_format`],
-//!   [`AnyMultilineString::to_format`])
-//! * [`AnyMultilineString::to_line_ending`] or [`AnyMultilineString::into_line_ending`] to convert
-//!   to a line ending known at runtime
+//! `to_format` ([`MultilineStr::to_format`], [`AnyMultilineString::to_format`]).
 
 use std::borrow::{Borrow, Cow};
 use std::fmt;
@@ -367,32 +362,6 @@ impl AnyMultilineString {
     /// The configured line ending of this string.
     pub fn line_ending(&self) -> LineEnding {
         self.line_ending
-    }
-
-    /// Converts this text to use `ending`. This is similar to [`to_line_ending`], but consumes
-    /// `self` for convenience if the original value is no longer needed. It will reuse the
-    /// existing allocation if possible.
-    pub fn into_line_ending(self, ending: LineEnding) -> Self {
-        if self.line_ending == ending {
-            self
-        } else {
-            let new_text = ending.apply(&self.inner);
-            Self::new_unchecked(new_text, ending)
-        }
-    }
-
-    /// Converts this text to use `ending`.
-    ///
-    /// This method returns a [`Cow<'_, Self>`]. If our line ending is already `ending`, it
-    /// returns a reference to `self`. Otherwise, it allocates a new `AnyMultilineString` with the
-    /// new line ending applied.
-    pub fn to_line_ending(&self, ending: LineEnding) -> Cow<'_, Self> {
-        if self.line_ending == ending {
-            Cow::Borrowed(self)
-        } else {
-            let new_text = ending.apply(&self.inner);
-            Cow::Owned(Self::new_unchecked(new_text, ending))
-        }
     }
 
     /// Converts this text to use `F` as its line ending.

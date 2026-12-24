@@ -302,7 +302,6 @@ impl View for AgentViewEntryBlock {
             None
         };
 
-        // Build the title+subtext section.
         let mut title_section = Flex::row()
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
             .with_child(

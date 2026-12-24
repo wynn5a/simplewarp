@@ -3,7 +3,6 @@ use std::ptr::NonNull;
 use objc2_core_foundation::{CFRetained, CFString};
 use objc2_foundation::NSBundle;
 
-// Launch Services constants
 type LSRolesMask = u32;
 type OSStatus = i32;
 
@@ -11,7 +10,6 @@ type OSStatus = i32;
 const K_LS_ROLES_SHELL: LSRolesMask = 0x00000008;
 
 unsafe extern "C" {
-    // Launch Services bindings
     fn LSCopyDefaultRoleHandlerForContentType(
         in_content_type: &CFString,
         in_role: LSRolesMask,

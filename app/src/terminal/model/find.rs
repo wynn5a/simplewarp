@@ -241,11 +241,9 @@ impl RegexDFAs {
             let c = cursor_item.content_char();
             let current_point = cursor_item.point();
 
-            // Convert char to array of bytes.
             let mut buf = [0; 4];
             let utf8_len = c.encode_utf8(&mut buf).len();
 
-            // Pass char to DFA as individual bytes.
             for i in 0..utf8_len {
                 // Inverse byte order when going left.
                 let byte = match direction {
@@ -270,7 +268,6 @@ impl RegexDFAs {
                 break;
             }
 
-            // Handle linebreaks.
             let at_line_break = match direction {
                 Direction::Left => cursor.is_at_start_of_line(),
                 Direction::Right => cursor.is_at_end_of_line(),
@@ -298,7 +295,6 @@ impl RegexDFAs {
                 }
             }
 
-            // Advance grid cell iterator.
             match direction {
                 Direction::Right => {
                     cursor.move_forward();

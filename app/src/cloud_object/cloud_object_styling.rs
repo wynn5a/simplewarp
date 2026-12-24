@@ -43,11 +43,7 @@ pub fn warp_drive_icon_color(
             // Match File Tree styling - use text_sub color
             blended_colors::text_sub(appearance.theme(), appearance.theme().background())
         }
-        DriveObjectType::AIFactCollection
-        | DriveObjectType::AIFact
-        | DriveObjectType::MCPServer
-        | DriveObjectType::MCPServerCollection
-        | DriveObjectType::AgentModeWorkflow => appearance
+        DriveObjectType::AIFact | DriveObjectType::AgentModeWorkflow => appearance
             .theme()
             .main_text_color(appearance.theme().background())
             .into(),

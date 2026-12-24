@@ -17,7 +17,6 @@ static WGPU_INSTANCE: LazyLock<Mutex<Option<Arc<wgpu::Instance>>>> = LazyLock::n
 
 /// Drops and recreates the global shared [`wgpu::Instance`].
 pub fn reset_wgpu_instance(display_handle: Box<dyn wgpu::wgt::WgpuHasDisplayHandle>) {
-    // Drop the existing wgpu instance.
     {
         let mut instance = WGPU_INSTANCE
             .lock()
@@ -25,7 +24,6 @@ pub fn reset_wgpu_instance(display_handle: Box<dyn wgpu::wgt::WgpuHasDisplayHand
         let _ = instance.take();
     }
 
-    // Create a new one.
     init_wgpu_instance(display_handle);
 }
 
@@ -39,7 +37,6 @@ pub fn init_wgpu_instance(display_handle: Box<dyn WgpuHasDisplayHandle>) {
             val == "0" || val == "false"
         });
 
-    // A helper function to create a wgpu instance with the appropriate configuration.
     let create_instance = move || {
         let dx12_shader_compiler = get_dx12_shader_compiler();
         Arc::new(wgpu::Instance::new(wgpu::InstanceDescriptor {

@@ -91,7 +91,6 @@ fn tokenize_exec(exec: &str) -> Result<Vec<String>, DesktopExecError> {
 /// A data struct to hold relevant info pulled from a [freedesktop_desktop_entry::DesktopEntry].
 /// Mostly here to get around the lack of an owned version of DesktopEntry.
 struct EditorMetadata {
-    /// Path to the .desktop file.
     desktop_file_path: PathBuf,
 
     /// The EXEC string from the .desktop file that details how
@@ -505,7 +504,6 @@ impl Editor {
 
                 std::path::Path::new(&binary_path).exists()
             }
-            // For all other editors, just check the desktop file
             _ => self.installed_editors().contains_key(self),
         }
     }
@@ -583,7 +581,6 @@ impl Editor {
                 None => None,
             },
             Zed | ZedPreview => {
-                // Get the correct binary path based on which editor was selected
                 let home = std::env::var("HOME").unwrap_or_default();
                 let binary_path = match self {
                     Zed => format!("{home}/.local/zed.app/bin/zed"),
@@ -591,7 +588,6 @@ impl Editor {
                     _ => unreachable!(),
                 };
 
-                // Format the file path with line/column if provided
                 let file_path_str = file_path.display().to_string();
                 let position = if let Some(line_col) = line_column_number {
                     if let Some(col) = line_col.column_num {
@@ -611,7 +607,6 @@ impl Editor {
                     &position,    // File path with optional line/column
                 ]);
 
-                // Redirect all stdio to null
                 command.stdin(std::process::Stdio::null());
                 command.stdout(std::process::Stdio::null());
                 command.stderr(std::process::Stdio::null());

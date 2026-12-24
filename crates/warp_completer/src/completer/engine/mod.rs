@@ -31,14 +31,12 @@ pub enum LocationType {
         parsed_token: ParsedToken,
     },
     Flag {
-        /// The name of the command.
         command_name: Spanned<String>,
         /// The name of the flag. This will be `None` if no part of the flag was provided. For
         /// example, `git ` would provide a `Flag` location type with an empty `flag_name`.
         flag_name: Option<Spanned<String>>,
     },
     Argument {
-        /// The name of the command.
         command_name: Spanned<String>,
         /// The name of the argument that has been typed so far. This will be `None` if no part of
         /// the argument was provided, such as `cd `.

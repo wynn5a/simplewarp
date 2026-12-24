@@ -31,7 +31,6 @@ pub enum RepoMetadataError {
     #[error("Repository indexing failed")]
     RepositoryIndexingFailed,
 }
-// Re-export the modules
 pub mod entry;
 pub mod file_tree_store;
 pub mod file_tree_update;

@@ -88,7 +88,6 @@ impl Content {
             self.active_chunk = active_chunk;
         }
 
-        // Shorten the active chunk accordingly.
         self.active_chunk.truncate(new_len);
 
         debug_assert_eq!(self.end_offset(), new_len.as_usize());
@@ -151,7 +150,6 @@ impl Index<Range<ByteOffset>> for Content {
         let start = index.start - chunk.start_offset;
         let end = index.end - chunk.start_offset;
 
-        // Return the requested slice.
         &chunk[start.as_usize()..end.as_usize()]
     }
 }
@@ -233,12 +231,10 @@ impl Chunk {
         self.len = new_chunk_len.as_usize();
     }
 
-    /// Returns the length of the chunk, in bytes.
     fn len(&self) -> usize {
         self.len
     }
 
-    /// Returns the capacity of the chunk, in bytes.
     fn capacity(&self) -> usize {
         Self::CHUNK_SIZE
     }

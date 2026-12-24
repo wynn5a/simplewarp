@@ -71,8 +71,7 @@ pub struct CLIServer {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StaticEnvVar {
     pub name: String,
-    /// To avoid leaking environment variables, we ensure that values are not
-    /// serialized before being sent to our servers
+    /// Never serialized, to avoid leaking environment variable values.
     #[serde(skip_serializing, default)]
     pub value: String,
 }
@@ -80,8 +79,7 @@ pub struct StaticEnvVar {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StaticHeader {
     pub name: String,
-    /// To avoid leaking header values (which may contain secrets), we ensure that values are not
-    /// serialized before being sent to our servers
+    /// Never serialized, because header values may contain secrets.
     #[serde(skip_serializing, default)]
     pub value: String,
 }

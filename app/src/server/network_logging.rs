@@ -118,8 +118,7 @@ impl SingletonEntity for NetworkLogModel {}
 
 /// Represents an item (either a request or response) captured for the network
 /// activity log. The inner string contains a timestamp and the
-/// [`Debug`]-formatted representation of the request or response, matching the
-/// format previously written to `warp_network.log`.
+/// [`Debug`]-formatted representation of the request or response.
 #[derive(Clone, Debug)]
 pub struct NetworkLogItem(String);
 

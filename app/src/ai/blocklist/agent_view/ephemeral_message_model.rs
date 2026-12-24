@@ -79,7 +79,6 @@ impl EphemeralMessageModel {
         let dismissal = message.dismissal;
         self.current_message = Some(message);
 
-        // If we are dismissing via timer, start the timer.
         if let DismissalStrategy::Timer(duration) = dismissal {
             let abort_handle = ctx.spawn_abortable(
                 async move { warpui::r#async::Timer::after(duration).await },

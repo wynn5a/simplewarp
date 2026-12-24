@@ -46,7 +46,6 @@ pub fn create_lsp_server_selector(
                 },
             )
         },
-        // Default all as selected
         |_| true,
     );
 
@@ -64,11 +63,9 @@ pub fn create_lsp_server_selector(
 
             match event {
                 ToggleableItemsEvent::SelectionChanged => {
-                    // Notify to trigger re-render (button state may have changed)
                     parent_ctx.notify();
                 }
                 ToggleableItemsEvent::SubmitRequested => {
-                    // Get selected items
                     let selected_items: Vec<LSPServerInfo> = {
                         let view = lsp_view_handle.as_ref(parent_ctx);
                         view.get_selected_items().cloned().collect()
@@ -102,7 +99,6 @@ pub fn render_lsp_selector_block(
 ) -> Box<dyn Element> {
     let mut step_content = Flex::column().with_cross_axis_alignment(CrossAxisAlignment::Stretch);
 
-    // Header
     let header_background = appearance.theme().surface_2();
     let mut header_row = Flex::row()
         .with_main_axis_alignment(MainAxisAlignment::SpaceBetween)
@@ -167,7 +163,6 @@ pub fn render_lsp_selector_block(
         .finish();
     buttons_row.add_child(Container::new(skip_button).with_margin_right(4.).finish());
 
-    // Enable button with Enter shortcut
     let any_selected = !selected_items.is_empty();
     let any_needs_download = selected_items.iter().any(|info| !info.is_installed);
 
@@ -177,7 +172,6 @@ pub fn render_lsp_selector_block(
         "Enable language support"
     };
 
-    // Create keyboard shortcut for Enter
     let submit_keystroke = Keystroke::parse("enter").expect("can parse enter");
 
     let submit_shortcut = KeyboardShortcut::new(
@@ -223,7 +217,6 @@ pub fn render_lsp_selector_block(
         enable_button = enable_button.disabled();
     }
 
-    // Capture selected items and repo_path for the click handler
     let selected_items_clone = selected_items.clone();
     let repo_path_clone = repo_path.to_path_buf();
     let enable_button_element = enable_button

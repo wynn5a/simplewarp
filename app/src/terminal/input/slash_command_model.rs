@@ -159,7 +159,6 @@ impl SlashCommandModel {
         }
     }
 
-    /// Called by SlashCommandsMenu when menu is dismissed.
     /// Only `UserEscape` blocks future execution; `NoResults` allows it.
     pub fn disable(&mut self, ctx: &mut ModelContext<Self>) {
         if self.is_disabled() {
@@ -228,7 +227,7 @@ impl SlashCommandModel {
         } = event;
         self.lifecycle
             .input_changed(new.is_empty(), new.starts_with('/'));
-        // AI-off is no longer a blanket disable: AI-dependent commands are filtered out
+        // AI-off is not a blanket disable: AI-dependent commands are filtered out
         // of `active_commands` via `Availability::AI_ENABLED`, so parsing still works for
         // non-AI commands like `/open-file`.
         if !self.data_source.as_ref(ctx).is_agent_view_active(ctx)

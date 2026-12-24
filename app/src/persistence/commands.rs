@@ -13,7 +13,6 @@ pub fn get_next_command(
     let next_command = super::schema::commands::dsl::commands
         .filter(super::schema::commands::columns::id.gt(command.id))
         .filter(super::schema::commands::columns::session_id.eq(&command.session_id))
-        // Skip any empty blocks
         .filter(super::schema::commands::columns::command.ne(""))
         .order(super::schema::commands::columns::id.asc())
         .limit(1)
@@ -31,7 +30,6 @@ pub fn get_previous_commands(
     let previous_commands = super::schema::commands::dsl::commands
         .filter(super::schema::commands::columns::id.lt(command.id))
         .filter(super::schema::commands::columns::session_id.eq(&command.session_id))
-        // Skip any empty blocks
         .filter(super::schema::commands::columns::command.ne(""))
         .order(super::schema::commands::columns::id.desc())
         .limit(num_commands as i64)
@@ -61,7 +59,6 @@ pub fn get_same_commands_from_history(
         .filter(
             super::schema::commands::columns::hostname.eq(shell_host.map(|host| &host.hostname)),
         )
-        // Get newest to oldest commands.
         .order(super::schema::commands::columns::id.desc())
         .limit(num_commands as i64)
         .load::<super::model::Command>(conn)?;

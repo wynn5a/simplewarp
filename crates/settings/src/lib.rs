@@ -3,7 +3,6 @@ pub mod macros;
 pub mod manager;
 pub mod schema;
 
-// Re-export commonly used types and traits
 use std::fmt::Debug;
 use std::ops::Deref;
 use std::sync::OnceLock;
@@ -394,7 +393,6 @@ pub trait Setting {
             .read_value_with_hierarchy(key, Self::hierarchy())
             .unwrap_or_default()?;
 
-        // For the settings file, use the SettingsValue trait.
         if preferences.is_settings_file() {
             let json_value = match serde_json::from_str::<serde_json::Value>(&value)
                 .context("Failed to parse JSON for setting")
@@ -455,7 +453,6 @@ pub trait Setting {
             Self::storage_key()
         };
 
-        // For the settings file, use the SettingsValue trait.
         let value = if preferences.is_settings_file() {
             let file_value = <Self::Value as SettingsValue>::to_file_value(new_value);
             serde_json::to_string(&file_value).context(format!(

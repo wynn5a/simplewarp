@@ -157,10 +157,8 @@ impl App {
             .build()
             .expect("should be able to create event loop");
 
-        // Initialize the wgpu instance with the event loop's display handle.
         crate::rendering::wgpu::init_wgpu_instance(Box::new(event_loop.owned_display_handle()));
 
-        // Perform some platform-specific initialization.
         cfg_if::cfg_if! {
             if #[cfg(any(target_os = "linux", target_os = "freebsd"))] {
                 super::linux::maybe_register_xlib_error_hook(&event_loop);

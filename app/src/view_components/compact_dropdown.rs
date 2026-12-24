@@ -34,7 +34,6 @@ pub struct CompactDropdown<A: DropdownItemAction = ()> {
     is_expanded: bool,
     /// Mouse state for the dropdown button.
     top_bar_mouse_state: MouseStateHandle,
-    /// Dropdown menu.
     dropdown: ViewHandle<Menu<DropdownAction>>,
     /// The size that icons are scaled to. Defaults to the UI font size if not set.
     icon_size: Option<f32>,
@@ -196,11 +195,6 @@ impl<A: DropdownItemAction> CompactDropdown<A> {
         ctx.notify();
     }
 
-    fn focus(&mut self, ctx: &mut ViewContext<Self>) {
-        ctx.focus(&self.dropdown);
-        ctx.notify();
-    }
-
     /// Adapter between [`MenuItem`] click callbacks and the parent action type.
     /// When a dropdown menu item is selected, we dispatch its action and close
     /// the dropdown.
@@ -261,7 +255,6 @@ impl<A: DropdownItemAction> TypedActionView for CompactDropdown<A> {
 
     fn handle_action(&mut self, action: &DropdownAction, ctx: &mut ViewContext<Self>) {
         match action {
-            DropdownAction::Focus(_) => self.focus(ctx),
             DropdownAction::Close => self.close(ctx),
             DropdownAction::SelectActionAndClose(action) => {
                 self.select_action_and_close(action.as_ref(), ctx)

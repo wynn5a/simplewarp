@@ -98,7 +98,6 @@ impl warpui_core::platform::WindowManager for WindowManager {
     }
 
     fn hide_window(&self, window_id: WindowId) {
-        // If hiding the active window, clear focus.
         if *self.active_window.borrow() == Some(window_id) {
             self.set_active_window(None);
         }

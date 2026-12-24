@@ -408,14 +408,12 @@ pub fn fuzzy_match_v4a_diffs(
     let file_lines: Vec<&str> = file_content.lines().collect();
 
     for (block_index, diff) in diffs.iter().enumerate() {
-        // Check for no-op diffs
         if diff.old == diff.new {
             log::info!("Ignoring V4A diff with identical old and new content.");
             failures.noop_deltas += 1;
             continue;
         }
 
-        // Find the location of the edit using context
         let match_range = find_v4a_match(diff, &file_lines);
 
         match match_range {
@@ -1118,7 +1116,6 @@ fn find_v4a_match(edit: &V4AHunk, file_lines: &[&str]) -> Option<Range<usize>> {
     .concat()
     .join("\n");
 
-    // Try exact match first
     if let Some(range) = match_diff(
         &combined_search,
         None, // No expected line range
@@ -1129,7 +1126,6 @@ fn find_v4a_match(edit: &V4AHunk, file_lines: &[&str]) -> Option<Range<usize>> {
         return calculate_old_range(search_start, range, &pre_context_lines, &old_lines);
     }
 
-    // Try indentation-agnostic match
     if let Some(range) = match_diff(
         &combined_search,
         None,

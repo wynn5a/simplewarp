@@ -602,7 +602,6 @@ impl Window {
                 Some(metal_device) => Some(Device::new(
                     metal_device,
                     &native_view,
-                    native_window_ref,
                     options.gpu_power_preference,
                 )),
                 None => None,
@@ -639,7 +638,6 @@ impl Window {
                 .set_ivar(WINDOW_STATE_IVAR, Ivar::from_state(&window_state));
             }
 
-            // Set the initial scale properly.
             warp_view_did_change_backing_properties(as_objc_object(&native_view), true);
 
             // SAFETY: these call into the hand-written Objective-C positioning helpers.
@@ -1674,7 +1672,6 @@ pub extern "C-unwind" fn warp_dealloc_window(native_window: &mut Object) {
                 .cast_mut(),
         );
 
-        // Remove the window state from the NSWindow.
         state = remove_state_ivar_from_object(native_window);
     }
 

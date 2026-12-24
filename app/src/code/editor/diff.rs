@@ -103,7 +103,6 @@ pub(crate) async fn compute_unified_diff(
 
     let text_diff = TextDiff::from_lines(base.as_str(), new.as_str());
 
-    // Calculate diff statistics.
     let mut lines_added = 0;
     let mut lines_removed = 0;
 
@@ -157,7 +156,6 @@ impl DiffStatus {
         let mut lines_added = 0;
         let mut lines_removed = 0;
 
-        // Count changes/additions
         for (new_range, change_type) in self.change_mapping.iter() {
             let new_range_lines =
                 (LineCount::from(new_range.end) - LineCount::from(new_range.start)).as_usize();
@@ -173,7 +171,6 @@ impl DiffStatus {
             }
         }
 
-        // Count deletions
         for range in self.deletion_mapping.values() {
             lines_removed += (LineCount::from(range.end) - LineCount::from(range.start)).as_usize();
         }
@@ -464,7 +461,6 @@ impl DiffModel {
 
     /// Convert a deleted line location to a line index in the base version of the text.
     pub fn deleted_line_to_base_line_index(&self, info: &EditorLineLocation) -> Option<usize> {
-        // Extract line_number and index from Removed variant
         let (line_number, index) = match info {
             EditorLineLocation::Removed {
                 line_number, index, ..
@@ -522,7 +518,6 @@ impl DiffModel {
     }
 
     pub fn base_line(&self, line_index: usize) -> Option<String> {
-        // Extract the line content
         let line = self.base.as_ref()?.lines().nth(line_index)?;
         Some(line.to_string())
     }

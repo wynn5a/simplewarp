@@ -17,7 +17,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 pub use action::*;
-use anyhow::Error;
 pub use app::*;
 pub use autotracking::Tracked;
 use derivative::Derivative;
@@ -576,7 +575,7 @@ pub fn duration_with_jitter(duration: Duration, max_jitter_percentage: f32) -> D
     duration + jitter
 }
 
-/// Configurable retrying option for spawn_with_retry_on_error.
+/// Configurable retry policy.
 #[derive(Clone, Copy, Debug)]
 pub struct RetryOption {
     strategy: RetryStrategy,
@@ -647,17 +646,6 @@ pub enum RetryStrategy {
     LinearBackoff,
     /// Exponential backoff with the set multiplication factor.
     ExponentialBackoff(f32),
-}
-
-/// State of the resolved future in `spawn_with_retry_on_error`.
-#[derive(Debug)]
-pub enum RequestState<T> {
-    /// Request succeeded with return value T.
-    RequestSucceeded(T),
-    /// Request failed but there are pending retries.
-    RequestFailedRetryPending(Error),
-    /// Request failed.
-    RequestFailed(Error),
 }
 
 #[cfg(test)]

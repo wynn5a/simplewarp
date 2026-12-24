@@ -58,10 +58,8 @@ pub fn open_rule_pane(window_key: impl Into<String>, key: impl Into<String>) -> 
         let window_id: &WindowId = data.get(&window_key).expect("No saved window ID");
         let fact_id: &SyncId = data.get(&key).expect("No saved rule ID");
         workspace_view(app, *window_id).update(app, |workspace, ctx| {
-            // Focus the window first
             WindowManager::as_ref(ctx).show_window_and_focus_app(*window_id);
 
-            // Open the AI facts pane
             let page = AIFactPage::RuleEditor {
                 sync_id: Some(*fact_id),
             };

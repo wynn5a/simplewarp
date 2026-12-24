@@ -134,19 +134,15 @@ fn language_by_filename_parts(
     // First check for specific filenames that don't use extensions.
     if let Some(filename) = filename {
         match filename {
-            // Bash config files
             ".bashrc" | ".bash_profile" => {
                 return language_by_name("shell");
             }
-            // ZSH config files
             ".zshrc" | ".zsh_profile" | ".zprofile" => {
                 return language_by_name("shell");
             }
-            // Bazel build files
             "BUILD" | "WORKSPACE" => {
                 return language_by_name("starlark");
             }
-            // Dockerfiles
             "Dockerfile" | "Containerfile" | "dockerfile" | "containerfile" => {
                 return language_by_name("dockerfile");
             }

@@ -70,7 +70,6 @@ fn test_find_matching_configs_special_chars() {
         );
     }
 
-    // test special characters
     let special_ascii = "yes! this_works,too-even[braces}and(parens'.";
     add_mock_config_with_name(special_ascii, &mut configs);
     assert_eq!(
@@ -78,7 +77,6 @@ fn test_find_matching_configs_special_chars() {
         Some(&configs[3])
     );
 
-    // test emojis
     let bread = "🍞";
     add_mock_config_with_name(bread, &mut configs);
     assert_eq!(find_matching_config(bread, &configs), Some(&configs[4]));

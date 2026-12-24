@@ -48,11 +48,9 @@ const TOGGLE_MENU_BOTTOM_PADDING: f32 = 4.;
 pub struct WorkflowArgSelector {
     pub text_editor: ViewHandle<EditorView>,
 
-    // `is_expanded` is true when the selector is open
     is_expanded: bool,
     is_disabled: bool,
     editor_mouse_state: MouseStateHandle,
-    // The handles and options used for the type radio buttons
     arg_type_handles: ArgTypeHandles,
     arg_type_options: Vec<ArgumentSelectType>,
 
@@ -434,9 +432,7 @@ impl WorkflowArgSelector {
         // If we've selected enum but don't have any saved enum, set back to default type
         if self.get_selected_type() == ArgumentSelectType::Enum && self.selected_enum.is_none() {
             self.set_selected_type(Default::default(), ctx);
-        }
-        // If we've selected text, erase any saved enum
-        else if self.get_selected_type() == ArgumentSelectType::Text {
+        } else if self.get_selected_type() == ArgumentSelectType::Text {
             self.selected_enum = None;
         }
 
@@ -834,7 +830,6 @@ impl WorkflowArgSelector {
         let enum_menu_items = self.render_enum_search_items(appearance);
 
         if !enum_menu_items.is_empty() {
-            // add a separator
             flex_col.add_child(
                 Container::new(Empty::new().finish())
                     .with_border(Border::bottom(1.).with_border_fill(appearance.theme().outline()))

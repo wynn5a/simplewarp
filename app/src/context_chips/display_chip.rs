@@ -61,17 +61,13 @@ pub fn render_git_diff_stats_content(
     let theme = appearance.theme();
     let mut git_content = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
 
-    // Determine if there are any changes
     let has_changes = line_changes.lines_added > 0 || line_changes.lines_removed > 0;
 
-    // Add icon based on whether there are changes
     let icon_element = if has_changes {
-        // Use file icon when there are changes
         Icon::File
             .to_warpui_icon(Fill::Solid(internal_colors::neutral_6(theme)))
             .finish()
     } else {
-        // Use diff icon when there are no changes
         Icon::Diff
             .to_warpui_icon(Fill::Solid(internal_colors::neutral_6(theme)))
             .finish()
@@ -90,7 +86,6 @@ pub fn render_git_diff_stats_content(
 
     let mut counts_row = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
 
-    // Add file count
     counts_row.add_child(
         Text::new_inline(
             line_changes.files_changed.to_string(),
@@ -103,7 +98,6 @@ pub fn render_git_diff_stats_content(
         .finish(),
     );
 
-    // Only add bullet separator if there are changes to display
     if has_changes {
         counts_row.add_child(
             Text::new_inline(" • ", font_family, font_size)
@@ -114,9 +108,7 @@ pub fn render_git_diff_stats_content(
         );
     }
 
-    // Display git line changes using the parsed struct data
     if line_changes.lines_added > 0 {
-        // Add green text for additions
         counts_row.add_child(
             Text::new_inline(
                 format!("+{}", line_changes.lines_added),
@@ -131,12 +123,10 @@ pub fn render_git_diff_stats_content(
     }
 
     if line_changes.lines_removed > 0 {
-        // Add space if we already have additions
         if line_changes.lines_added > 0 {
             counts_row.add_child(Text::new_inline(" ", font_family, font_size).finish());
         }
 
-        // Add red text for deletions
         counts_row.add_child(
             Text::new_inline(
                 format!("-{}", line_changes.lines_removed),
@@ -741,20 +731,15 @@ impl DisplayChip {
             .collect();
 
         let menu_view = ctx.add_typed_action_view(move |ctx| {
-            DisplayChipMenu::new(
-                git_branch_items,
-                None, // No fixed footer for git branches
-                ChipMenuType::Branches,
-                ctx,
-            )
-            .with_create_item_from_query(Arc::new(|query: &str| {
-                if !is_plausible_new_branch_name(query) {
-                    return None;
-                }
-                let create_branch = CreateGitBranch::new(query.to_string());
-                let arc: Arc<dyn GenericMenuItem> = Arc::new(create_branch);
-                Some(arc)
-            }))
+            DisplayChipMenu::new(git_branch_items, None, ChipMenuType::Branches, ctx)
+                .with_create_item_from_query(Arc::new(|query: &str| {
+                    if !is_plausible_new_branch_name(query) {
+                        return None;
+                    }
+                    let create_branch = CreateGitBranch::new(query.to_string());
+                    let arc: Arc<dyn GenericMenuItem> = Arc::new(create_branch);
+                    Some(arc)
+                }))
         });
         ctx.subscribe_to_view(&menu_view, |me, _, event, ctx| match event {
             PromptDisplayMenuEvent::MenuAction(generic_event) => {
@@ -835,38 +820,32 @@ impl DisplayChip {
                         Some(FixedFooter::new(Arc::new(DirectoryItem {
                             name: ".. (Parent Directory)".to_string(),
                             directory_type: DirectoryType::NavigateToParent,
-                        }))), // Show parent directory option
+                        }))),
                         ChipMenuType::Directories,
                         ctx,
                     )
                 });
 
-                // Subscribe to DirectoryFetcher events to update menu
                 ctx.subscribe_to_model(
                     &directory_fetcher,
-                    move |display_chip, model, event, ctx| {
-                        match event {
-                            DirectoryFetcherEvent::DirectoryContentsUpdated => {
-                                // Update the existing menu with new directory contents
-                                if let DisplayChipKind::WorkingDirectory { menu, .. } =
-                                    &mut display_chip.display_chip_kind
-                                {
-                                    let new_files = model
-                                        .read(ctx, |fetcher, _| fetcher.cached_files().to_vec());
-                                    // Update the existing menu with new content instead of recreating it
-                                    menu.update(ctx, |menu_view, menu_ctx| {
-                                        // Update the menu items using the new method
-                                        menu_view.update_menu_items(new_files, menu_ctx);
-                                    });
-                                }
-                                ctx.notify();
+                    move |display_chip, model, event, ctx| match event {
+                        DirectoryFetcherEvent::DirectoryContentsUpdated => {
+                            if let DisplayChipKind::WorkingDirectory { menu, .. } =
+                                &mut display_chip.display_chip_kind
+                            {
+                                let new_files =
+                                    model.read(ctx, |fetcher, _| fetcher.cached_files().to_vec());
+                                menu.update(ctx, |menu_view, menu_ctx| {
+                                    menu_view.update_menu_items(new_files, menu_ctx);
+                                });
                             }
-                            DirectoryFetcherEvent::FetchStarted => {
-                                log::debug!("Directory fetch started");
-                            }
-                            DirectoryFetcherEvent::FetchCompleted { success } => {
-                                log::debug!("Directory fetch completed: success={success}");
-                            }
+                            ctx.notify();
+                        }
+                        DirectoryFetcherEvent::FetchStarted => {
+                            log::debug!("Directory fetch started");
+                        }
+                        DirectoryFetcherEvent::FetchCompleted { success } => {
+                            log::debug!("Directory fetch completed: success={success}");
                         }
                     },
                 );
@@ -882,7 +861,6 @@ impl DisplayChip {
                         };
                         match directory_item.directory_type {
                             DirectoryType::Directory => {
-                                // For directories, navigate action is change directory
                                 ctx.emit(PromptDisplayChipEvent::TryExecuteCommand(
                                     PromptChipShellCommand::ChangeDirectory {
                                         dir_name: directory_item.name.clone(),
@@ -892,7 +870,6 @@ impl DisplayChip {
                                 ctx.notify();
                             }
                             DirectoryType::TextFile => {
-                                // For text files, secondary action is open in code editor
                                 ctx.emit(PromptDisplayChipEvent::OpenTextFileInCodeEditor(
                                     directory_item.name.clone(),
                                 ));
@@ -900,7 +877,6 @@ impl DisplayChip {
                                 ctx.notify();
                             }
                             DirectoryType::OtherFile => {
-                                // For other files, primary action is default open
                                 ctx.emit(PromptDisplayChipEvent::OpenFile(
                                     directory_item.name.clone(),
                                 ));
@@ -985,7 +961,6 @@ impl DisplayChip {
             _ => DisplayChipKind::Text,
         };
 
-        // Cache the code review keybinding and subscribe to changes.
         let code_review_keybinding =
             keybinding_name_to_display_string(TOGGLE_RIGHT_PANEL_BINDING_NAME, ctx);
         ctx.subscribe_to_model(
@@ -1457,7 +1432,6 @@ impl DisplayChip {
             .unwrap_or(false);
 
         let diff_stats_display = if supports_code_review {
-            // Get the keybinding for the tooltip
             let code_review_keybinding = self.code_review_keybinding.clone().unwrap_or_default();
 
             Hoverable::new(self.diff_stats_mouse_state.clone(), |state| {
@@ -1928,7 +1902,6 @@ impl TypedActionView for DisplayChip {
                         *menu_open = !*menu_open;
                         let is_menu_open = *menu_open;
                         if is_menu_open {
-                            // Explicitly refetch directory contents when menu opens
                             directory_fetcher.update(ctx, |fetcher, ctx| {
                                 fetcher.refetch_directory(ctx);
                             });
@@ -1962,7 +1935,6 @@ impl TypedActionView for DisplayChip {
                 ctx.notify();
             }
             DisplayChipAction::OpenBranchSelector => {
-                // Delegate to the existing ToggleMenu action for branch selector
                 self.handle_action(&DisplayChipAction::ToggleMenu, ctx);
             }
             DisplayChipAction::OpenGithubPullRequest(url) => {

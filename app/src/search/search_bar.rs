@@ -90,7 +90,6 @@ pub struct SearchBarState<T: Action + Clone> {
     offset_initial_selection_by: isize,
 }
 
-/// Ordering of search results.
 pub enum SearchResultOrdering {
     /// Results are ordered top-down, with the highest ranking result ordered first.
     TopDown,
@@ -249,7 +248,6 @@ impl<T: Action + Clone> SearchBarState<T> {
             }
             (SelectionUpdate::Bottom, _, Some(query_result_renderers)) => {
                 if !query_result_renderers.is_empty() {
-                    // Adjust the index, wrapping around if necessary.
                     let len = query_result_renderers.len() as isize;
                     let new_index =
                         (len - 1 + self.offset_initial_selection_by).rem_euclid(len) as usize;
@@ -262,7 +260,6 @@ impl<T: Action + Clone> SearchBarState<T> {
             }
             (SelectionUpdate::Top, _, Some(query_result_renderers)) => {
                 if !query_result_renderers.is_empty() {
-                    // Adjust the index, wrapping around if necessary.
                     let new_index = self
                         .offset_initial_selection_by
                         .rem_euclid(query_result_renderers.len() as isize)
@@ -489,7 +486,6 @@ impl<T: Action + Clone> SearchBar<T> {
         self.editor_handle.as_ref(app).buffer_text(app)
     }
 
-    /// Returns the mixer handle.
     pub fn mixer(&self) -> ModelHandle<SearchMixer<T>> {
         self.mixer.clone()
     }
@@ -682,7 +678,6 @@ impl<T: Action + Clone> SearchBar<T> {
 
         self.handle_selection_update(selection_start, ctx);
 
-        // Re-render the view with the updated results.
         ctx.notify();
     }
 
@@ -771,7 +766,6 @@ impl<T: Action + Clone> SearchBar<T> {
     fn update_placeholder_text(&self, ctx: &mut ViewContext<Self>) {
         self.editor_handle.update(ctx, |editor, ctx| {
             if editor.is_empty(ctx) {
-                // Set the appropriate placeholder text if the editor buffer is empty.
                 match self.state.as_ref(ctx).query_filter {
                     Some(filter) => {
                         editor.set_placeholder_text(filter.placeholder_text(), ctx);

@@ -198,7 +198,7 @@ impl<T: Action + Clone> SearchResultsMenuView<T> {
             .with_color(theme.main_text_color(theme.background()).into_solid())
             .finish(),
         )
-        .with_uniform_padding(10.0) // Use a reasonable default padding
+        .with_uniform_padding(10.0)
         .finish()
     }
 

@@ -147,7 +147,6 @@ use url::Url;
 // Re-export the debounce function to simplify imports.
 pub use warp_core::r#async::debounce;
 use warp_core::execution_mode::{AppExecutionMode, ExecutionMode};
-// Re-export the send_telemetry_from_ctx macro at the crate root level
 use warp_errors::{report_error, report_if_error};
 use warp_files::FileModel;
 use warp_logging::{LogDestination, LogFrontend};
@@ -413,13 +412,11 @@ fn apply_scroll_multiplier(event: &mut Event, app: &AppContext) {
 pub fn run() -> Result<()> {
     install_tls_crypto_provider();
 
-    // Perform any necessary platform-specific initialization.
     platform::init();
 
     // Ensure feature flags are initialized before parsing command-line arguments.
     features::init_feature_flags();
 
-    // Parse command-line arguments.
     let args = warp_cli::Args::from_env();
 
     if let Some(command) = args.command() {
@@ -729,7 +726,6 @@ fn run_internal(mut launch_mode: LaunchMode) -> Result<()> {
                 ctx,
             )
         });
-        // Add the terminal server singleton to the application.
         ctx.add_singleton_model(move |_ctx| pty_spawner);
 
         // Register user preferences.  This must be done before initializing
@@ -1109,7 +1105,7 @@ pub(crate) fn initialize_app(
     ctx.add_singleton_model(FileMCPWatcher::new);
     ctx.add_singleton_model(FileBasedMCPManager::new);
 
-    // TemplatableMCPServerManager must be registered after UpdateManager and MCPServerManager so it can migrate legacy MCPs on start up
+    // TemplatableMCPServerManager must be registered after UpdateManager so it can migrate legacy MCPs on start up.
     // It should also be registered after FileBasedMCPManager so it can receive file-based server updates.
     ctx.add_singleton_model(|ctx| {
         TemplatableMCPServerManager::new(
@@ -1123,7 +1119,6 @@ pub(crate) fn initialize_app(
     // SkillManager is used to cache SKILL.md files for all active terminal views and their working directories
     ctx.add_singleton_model(SkillManager::new);
 
-    // AgentConversationsModel subscribes to UpdateManager for RTC task updates.
     ctx.add_singleton_model(AgentConversationsModel::new);
 
     ctx.add_singleton_model(ExportManager::new);
@@ -1139,7 +1134,6 @@ pub(crate) fn initialize_app(
         ctx.add_singleton_model(|_| system::SystemInfo::default());
     }
 
-    // Add a singleton model that holds the current prompt configuration.
     ctx.add_singleton_model(Prompt::new);
 
     // Add a singleton model for resizable modals whose size should be persisted through restarts.

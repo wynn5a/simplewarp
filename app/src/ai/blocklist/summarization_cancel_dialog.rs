@@ -71,7 +71,6 @@ impl View for SummarizationCancelDialog {
     fn render(&self, app: &AppContext) -> Box<dyn Element> {
         let appearance = Appearance::as_ref(app);
         let dialog_styles = dialog_styles(appearance);
-        // Standard confirmation dialog button styles (consistent with other dialogs)
         let button_style = UiComponentStyles {
             border_width: Some(0.),
             border_style: Some(BorderStyle::None),
@@ -117,7 +116,6 @@ impl View for SummarizationCancelDialog {
             })
             .finish();
 
-        // Close header with Icon::X and ESC pill
         let esc_keystroke = warpui::keymap::Keystroke::parse("escape").expect("Valid keystroke");
         let close_header = Flex::row()
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
@@ -135,7 +133,6 @@ impl View for SummarizationCancelDialog {
                         })
                         .finish(),
                 )
-                //.with_margin_right(6.)
                 .finish(),
                 appearance
                     .ui_builder()
@@ -161,7 +158,6 @@ impl View for SummarizationCancelDialog {
             ])
             .finish();
 
-        // Build dialog content
         let dialog_core = Dialog::new(
             "Cancel summarization?".to_string(),
             Some("Summarization is already running. If you cancel now, the request may still incur cost, any progress so far will be lost, and restarting will take longer.\n\nAre you sure you want to cancel?".to_string()),
@@ -186,7 +182,6 @@ impl View for SummarizationCancelDialog {
             .prevent_interaction_with_other_elements()
             .finish();
 
-        // Center the dialog and add a non-interactive translucent backdrop
         let mut stack = Stack::new();
         stack.add_positioned_child(
             dialog_dismiss,

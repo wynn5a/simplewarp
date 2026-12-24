@@ -536,10 +536,8 @@ fn spawn_command_in_pty(
             if is_isolated {
                 // If running in a sandbox on Linux, adjust the OOM score
                 // to make the child process more likely to be killed than the parent process
-                // in case of OOM. If the Warp process is killed while hosting an ambient
-                // agent, its shared session will abruptly end with no user-visible error.
-                // Instead, we want to kill whatever process the agent spawned that's using
-                // lots of memory. This gives the agent a chance to gracefully fail.
+                // in case of OOM. We want to kill whatever process the agent spawned that's
+                // using lots of memory, which gives the agent a chance to gracefully fail.
                 //
                 // Try to open /proc/self/oom_score_adj and set it to a positive value.
                 // Valid values are between -1000 and 1000, where lower values are less likely
@@ -825,10 +823,7 @@ fn build_docker_sandbox_command(
 
     // Environment variables set on the host-side `sbx` process.
     //
-    // TODO(advait): audit this list. It currently mirrors what the
-    // pre-refactor host-shell `spawn` set when the starter happened to
-    // be a Docker sandbox, so behaviour is unchanged from before the
-    // split. Many of these (e.g. `WARP_USE_SSH_WRAPPER`,
+    // TODO(advait): audit this list. Many of these (e.g. `WARP_USE_SSH_WRAPPER`,
     // `SSH_SOCKET_DIR`, `HISTFILESIZE`, `WARP_IS_LOCAL_SHELL_SESSION`)
     // are set on the *host* `sbx` process and may or may not propagate
     // into the container depending on `sbx`'s env passthrough rules.

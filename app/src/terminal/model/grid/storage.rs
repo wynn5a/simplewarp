@@ -161,7 +161,6 @@ impl Storage {
         let cols = self[0].len();
         self.initialize(growage, cols);
 
-        // Update visible lines.
         self.visible_lines = next;
     }
 
@@ -172,7 +171,6 @@ impl Storage {
         let shrinkage = self.visible_lines - next;
         self.shrink_lines(shrinkage);
 
-        // Update visible lines.
         self.visible_lines = next;
     }
 
@@ -181,7 +179,6 @@ impl Storage {
     pub fn shrink_lines(&mut self, shrinkage: usize) {
         self.len -= shrinkage;
 
-        // Free memory.
         if self.inner.len() > self.len + self.max_cache_size {
             self.truncate_unused_rows();
         }

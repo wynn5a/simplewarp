@@ -647,7 +647,6 @@ impl CLISubagentView {
     }
 
     fn handle_updated_output(&mut self, output: &AIAgentOutput, ctx: &mut ViewContext<Self>) {
-        // Build the views and stream new content for suggested code snippets.
         output
             .all_text()
             .flat_map(|text| text.sections.iter())
@@ -822,12 +821,10 @@ impl CLISubagentView {
     }
 
     fn set_state_from_updated_inputs(&mut self, ctx: &mut ViewContext<Self>) {
-        // Clear existing link detection state
         self.link_detection_state.detected_links_by_location.clear();
 
         self.reset_input_dismiss_timer(ctx);
 
-        // Detect links in all user queries
         for (input_index, input) in self.model.inputs_to_render(ctx).iter().enumerate() {
             if let AIAgentInput::UserQuery { query, .. } = input {
                 detect_links(
@@ -838,7 +835,6 @@ impl CLISubagentView {
                     self.shell_launch_data.as_ref(),
                 );
 
-                // Run secret redaction on user queries
                 let secret_redaction_mode = get_secret_obfuscation_mode(ctx);
                 if secret_redaction_mode.should_redact_secret() {
                     let should_obfuscate = secret_redaction_mode.is_visually_obfuscated();
@@ -945,7 +941,6 @@ impl View for CLISubagentView {
             .with_main_axis_size(MainAxisSize::Min)
             .with_cross_axis_alignment(CrossAxisAlignment::Stretch);
 
-        // Render user queries/follow-ups with avatar and interactive text
         let inputs = self.model.inputs_to_render(app);
         for (input_index, input) in inputs.iter().enumerate() {
             if let AIAgentInput::UserQuery { query, .. } = input {
@@ -990,16 +985,13 @@ impl View for CLISubagentView {
 
                 selectable_text = selectable_text.should_support_rect_select();
 
-                let scrollable_container = render_scrollable_container(
-                    ScrollableContainerProps {
-                        scroll_state: self.state_handles.query_scroll_state.clone(),
-                        child: selectable_text.finish(),
-                        background_color: internal_colors::accent_bg(theme).into(),
-                        border: Some(Border::all(1.).with_border_fill(theme.accent())),
-                        max_height: resizable_height,
-                    },
-                    app,
-                )
+                let scrollable_container = render_scrollable_container(ScrollableContainerProps {
+                    scroll_state: self.state_handles.query_scroll_state.clone(),
+                    child: selectable_text.finish(),
+                    background_color: internal_colors::accent_bg(theme).into(),
+                    border: Some(Border::all(1.).with_border_fill(theme.accent())),
+                    max_height: resizable_height,
+                })
                 .with_margin_bottom(8.)
                 .finish();
 
@@ -1019,7 +1011,6 @@ impl View for CLISubagentView {
             }
         }
 
-        // Render agent outputs and actions
         let mut output_items = Flex::column()
             .with_main_axis_size(MainAxisSize::Min)
             .with_cross_axis_alignment(CrossAxisAlignment::Stretch);
@@ -1097,25 +1088,18 @@ impl View for CLISubagentView {
                             && let Some(rendered_action) = render_action(action.action.clone(), app)
                         {
                             result.add_child(
-                                render_scrollable_container(
-                                    ScrollableContainerProps {
-                                        scroll_state: self
-                                            .state_handles
-                                            .action_scroll_state
-                                            .clone(),
-                                        child: rendered_action,
-                                        background_color: internal_colors::neutral_2(
-                                            appearance.theme(),
-                                        ),
-                                        border: Some(
-                                            Border::all(1.).with_border_fill(
-                                                internal_colors::neutral_3(theme),
-                                            ),
-                                        ),
-                                        max_height: resizable_height,
-                                    },
-                                    app,
-                                )
+                                render_scrollable_container(ScrollableContainerProps {
+                                    scroll_state: self.state_handles.action_scroll_state.clone(),
+                                    child: rendered_action,
+                                    background_color: internal_colors::neutral_2(
+                                        appearance.theme(),
+                                    ),
+                                    border: Some(
+                                        Border::all(1.)
+                                            .with_border_fill(internal_colors::neutral_3(theme)),
+                                    ),
+                                    max_height: resizable_height,
+                                })
                                 .with_margin_bottom(8.)
                                 .finish(),
                             );
@@ -1207,16 +1191,13 @@ impl View for CLISubagentView {
             output = output.should_support_rect_select();
 
             result.add_child(
-                render_scrollable_container(
-                    ScrollableContainerProps {
-                        scroll_state: self.state_handles.output_scroll_state.clone(),
-                        child: output.finish(),
-                        background_color: internal_colors::neutral_2(appearance.theme()),
-                        border: Some(output_border),
-                        max_height: resizable_height,
-                    },
-                    app,
-                )
+                render_scrollable_container(ScrollableContainerProps {
+                    scroll_state: self.state_handles.output_scroll_state.clone(),
+                    child: output.finish(),
+                    background_color: internal_colors::neutral_2(appearance.theme()),
+                    border: Some(output_border),
+                    max_height: resizable_height,
+                })
                 .with_margin_bottom(8.)
                 .finish(),
             );
@@ -1605,7 +1586,7 @@ struct ScrollableContainerProps {
     max_height: f32,
 }
 
-fn render_scrollable_container(props: ScrollableContainerProps, _app: &AppContext) -> Container {
+fn render_scrollable_container(props: ScrollableContainerProps) -> Container {
     let ScrollableContainerProps {
         scroll_state,
         child,

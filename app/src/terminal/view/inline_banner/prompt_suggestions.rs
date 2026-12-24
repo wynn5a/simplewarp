@@ -3,8 +3,8 @@ use std::rc::Rc;
 use warp_core::ui::theme::color::internal_colors::{neutral_2, neutral_3};
 use warpui::elements::{
     ChildView, ConstrainedBox, Container, CornerRadius, CrossAxisAlignment, Empty, Fill, Flex,
-    HighlightedHyperlink, Hoverable, Icon, MainAxisAlignment, MainAxisSize, MouseStateHandle,
-    ParentElement, Radius, Shrinkable, Stack, Text,
+    Hoverable, Icon, MainAxisAlignment, MainAxisSize, MouseStateHandle, ParentElement, Radius,
+    Shrinkable, Stack, Text,
 };
 use warpui::keymap::Keystroke;
 use warpui::platform::Cursor;
@@ -37,7 +37,6 @@ pub struct PromptSuggestionBannerState {
     pub banner_id: usize,
     pub prompt_suggestion: PromptSuggestion,
     pub accept_button_mouse_state: MouseStateHandle,
-    pub llm_warning_learn_more_hyperlink: HighlightedHyperlink,
     /// The block whose completion triggered this suggestion.
     pub trigger_block_id: BlockId,
 
@@ -85,8 +84,6 @@ fn render_button(
             appearance.monospace_font_size(),
             appearance.line_height_ratio(),
         ) + 14.;
-        // Need this to have reasonable keyboard shortcut heights.
-        // let keyboard_shortcut_icon_height = button_height - 6.;
         let mut icon_color = blended_colors::text_main(theme, theme.surface_1());
         icon_color.a = opacity_u8;
 

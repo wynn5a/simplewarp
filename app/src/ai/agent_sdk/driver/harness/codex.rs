@@ -80,7 +80,6 @@ impl ThirdPartyHarness for CodexHarness {
         resolved_mcp_servers: &HashMap<String, JSONMCPServer>,
         third_party_harness_model_config: Option<&HarnessModelConfig>,
     ) -> Result<Box<dyn HarnessRunner>, AgentDriverError> {
-        // Prepare the environment config files.
         prepare_codex_environment_config(
             working_dir,
             system_prompt,

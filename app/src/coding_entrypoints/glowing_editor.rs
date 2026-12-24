@@ -177,9 +177,9 @@ impl View for GlowingEditor {
         };
 
         let shadow_color = if self.has_error {
-            ColorU::new(255, 0, 0, 100) // Red shadow with higher opacity for error
+            ColorU::new(255, 0, 0, 100)
         } else {
-            ColorU::new(255, 143, 253, 15) // Default purple shadow
+            ColorU::new(255, 143, 253, 15)
         };
 
         Container::new(editor_content.finish())

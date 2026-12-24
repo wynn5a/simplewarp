@@ -1710,7 +1710,6 @@ impl FeaturesPageView {
         ctx.subscribe_to_model(&SessionSettings::handle(ctx), |me, _, event, ctx| {
             match event {
                 SessionSettingsChangedEvent::Notifications => {
-                    // Update the value of the notifications threshold input to match the new setting
                     me.notifications_long_running_threshold_editor
                         .update(ctx, |editor, ctx| {
                             editor.set_buffer_text(
@@ -1973,7 +1972,6 @@ impl FeaturesPageView {
             me.handle_height_editor_event(event, ctx);
         });
 
-        // Editor for configuring max block size
         let block_size_editor = {
             ctx.add_typed_action_view(|ctx| {
                 EditorView::single_line(width_and_height_editor_options.clone(), ctx)
@@ -2649,7 +2647,6 @@ impl FeaturesPageView {
                 });
             };
 
-            // If the input is not a new value, do nothing
             let current_size = *TerminalSettings::as_ref(ctx).maximum_grid_size.value();
             if current_size == new_size {
                 return;
@@ -3070,7 +3067,6 @@ impl FeaturesPageView {
                     })
                     .collect();
 
-                // Append each loaded tab config
                 let tab_configs = WarpConfig::as_ref(ctx).tab_configs().to_vec();
                 for config in &tab_configs {
                     if let Some(path) = &config.source_path {
@@ -3085,7 +3081,6 @@ impl FeaturesPageView {
 
                 dropdown.set_items(items, ctx);
 
-                // Select the currently active item.
                 let selected_name = match current_mode {
                     DefaultSessionMode::TabConfig => tab_configs
                         .iter()
@@ -3867,21 +3862,18 @@ fn init_display_count_dropdown(
 ) {
     let no_preference = DropdownItem::new(
         "Active Screen",
-        //|| {
-        FeaturesPageAction::QuakeEditorSetPinScreen(None), //}
+        FeaturesPageAction::QuakeEditorSetPinScreen(None),
     );
     let mut items = vec![no_preference];
     items.push(DropdownItem::new(
         format!("{}", DisplayIdx::Primary),
-        //move ||
         FeaturesPageAction::QuakeEditorSetPinScreen(Some(DisplayIdx::Primary)),
     ));
 
     (1..display_count).for_each(|idx| {
         items.push(DropdownItem::new(
             format!("{}", DisplayIdx::External(idx - 1)),
-            //move || {
-            FeaturesPageAction::QuakeEditorSetPinScreen(Some(DisplayIdx::External(idx - 1))), //},
+            FeaturesPageAction::QuakeEditorSetPinScreen(Some(DisplayIdx::External(idx - 1))),
         ));
     });
 

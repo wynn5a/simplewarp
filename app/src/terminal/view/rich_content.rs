@@ -9,7 +9,7 @@ use crate::ai::blocklist::agent_view::AgentViewEntryOrigin;
 use crate::env_vars::env_var_collection_block::EnvVarCollectionBlock;
 use crate::terminal::TerminalView;
 use crate::terminal::block_list_viewport::ScrollPositionUpdate;
-use crate::terminal::model::blocks::{RemovableBlocklistItem, RichContentItem};
+use crate::terminal::model::blocks::RichContentItem;
 use crate::terminal::model::rich_content::RichContentType;
 use crate::terminal::model::terminal_model::BlockIndex;
 use crate::terminal::warpify::success_block::WarpifySuccessBlock;
@@ -24,9 +24,6 @@ pub enum RichContentInsertionPosition {
     },
     /// Insert before the block at the given index.
     BeforeBlockIndex(BlockIndex),
-    /// Insert after the rich content item with the given view ID, falling back to appending if it
-    /// is no longer present.
-    AfterRichContent(EntityId),
 }
 
 /// Metadata for an AI block rich content.
@@ -177,10 +174,6 @@ impl RichContent {
 #[derive(Clone, Debug)]
 pub enum RichContentMetadata {
     AIBlock(AIBlockMetadata),
-    AIOnboardingBlock {
-        /// The ID corresponding to the `AIAgentExchange` represented in this block.
-        exchange_id: AIAgentExchangeId,
-    },
     InitStep {
         step_kind: InitStepKind,
         block_handle: ViewHandle<InitStepBlock>,
@@ -195,7 +188,6 @@ pub enum RichContentMetadata {
     InlineAgentViewHeader,
     AgentViewZeroState,
     TerminalViewZeroState,
-    HarnessSessionHeader,
 }
 
 impl TerminalView {
@@ -276,16 +268,6 @@ impl TerminalView {
                     .lock()
                     .block_list_mut()
                     .insert_rich_content_before_block_index(item, block_index);
-            }
-            RichContentInsertionPosition::AfterRichContent(view_id) => {
-                let mut model = self.model.lock();
-                let inserted = model.block_list_mut().insert_rich_content_after_item(
-                    RemovableBlocklistItem::RichContent(view_id),
-                    item,
-                );
-                if !inserted {
-                    model.block_list_mut().append_rich_content(item, true);
-                }
             }
         }
 

@@ -311,7 +311,6 @@ impl MCPServersSettingsPageView {
     ) {
         match event {
             InstallationModalBodyEvent::Install(templatable_mcp_server, variable_values) => {
-                // Uninstall the old copy with outdated variable values
                 TemplatableMCPServerManager::handle(ctx).update(ctx, |manager, ctx| {
                     let old_installation =
                         manager.get_installation_by_template_uuid(templatable_mcp_server.uuid);
@@ -323,7 +322,6 @@ impl MCPServersSettingsPageView {
                     };
                 });
 
-                // Install the copy with new variables
                 let new_installation = self.process_server_installation(
                     templatable_mcp_server,
                     variable_values.clone(),

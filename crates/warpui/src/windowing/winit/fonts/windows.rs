@@ -45,7 +45,6 @@ pub(crate) mod loader {
                     log::debug!("skipping family {family_name:?} because no 'm' glyph was found");
                     continue;
                 }
-                // Convert font_kit::Handle into UI framework-specific FontHandle.
                 let font_handle = match font_handle {
                     font_kit::handle::Handle::Path { path, font_index } => {
                         FontHandle::new(path, font_index, is_monospace)

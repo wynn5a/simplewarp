@@ -46,7 +46,6 @@ lazy_static! {
 }
 
 #[derive(Copy, Clone, Debug, Hash, PartialEq, Eq, PartialOrd)]
-/// A handle to a [`Secret`].
 pub struct SecretHandle(usize);
 
 impl SecretHandle {
@@ -241,7 +240,6 @@ impl SecretMap {
             .map(|(range, handle)| (range.start().as_point()..=range.end().as_point(), handle))
     }
 
-    /// Clears all secrets within the map.
     pub fn clear(&mut self) {
         self.secrets.clear();
         self.secret_ranges.clear();
@@ -460,7 +458,6 @@ pub mod regexes {
     pub const WARP_API_KEY: &str = r"\bwk-[0-9]+\.[A-Fa-f0-9.\-]+\b";
 
     /// Returns a slice of regex strings that can be used to identify secrets.
-    // NOTE: All regexes added here must also be added server-side in logic/ai/util.go.
     pub const DEFAULT_REGEXES_WITH_NAMES: &[DefaultRegex] = &[
         DefaultRegex {
             pattern: IPV4_ADDRESS,

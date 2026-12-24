@@ -46,7 +46,6 @@ impl UndoCloseView {
         });
 
         ctx.subscribe_to_model(&UndoCloseSettings::handle(ctx), |me, _, _, ctx| {
-            // Update the value of the grace period input to match the new setting
             me.grace_period_editor.update(ctx, |editor, ctx| {
                 editor.set_buffer_text(
                     &format!(

@@ -96,13 +96,11 @@ impl Allocator {
         let height = element_size.y();
         let width = element_size.x();
 
-        // Update Atlas state.
         self.row_extent = offset_x + width + HORIZONTAL_PADDING;
         if height > self.row_tallest {
             self.row_tallest = height;
         }
 
-        // Generate UV coordinates.
         let uv_top = offset_y as f32 / self.height as f32;
         let uv_left = offset_x as f32 / self.width as f32;
         let uv_height = height as f32 / self.height as f32;

@@ -51,30 +51,13 @@ const SEARCH_DEBOUNCE_PERIOD: Duration = Duration::from_millis(60);
 const DETAILS_PANEL_MARGIN: f32 = 4.0;
 const PANEL_POSITION_ID: &str = "AIContextMenuPanel";
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum AIContextMenuPosition {
-    /// The user clicked the AI Context Menu button.
-    AtButton,
-    /// If this is at the user's cursor, then we don't need to show a
-    /// text input field.
-    AtCursor,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AIContextMenuCategory {
     CurrentFolderFiles,
     RepoFiles,
     Commands,
     Blocks,
-    Diffs,
-    Docs,
-    Tasks,
     Rules,
-    Servers,
-    Terminal,
-    Web,
-    RecentDiff,
-    RecentBlock,
     Code,
     DiffSet,
     Conversations,
@@ -88,15 +71,7 @@ impl AIContextMenuCategory {
             AIContextMenuCategory::RepoFiles => "Files and folders",
             AIContextMenuCategory::Commands => "Commands",
             AIContextMenuCategory::Blocks => "Blocks",
-            AIContextMenuCategory::Diffs => "Diffs",
-            AIContextMenuCategory::Docs => "Docs",
-            AIContextMenuCategory::Tasks => "Past tasks",
             AIContextMenuCategory::Rules => "Rules",
-            AIContextMenuCategory::Servers => "Servers and integrations",
-            AIContextMenuCategory::Terminal => "Terminal",
-            AIContextMenuCategory::Web => "Web",
-            AIContextMenuCategory::RecentDiff => "Most recent diff",
-            AIContextMenuCategory::RecentBlock => "Most recent block",
             AIContextMenuCategory::Code => "Code",
             AIContextMenuCategory::DiffSet => "Diff sets",
             AIContextMenuCategory::Conversations => "Conversations",
@@ -110,15 +85,7 @@ impl AIContextMenuCategory {
             AIContextMenuCategory::RepoFiles => "bundled/svg/folder.svg",
             AIContextMenuCategory::Commands => "bundled/svg/terminal.svg",
             AIContextMenuCategory::Blocks => "bundled/svg/terminal.svg",
-            AIContextMenuCategory::Diffs => "bundled/svg/diff.svg",
-            AIContextMenuCategory::Docs => "bundled/svg/docs.svg",
-            AIContextMenuCategory::Tasks => "bundled/svg/tasks.svg",
             AIContextMenuCategory::Rules => "bundled/svg/book-open.svg",
-            AIContextMenuCategory::Servers => "bundled/svg/server.svg",
-            AIContextMenuCategory::Terminal => "bundled/svg/terminal.svg",
-            AIContextMenuCategory::Web => "bundled/svg/web.svg",
-            AIContextMenuCategory::RecentDiff => "bundled/svg/diff.svg",
-            AIContextMenuCategory::RecentBlock => "bundled/svg/block.svg",
             AIContextMenuCategory::Code => "bundled/svg/code-02.svg",
             AIContextMenuCategory::DiffSet => "bundled/svg/diff.svg",
             AIContextMenuCategory::Conversations => "bundled/svg/conversation.svg",
@@ -168,12 +135,10 @@ pub enum AIContextMenuEvent {
 
 /// View state for the AI context menu.
 struct AIContextMenuState {
-    /// The current navigation state.
     navigation_state: NavigationState,
     scroll_state: ScrollStateHandle,
     uniform_list_state: UniformListState,
     category_hover_states: Vec<MouseStateHandle>,
-    /// Selected category index in main menu
     selected_category_index: usize,
     /// Current query for filtering categories in main menu
     main_menu_query: String,
@@ -227,50 +192,42 @@ impl TypedActionView for AIContextMenu {
 
     fn handle_action(&mut self, action: &Self::Action, ctx: &mut ViewContext<Self>) {
         match action {
-            AIContextMenuAction::Prev => {
-                match &self.state.navigation_state {
-                    NavigationState::MainMenu => {
-                        // Navigate up in filtered categories
-                        let filtered_categories = self.get_filtered_categories(ctx);
-                        if !filtered_categories.is_empty() {
-                            if self.state.selected_category_index > 0 {
-                                self.state.selected_category_index -= 1;
-                            } else {
-                                self.state.selected_category_index = filtered_categories.len() - 1;
-                            }
+            AIContextMenuAction::Prev => match &self.state.navigation_state {
+                NavigationState::MainMenu => {
+                    let filtered_categories = self.get_filtered_categories(ctx);
+                    if !filtered_categories.is_empty() {
+                        if self.state.selected_category_index > 0 {
+                            self.state.selected_category_index -= 1;
+                        } else {
+                            self.state.selected_category_index = filtered_categories.len() - 1;
                         }
-                        ctx.notify();
                     }
-                    NavigationState::Category(_) | NavigationState::AllCategories => {
-                        // Navigate up in search results
-                        self.search_bar.update(ctx, |search_bar, ctx| {
-                            search_bar.up(ctx);
-                        });
-                    }
+                    ctx.notify();
                 }
-            }
-            AIContextMenuAction::Next => {
-                match &self.state.navigation_state {
-                    NavigationState::MainMenu => {
-                        // Navigate down in filtered categories
-                        let filtered_categories = self.get_filtered_categories(ctx);
-                        if !filtered_categories.is_empty() {
-                            if self.state.selected_category_index < filtered_categories.len() - 1 {
-                                self.state.selected_category_index += 1;
-                            } else {
-                                self.state.selected_category_index = 0;
-                            }
+                NavigationState::Category(_) | NavigationState::AllCategories => {
+                    self.search_bar.update(ctx, |search_bar, ctx| {
+                        search_bar.up(ctx);
+                    });
+                }
+            },
+            AIContextMenuAction::Next => match &self.state.navigation_state {
+                NavigationState::MainMenu => {
+                    let filtered_categories = self.get_filtered_categories(ctx);
+                    if !filtered_categories.is_empty() {
+                        if self.state.selected_category_index < filtered_categories.len() - 1 {
+                            self.state.selected_category_index += 1;
+                        } else {
+                            self.state.selected_category_index = 0;
                         }
-                        ctx.notify();
                     }
-                    NavigationState::Category(_) | NavigationState::AllCategories => {
-                        // Navigate down in search results
-                        self.search_bar.update(ctx, |search_bar, ctx| {
-                            search_bar.down(ctx);
-                        });
-                    }
+                    ctx.notify();
                 }
-            }
+                NavigationState::Category(_) | NavigationState::AllCategories => {
+                    self.search_bar.update(ctx, |search_bar, ctx| {
+                        search_bar.down(ctx);
+                    });
+                }
+            },
             AIContextMenuAction::ResultAccepted { action } => {
                 let query_length = self.query(ctx).len();
                 let item_count = self.item_count(ctx);
@@ -281,7 +238,6 @@ impl TypedActionView for AIContextMenu {
                 });
             }
             AIContextMenuAction::CategorySelected { category } => {
-                // Navigate to the category view
                 self.state.navigation_state = NavigationState::Category(*category);
                 self.state.main_menu_query = String::new();
                 self.reset_mixer(ctx);
@@ -387,7 +343,6 @@ impl AIContextMenu {
                 vec![AIContextMenuCategory::CurrentFolderFiles]
             };
 
-            // Also show Code category in terminal mode when enabled
             if *InputSettings::as_ref(app)
                 .outline_codebase_symbols_for_at_context_menu
                 .value()
@@ -416,23 +371,17 @@ impl AIContextMenu {
             ctx,
         );
 
-        // Reset to appropriate initial state based on categories available
         if categories.is_empty() || categories.len() > 1 {
-            // If there are zero or more than one categories, go to main menu
             self.state.navigation_state = NavigationState::MainMenu;
         } else {
-            // Only one category, go directly to it
             self.state.navigation_state = NavigationState::Category(categories[0]);
         }
 
-        // Update category hover states for the new set of categories
         self.state.category_hover_states = categories.iter().map(|_| Default::default()).collect();
 
-        // Reset selection and query
         self.state.selected_category_index = 0;
         self.state.main_menu_query = String::new();
 
-        // Reset mixer with new category configuration
         self.reset_mixer(ctx);
 
         ctx.notify();
@@ -500,7 +449,6 @@ impl AIContextMenu {
             |_me, _ctx| {},
         );
 
-        // Get initial categories for proper initialization
         let initial_categories = Self::get_categories_for_mode(true, false, ctx); // Default to AI mode, not CLI agent input
 
         let code_symbol_cache = ctx.add_model(CodeSymbolCache::new);
@@ -566,7 +514,6 @@ impl AIContextMenu {
     pub fn select_current_item(&mut self, ctx: &mut ViewContext<Self>) {
         match &self.state.navigation_state {
             NavigationState::MainMenu => {
-                // Select the current category from filtered categories
                 let filtered_categories = self.get_filtered_categories(ctx);
                 if let Some(category) = filtered_categories.get(self.state.selected_category_index)
                 {
@@ -579,7 +526,6 @@ impl AIContextMenu {
                 }
             }
             NavigationState::Category(_) | NavigationState::AllCategories => {
-                // Select the current search result
                 self.search_bar.update(ctx, |search_bar, ctx| {
                     search_bar.select_current_item(ctx);
                 });
@@ -655,13 +601,10 @@ impl AIContextMenu {
             .map(|results| results.is_empty())
             .unwrap_or_default();
 
-        // Handle navigation state transitions based on query
         if let NavigationState::MainMenu = &self.state.navigation_state {
             self.state.main_menu_query = query.clone();
-            // Update selected index based on filtered categories
             self.update_selected_category_for_filtered_view(ctx);
 
-            // Check if no categories match and transition to AllCategories mode
             self.check_and_transition_to_all_categories(&query, ctx);
         }
 
@@ -853,9 +796,6 @@ impl AIContextMenu {
                     );
                 });
             }
-            NavigationState::Category(_) => {
-                // TODO: Add other data sources
-            }
             NavigationState::AllCategories => {
                 // AllCategories state is only used when transitioning from query-based filtering
                 // This method should not be called directly for AllCategories
@@ -881,19 +821,15 @@ impl AIContextMenu {
         if filtered_categories.is_empty() {
             // No categories match - transition to AllCategories mode
             self.state.navigation_state = NavigationState::AllCategories;
-            // Set up data sources for all categories and run the query
             self.setup_data_sources_for_all_categories(query, ctx);
         }
     }
 
-    /// Set up data sources for all available categories
     fn setup_data_sources_for_all_categories(&mut self, query: &str, ctx: &mut ViewContext<Self>) {
-        // Reset mixer first
         self.mixer.update(ctx, |mixer, ctx| {
             mixer.reset(ctx);
         });
 
-        // Add all available data sources
         let categories = Self::get_categories_for_mode(
             self.state.is_ai_or_autodetect_mode,
             self.state.is_cli_agent_input,
@@ -974,7 +910,6 @@ impl AIContextMenu {
             }
         }
 
-        // Run the query with all data sources
         self.mixer.update(ctx, |mixer, ctx| {
             mixer.run_query(
                 Query {
@@ -1038,7 +973,6 @@ impl AIContextMenu {
 
         let mut flex = Flex::column();
 
-        // Get filtered categories based on the current query
         let filtered_categories = self.get_filtered_categories(app);
 
         // If no categories match the filter, show "No results found"
@@ -1091,7 +1025,6 @@ impl AIContextMenu {
                 .with_child(chevron)
                 .finish();
 
-            // Find the original index of this category in current categories for hover state
             let categories = Self::get_categories_for_mode(
                 self.state.is_ai_or_autodetect_mode,
                 self.state.is_cli_agent_input,
@@ -1420,7 +1353,6 @@ impl View for AIContextMenu {
         context_menu.add_child(body);
         let scalar = appearance.monospace_ui_scalar();
 
-        // Create the main container with SavePosition for positioning reference
         let main_container = SavePosition::new(
             ConstrainedBox::new(
                 Container::new(context_menu.finish())
@@ -1437,11 +1369,9 @@ impl View for AIContextMenu {
         )
         .finish();
 
-        // Create a stack to enable overlay details panel
         let mut stack = Stack::new();
         stack.add_child(main_container);
 
-        // Add details panel overlay if there's a selected result
         if !matches!(self.state.navigation_state, NavigationState::MainMenu)
             && let (Some(selected_result_renderer), Some(details_panel_positioning)) = (
                 self.selected_result_renderer(app),

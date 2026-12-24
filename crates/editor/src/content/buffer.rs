@@ -65,7 +65,6 @@ pub enum ContentFormat {
 }
 
 /// Configuration struct that holds all the fields needed to reset the entire editor.
-/// This consolidates parameters that were previously passed individually to reset functions.
 #[derive(Debug, Clone)]
 pub struct InitialBufferState<'a> {
     pub text: &'a str,
@@ -428,8 +427,8 @@ pub enum EditOrigin {
     /// The user didn't type a character but the user did initiate the change (e.g. backspace, paste, etc.).
     UserInitiated,
 
-    /// The user didn't initiate this change. For example, an unsolicited update
-    /// from the server replaces some client-side buffer.
+    /// The user didn't initiate this change. For example, a programmatic reset of the buffer's
+    /// contents.
     SystemEdit,
 }
 
@@ -4243,7 +4242,6 @@ impl Buffer {
         let selection_model_ref = selection_model.as_ref(ctx);
         let mut new_selections = selection_model_ref.selections().clone();
 
-        // Collect the editor actions for each selection.
         let (edits, cursor_deltas): (Vec<_>, Vec<_>) = new_selections
             .iter_mut()
             .enumerate()
@@ -4253,7 +4251,6 @@ impl Buffer {
             .map(|actions| (actions.actions, actions.selection_delta))
             .unzip();
 
-        // Apply the editor actions.
         let edit_result = self.apply_core_edit_actions(edits.into_iter().flatten());
 
         // Eagerly update the active selection model's anchors to avoid any race conditions.
@@ -4261,7 +4258,6 @@ impl Buffer {
             selection_model.update_anchors(edit_result.anchor_updates.clone());
         });
 
-        // Update the cursor position for each selection.
         for (selection, selection_delta) in new_selections.iter_mut().zip(cursor_deltas) {
             // Optimization: If the delta is zero, and the existing head and tail are the same anchors,
             // then don't create a new anchor object.

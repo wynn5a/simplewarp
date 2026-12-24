@@ -71,8 +71,6 @@ simplewarp = [
 ]
 ```
 
-`features::tests` in `app/src/features_tests.rs` pins some shipped flags; add a pin when the flag must never silently drop out of the build.
-
 ## Keybindings with Feature Flags
 
 If adding an `EditableBinding` or `FixedBinding` that's part of a gated feature, include an enabled predicate that checks the feature flag. This prevents the keybinding from appearing in keyboard settings when the feature is disabled.

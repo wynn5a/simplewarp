@@ -159,13 +159,7 @@ impl Omnibar {
                 ..Default::default()
             })
             .with_active_styles(UiComponentStyles {
-                font_color: Some(
-                    appearance
-                        .theme()
-                        .active_ui_text_color()
-                        // .with_opacity(100)
-                        .into_solid(),
-                ),
+                font_color: Some(appearance.theme().active_ui_text_color().into_solid()),
                 background: Some(active_background),
                 border_color: None,
                 ..Default::default()

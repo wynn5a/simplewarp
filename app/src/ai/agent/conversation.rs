@@ -297,7 +297,6 @@ impl AIConversation {
             let root_task_id = root_task.id().clone();
             tasks_by_id.insert(root_task.id().clone(), root_task);
 
-            // Determine the correct status based on the exchanges before constructing
             let status = Self::derive_status_from_root_task(&tasks_by_id.get(&root_task_id));
 
             let task_store = TaskStore::from_tasks(tasks_by_id, root_task_id);
@@ -481,7 +480,6 @@ impl AIConversation {
             return ConversationStatus::Success;
         };
 
-        // Check the last exchange's output status
         if let Some(last_exchange) = root_task.last_exchange() {
             match &last_exchange.output_status {
                 AIAgentOutputStatus::Finished {
@@ -494,7 +492,6 @@ impl AIConversation {
             }
         }
 
-        // If not cancelled or errored, it's successful
         ConversationStatus::Success
     }
 
@@ -601,17 +598,8 @@ impl AIConversation {
         self.forked_from_server_conversation_token.as_ref()
     }
 
-    /// Clears the forked_from token after the first Init event has been sent to viewers.
-    /// This ensures we only send the forked_from token once during session sharing.
     pub(crate) fn clear_forked_from_server_conversation_token(&mut self) {
         self.forked_from_server_conversation_token = None;
-    }
-
-    /// Returns a flat list of linearized messages across all tasks, interpolating subtask messages
-    /// in between subagent tool calls and results, effectively corresponding to the order in which
-    /// the messages were created and added to the conversation.
-    pub fn all_linearized_messages(&self) -> Vec<&api::Message> {
-        self.task_store.all_linearized_messages()
     }
 
     /// Returns all the tasks in this conversation.
@@ -667,7 +655,6 @@ impl AIConversation {
     /// These conversations only have CLI subagent exchanges with no user queries,
     /// meaning they never hit the primary agent.
     pub fn is_orphaned_cli_subagent_conversation(&self) -> bool {
-        // Check if conversation has only 1 task (root task) and it's a CLI subagent
         let started_with_cli_subagent = self.task_store.task_count() == 1
             && self
                 .get_root_task()
@@ -705,7 +692,6 @@ impl AIConversation {
         terminal_view_id: EntityId,
         ctx: &mut ModelContext<BlocklistAIHistoryModel>,
     ) {
-        // If the status is not being modified, return.
         if is_hidden == self.hidden_exchanges.contains(&exchange_id) {
             return;
         }
@@ -1071,7 +1057,6 @@ impl AIConversation {
             self.added_exchanges_by_response.remove(&response_id);
         }
 
-        // Find which task contains this exchange
         let task_id = self.task_store.tasks().find_map(|task| {
             task.exchanges()
                 .any(|e| e.id == exchange_id)
@@ -1412,7 +1397,6 @@ impl AIConversation {
             }
             Action::CreateTask(CreateTask { task: Some(task) }) => {
                 let task_id = TaskId::new(task.id.clone());
-                // Save an empty task to the transaction
                 self.checkpoint_task(&task_id);
 
                 if let Some(parent_id) = task.parent_id() {
@@ -1838,12 +1822,10 @@ impl AIConversation {
                     })
                     .ok_or(UpdateConversationError::TaskNotFound)??;
 
-                // Update task_id on each extracted message to reference the new task.
                 for msg in &mut extracted_messages {
                     msg.task_id = new_task.id.clone();
                 }
 
-                // Append extracted messages to the new task.
                 new_task.messages.extend(extracted_messages);
 
                 // Get the source task's api::Task to look up subagent_params.
@@ -1856,7 +1838,6 @@ impl AIConversation {
                     .cloned()
                     .ok_or(UpdateConversationError::TaskNotInitialized)?;
 
-                // Create the subtask and add it to the task store.
                 let subtask = Task::new_moved_messages_subtask(new_task, &source_api_task);
                 self.task_store.insert(subtask);
 
@@ -2011,7 +1992,6 @@ impl AIConversation {
     }
 
     fn commit_transaction(&mut self) {
-        // Clear the transaction if it exists.
         if self.transaction.take().is_none() {
             report_error!("No transaction in progress.");
         }
@@ -2172,7 +2152,6 @@ impl AIConversation {
         let mut deleted_tasks = Vec::new();
         let mut updated_tasks = Vec::new();
 
-        // For each saved task in the transaction:
         for (_, saved_task) in transaction.saved_tasks() {
             match saved_task {
                 SavedTask::New(id) => {
@@ -2285,7 +2264,6 @@ impl AIConversation {
     fn extract_command_blocks(&self) -> Vec<CommandBlockInfo> {
         let mut command_blocks = Vec::new();
 
-        // Get the root task's API messages.
         let Some(root_task) = self.get_root_task() else {
             return command_blocks;
         };
@@ -2380,14 +2358,12 @@ impl AIConversation {
                     continue;
                 }
 
-                // Extract from RunShellCommand tool calls.
                 if let Some(api::message::tool_call::Tool::RunShellCommand(run_cmd)) =
                     &tool_call.tool
                 {
                     let tool_call_id = &tool_call.tool_call_id;
                     let command = &run_cmd.command;
 
-                    // Find the corresponding tool call result in this message set.
                     if let Some((cmd_result, result_message_id, result_proto_ts)) =
                         tool_call_results.get(tool_call_id.as_str())
                         && let Some(api::run_shell_command_result::Result::CommandFinished(
@@ -2470,7 +2446,6 @@ impl AIConversation {
                 }
             }
 
-            // Extract from UserQuery/SystemQuery attachments.
             let attachments = match message.message.as_ref() {
                 Some(api::message::Message::UserQuery(user_query)) => user_query
                     .referenced_attachments
@@ -2520,7 +2495,6 @@ impl AIConversation {
                 }
             }
 
-            // Extract from UserQuery/SystemQuery context blocks.
             let context_blocks = match message.message.as_ref() {
                 Some(api::message::Message::UserQuery(user_query)) => user_query.context.as_ref(),
                 Some(api::message::Message::SystemQuery(system_query)) => {
@@ -2573,7 +2547,6 @@ impl AIConversation {
     pub fn to_serialized_blocklist_items(&self) -> Vec<SerializedBlockListItem> {
         let mut serialized_blocks = Vec::new();
 
-        // Extract all command blocks from the task messages
         let command_blocks = self.extract_command_blocks();
         log::info!(
             "Extracted {} command blocks for conversation {}",
@@ -2581,7 +2554,6 @@ impl AIConversation {
             self.id()
         );
 
-        // Build a map from message ID to exchange for quick lookup
         let mut message_id_to_exchange: HashMap<&str, &AIAgentExchange> = HashMap::new();
         for exchange in self.root_task_exchanges() {
             for message_id in &exchange.added_message_ids {
@@ -2596,7 +2568,6 @@ impl AIConversation {
             .next()
             .and_then(|e| e.working_directory.clone());
 
-        // Create serialized blocks from the extracted command blocks
         for command_block in command_blocks {
             // Find the exchange that contains this command block's message ID for PWD and
             // a fallback timestamp. The exchange start time is used as a last-resort fallback

@@ -106,7 +106,6 @@ const TAB_COLOR_HOVER_OPACITY: Opacity = 50;
 /// Opacity for a colored row that is part of a multi-selection.
 const TAB_COLOR_MULTI_SELECT_OPACITY: Opacity = 30;
 
-// Circular icon constants
 const ICON_WITH_STATUS_GAP: f32 = 8.;
 pub(super) const VERTICAL_TABS_DETAIL_SIDECAR_POSITION_ID: &str = "vertical_tabs:detail_sidecar";
 
@@ -1031,8 +1030,8 @@ fn normalize_summary_text(text: &str) -> Option<String> {
 
 /// Returns the conversation status for a terminal pane, used to render the per-line status
 /// pill prefix in Summary mode. Mirrors the status sources used by `render_detail_status_pill`
-/// in the detail sidecar — CLI agent sessions with rich status, Warp Agent conversations, or
-/// ambient agent sessions. Returns `None` for plain terminals or conversations without status.
+/// in the detail sidecar — CLI agent sessions with rich status or Warp Agent conversations.
+/// Returns `None` for plain terminals or conversations without status.
 fn summary_conversation_status_for_terminal(
     terminal_view: &TerminalView,
     app: &AppContext,
@@ -3921,11 +3920,8 @@ fn uses_outer_group_container(display_granularity: VerticalTabsDisplayGranularit
 ///   * the tab is currently being renamed (inline editor), or
 ///   * the tab contains more than one visible pane.
 ///
-/// The third condition is what fixes issue #9098: previously the header was
-/// only shown when a custom title existed, so multi-pane tabs with auto-
-/// generated names (the AI/CLI session naming flow) rendered without any
-/// tab-level identifier — only their first row's title was visible, which
-/// looked identical for every tab and made the bar appear "nameless".
+/// The third condition covers multi-pane tabs with auto-generated names (the AI/CLI session
+/// naming flow), which would otherwise render without any tab-level identifier (#9098).
 /// Single-pane groups in `Panes` mode still omit the header because the
 /// single row already shows the pane title (avoids duplicating the same
 /// text immediately above itself).
@@ -5708,7 +5704,6 @@ pub(super) fn render_settings_popup(
     .with_margin_bottom(4.)
     .finish();
 
-    // Segmented control row (compact/expanded toggle)
     // Segmented control row (compact/expanded toggle) — always at the top
     let segmented_control = Container::new(
         Flex::row()

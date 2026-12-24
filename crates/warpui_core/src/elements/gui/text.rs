@@ -181,7 +181,6 @@ impl HighlightedRange {
             return ranges;
         }
 
-        // Sort the ranges by the start index of the range.
         ranges.sort_by_key(|range| range.highlight_indices[0]);
 
         let mut merged_ranges = Vec::new();
@@ -205,13 +204,11 @@ impl HighlightedRange {
                     .highlight_indices
                     .extend((current_end + 1..=new_end).filter(|&i| i <= new_end));
             } else {
-                // Push the current range to the merged list and start a new range.
                 merged_ranges.push(current_range);
                 current_range = range;
             }
         }
 
-        // Push the final range.
         merged_ranges.push(current_range);
 
         merged_ranges
@@ -848,7 +845,6 @@ impl Text {
         }
 
         if start_glyph_index > end_glyph_index {
-            // Ensure the start point is before the end point.
             std::mem::swap(&mut start_glyph_index, &mut end_glyph_index);
         }
 

@@ -213,10 +213,8 @@ impl ScrollableState {
                 vertical_state,
                 ..
             } => {
-                // First invoke after_layout on the child.
                 let (horizontal_data, vertical_data) = config.after_layout(viewport_size, ctx, app);
 
-                // Update the render state with the latest ScrollData.
                 horizontal_state.update_with_scroll_data(
                     horizontal_data,
                     viewport_size.along(Axis::Horizontal),
@@ -230,9 +228,7 @@ impl ScrollableState {
                 render_state,
                 ..
             } => {
-                // First invoke after_layout on the child.
                 let scroll_data = config.after_layout(*axis, viewport_size, ctx, app);
-                // Update the render state with the latest ScrollData.
                 render_state.update_with_scroll_data(scroll_data, viewport_size.along(*axis));
             }
         }
@@ -563,22 +559,18 @@ impl ScrollableState {
     ) -> bool {
         let (previous_position_along_axis, axis) = match self {
             Self::BothAxes { config, .. } => {
-                // If we have not started a drag session, early return.
                 let Some((previous_position, axis)) = config.drag_start() else {
                     return false;
                 };
 
-                // Update the drag start state of the scroll handle.
                 config.set_drag_start(position, axis);
                 (previous_position.into_pixels(), axis)
             }
             Self::SingleAxis { axis, config, .. } => {
-                // If we have not started a drag session, early return.
                 let Some(previous_position) = config.drag_start() else {
                     return false;
                 };
 
-                // Update the drag start state of the scroll handle.
                 config.set_drag_start(position, *axis);
                 (previous_position.into_pixels(), *axis)
             }
@@ -600,7 +592,6 @@ impl ScrollableState {
     fn mouse_up(&self) -> bool {
         match self {
             Self::BothAxes { config, .. } => {
-                // If we have not started a drag session, early return.
                 let Some((_, axis)) = config.drag_start() else {
                     return false;
                 };
@@ -608,7 +599,6 @@ impl ScrollableState {
                 config.end_drag(axis);
             }
             Self::SingleAxis { config, .. } => {
-                // If we have not started a drag session, early return.
                 if config.drag_start().is_none() {
                     return false;
                 }
@@ -775,7 +765,6 @@ impl ScrollableState {
                     return false;
                 }
 
-                // Dispatch scroll event on each axis.
                 config.scroll_to(
                     viewport_size,
                     delta.along(Axis::Horizontal).into_pixels(),

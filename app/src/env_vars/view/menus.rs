@@ -347,7 +347,6 @@ impl EnvVarCollectionView {
         field.into_item()
     }
 
-    // Used for duplicate, copy link, trash etc
     pub(super) fn overflow_menu_items(
         &self,
         ctx: &AppContext,

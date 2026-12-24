@@ -88,7 +88,6 @@ impl LspService {
     }
 
     pub async fn shutdown(&self) -> anyhow::Result<()> {
-        // Send LSP shutdown request first
         log::debug!("Sending LSP shutdown request");
         match self.send_request::<request::Shutdown>(()).await {
             Ok(_) => log::debug!("LSP shutdown request completed successfully"),
@@ -98,7 +97,6 @@ impl LspService {
             }
         }
 
-        // Send exit notification
         log::debug!("Sending LSP exit notification");
         if let Err(e) = self.send_notification::<notification::Exit>(()) {
             log::warn!("Failed to send LSP exit notification: {e}");
@@ -232,7 +230,6 @@ impl<'a> TextDocumentService<'a> {
             ),
         );
 
-        // Determine language ID from the file path
         let language_id = LanguageId::from_path(path)
             .ok_or_else(|| {
                 anyhow::anyhow!(
@@ -285,7 +282,6 @@ impl<'a> TextDocumentService<'a> {
         deltas: Vec<TextDocumentContentChangeEvent>,
     ) -> Result<()> {
         {
-            // Check if document is open
             let mut open_documents = self
                 .open_documents
                 .lock()

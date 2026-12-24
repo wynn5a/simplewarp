@@ -68,7 +68,6 @@ impl AsyncDataSource for FileDataSource {
         query: &Query,
         app: &AppContext,
     ) -> BoxFuture<'static, Result<Vec<QueryResult<Self::Action>>, DataSourceRunErrorWrapper>> {
-        // Get the search query text
         let query_text = &query.text;
 
         // Early exit for very broad wildcard patterns that would match everything
@@ -80,7 +79,6 @@ impl AsyncDataSource for FileDataSource {
         if query_text.is_empty() {
             self.run_zero_state_query(app)
         } else {
-            // Non-empty query: use fuzzy matching
             self.run_fuzzy_search_query(
                 app,
                 query_text,
@@ -163,7 +161,7 @@ impl FileDataSource {
 
                     let match_result = FuzzyMatchResult {
                         score: 0,
-                        matched_indices: vec![], // No highlighting needed for zero state
+                        matched_indices: vec![],
                     };
 
                     let search_item = FileSearchItem {
@@ -211,7 +209,6 @@ impl FileDataSource {
         // path so that absolute paths work correctly with Path::join.
         let query_file_name = shellexpand::tilde(&query_file_content).into_owned();
 
-        // Get the current directory for the "Create file" option and for path stripping.
         let current_directory = {
             use crate::workspace::ActiveSession;
             let active_window_id = app.windows().state().active_window;

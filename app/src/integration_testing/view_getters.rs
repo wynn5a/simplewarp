@@ -22,20 +22,6 @@ use crate::themes::theme_chooser::ThemeChooser;
 use crate::workflows::workflow_view::WorkflowView;
 use crate::workspace::Workspace;
 
-/// This identifier is useful when you'd like to weakly identify a terminal view
-/// without actually grabbing a handle to it. Often useful when writing reusable assertions.
-#[derive(Copy, Clone, Debug)]
-pub enum TerminalViewIdentifier {
-    /// There is only one terminal view in the entire window.
-    Singleton,
-    /// There is only one terminal view in the given tab index.
-    SingleInTab { tab_index: usize },
-    /// Fully-identified terminal view.
-    Custom { tab_index: usize, pane_index: usize },
-}
-
-impl TerminalViewIdentifier {}
-
 pub fn single_input_suggestions_view_for_tab(
     app: &App,
     window_id: WindowId,

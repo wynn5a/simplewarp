@@ -248,13 +248,11 @@ impl PaneData {
             return false;
         }
 
-        // Remove the pane from the tree
         if !self.remove(id) {
             report_error!("Pane not found");
             return false;
         }
 
-        // Call a new split to move the pane to the new location
         self.split(target_pane_id, id, direction)
     }
 
@@ -361,12 +359,10 @@ impl PaneData {
         replacement_pane_id: PaneId,
         is_temporary: bool,
     ) -> bool {
-        // First, check if the original pane exists in the tree
         if !self.root.contains_pane(original_pane_id) {
             return false;
         }
 
-        // Hide the original pane for temporary replacement
         if is_temporary {
             self.hidden_panes
                 .push(HiddenPane::from_temporary_replacement(
@@ -375,7 +371,6 @@ impl PaneData {
                 ));
         }
 
-        // Replace the original pane with the replacement pane in the tree
         let success = self
             .root
             .replace_pane(original_pane_id, replacement_pane_id);
@@ -397,7 +392,6 @@ impl PaneData {
             let hidden_pane = self.hidden_panes.remove(position);
             let original_pane_id = hidden_pane.pane_id;
 
-            // Replace the replacement pane with the original pane in the tree
             if self.root.replace_pane(replacement_pane_id, original_pane_id) {
                 Some(original_pane_id)
             } else {
@@ -532,7 +526,6 @@ impl PaneData {
                 Vec::from_iter(ids)
             }
         } else {
-            // We didn't find any panes in that direction, return an empty list
             Vec::new()
         }
     }

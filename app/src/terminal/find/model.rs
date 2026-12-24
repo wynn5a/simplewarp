@@ -32,9 +32,7 @@ use crate::view_components::find::{FindDirection, FindEvent, FindModel};
 /// Matches are pre-converted from the async controller's absolute coordinates to relative
 /// `Point`s, with matches truncated from scrollback dropped.
 pub struct BlockFindRenderData {
-    /// Command grid matches.
     command_matches: Vec<RangeInclusive<Point>>,
-    /// Output grid matches.
     output_matches: Vec<RangeInclusive<Point>>,
     /// Focused range in the command grid, if any.
     focused_command_range: Option<RangeInclusive<Point>>,
@@ -129,7 +127,6 @@ pub struct TerminalFindModel {
     /// The most recent find "run" on the alt screen, if any.
     alt_screen_find_run: Option<AltScreenFindRun>,
 
-    /// `true` if the find bar is open.
     is_find_bar_open: bool,
 
     /// Runs find over the block list on a background thread.
@@ -194,12 +191,10 @@ impl TerminalFindModel {
         self.rich_content_views.insert(view_id, boxed_handle);
     }
 
-    /// Returns `true` if the find bar is currently open.
     pub(crate) fn is_find_bar_open(&self) -> bool {
         self.is_find_bar_open
     }
 
-    /// Updates find bar visibility.
     pub(crate) fn set_is_find_bar_open(&mut self, is_open: bool) {
         self.is_find_bar_open = is_open;
     }
@@ -494,7 +489,6 @@ impl TerminalFindModel {
         self.invalidate_async_find_block(block_index, dirty_info, ctx);
     }
 
-    /// Returns the async find controller.
     pub fn async_find_controller(&self) -> &AsyncFindController {
         &self.async_find_controller
     }
@@ -507,10 +501,8 @@ impl Entity for TerminalFindModel {
 /// Parameters for a find "run".
 #[derive(Debug, Clone, Default)]
 pub struct FindOptions {
-    /// The find query, if any.
     pub query: Option<Arc<String>>,
 
-    /// `true` if the find should be case-sensitive.
     pub is_case_sensitive: bool,
 
     /// `true` if the query should be matched as a regex pattern.

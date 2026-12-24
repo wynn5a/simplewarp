@@ -30,7 +30,6 @@ use crate::server::network_logging::NetworkLogModel;
 use crate::ui_components::buttons::icon_button_with_color;
 use crate::ui_components::{blended_colors, icons};
 
-/// Header text for the network log pane.
 pub const NETWORK_LOG_HEADER_TEXT: &str = "Network log";
 
 /// Tooltip shown on hover over the refresh button in the pane header.

@@ -64,8 +64,7 @@ impl NextCommandSuggestionState {
     }
 }
 
-/// Struct storing the result of the zero-state next command suggestion,
-/// used for telemetry purposes.
+/// The result of the zero-state next command suggestion.
 #[derive(Clone)]
 pub struct ZeroStateSuggestionInfo {
     pub response: GenerateAIInputSuggestionsResponseV2,

@@ -379,7 +379,6 @@ pub(crate) fn detect_file_paths(
     shell_launch_data: Option<&ShellLaunchData>,
 ) -> HashMap<Range<usize>, DetectedLinkType> {
     let mut file_paths = HashMap::new();
-    // List files in this working_directory
     let working_directory = shell_launch_data
         .and_then(|launch_data| launch_data.maybe_convert_absolute_path(working_directory))
         .unwrap_or_else(|| {
@@ -412,7 +411,6 @@ pub(crate) fn detect_file_paths(
                     // Extract the base file path from the existing path_type
                     if let DetectedLinkType::FilePath { absolute_path, .. } = &path_type {
                         for (line_number, char_range) in line_ranges {
-                            // Create a new DetectedLinkType with the same file path but with the line number
                             let line_range_link = DetectedLinkType::FilePath {
                                 absolute_path: absolute_path.clone(),
                                 line_and_column_num: Some(warp_util::path::LineAndColumnArg {
@@ -460,7 +458,6 @@ pub(crate) fn get_word_range_at_offset(
                 word_found_at = Some(cursor_offset);
                 break;
             }
-            // advance one character
             cursor_offset += 1;
         }
     }
@@ -499,10 +496,8 @@ fn parse_line_range(
 ) -> Result<(u32, Range<usize>), &'static str> {
     let potential_range = potential_range.trim();
 
-    // Look for pattern "number-number"
     let dash_pos = potential_range.find('-').ok_or("No dash found in range")?;
 
-    // Extracting starting line number for potential range
     let start_str = potential_range[..dash_pos].trim();
     let start_line = start_str
         .parse::<u32>()
@@ -546,7 +541,6 @@ fn detect_line_ranges_after_file_path(
     // Find the matching closing parenthesis, or returns None on failure
     let paren_end_index = paren_start_idx + text[paren_start_idx..].find(')')?;
 
-    // Extract the content between parentheses, and parse valid line ranges
     let paren_content = &text[paren_start_idx + 1..paren_end_index];
     let mut detected_ranges = Vec::new();
 

@@ -876,7 +876,6 @@ async fn fetch_branch_list_with_main(
         });
     }
 
-    // Remove duplicates while preserving order (most recent first)
     let mut seen = std::collections::HashSet::new();
     branches.retain(|entry| seen.insert(entry.name.clone()));
 

@@ -21,7 +21,7 @@ function Show-BootstrapPreview {
     Write-Output 'It will:'
     Write-Output '  - Check for Git for Windows.'
     Write-Output '  - Install Rust if cargo is unavailable.'
-    Write-Output '  - Install Visual Studio Build Tools, jq, CMake, Protobuf, LLVM, and InnoSetup as needed.'
+    Write-Output '  - Install Visual Studio Build Tools, jq, CMake, Protobuf, and LLVM as needed.'
     Write-Output '  - Install Cargo test dependencies.'
 
     Write-Output 'Run .\script\windows\bootstrap.ps1 -Help to see options and environment overrides.'
@@ -161,7 +161,7 @@ winget install jqlang.jq
 # CMake is needed to build some dependencies.
 winget install -e --id Kitware.CMake
 
-# Protoc is required by prost-build for warp-proto-apis generated crates.
+# Protoc is required by the warp_multi_agent_api build script.
 winget install -e --id Google.Protobuf
 Add-WinGetPackageCommandToPath -CommandName 'protoc' -PackageId 'Google.Protobuf'
 

@@ -302,7 +302,6 @@ fn render_tooltip(
     redaction: TooltipRedaction,
     appearance: &Appearance,
 ) -> Box<dyn Element> {
-    // Convert GridTooltipLink to shared TooltipLink
     let shared_links = tooltip_links.into_iter().map(|link| {
         let action = link.action;
         TooltipLink {

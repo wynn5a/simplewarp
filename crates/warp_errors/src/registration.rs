@@ -23,7 +23,6 @@ pub trait RegisteredError {}
 /// [`register_error!`] macro implementation.
 #[doc(hidden)]
 pub trait AnyErrorRegistration: Sync {
-    // Returns true if
     fn downcast_and_is_actionable(&self, error: &(dyn std::error::Error + 'static))
     -> Option<bool>;
 }

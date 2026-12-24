@@ -19,7 +19,6 @@ impl PromptSnapshot {
         let current_prompt_snapshot = current_prompt.snapshot();
         let current_prompt_on_click_snapshot = current_prompt.on_click_snapshot();
 
-        // Get base chip kinds from prompt configuration
         let all_chip_kinds = prompt.chip_kinds();
 
         // Re-sort current prompt snapshot so that it matches the order of elements in prompt

@@ -350,7 +350,6 @@ fn register_tests() -> HashMap<&'static str, BoxedBuilderFn> {
     register_test!(test_close_notebook_window);
     register_test!(test_backspace_inside_raw_mermaid_block_edits_text_without_removing_block);
 
-    // Workflow tests
     register_test!(test_open_workflow_in_pane);
 
     register_test!(test_block_filtering_keybinding);
@@ -428,7 +427,6 @@ fn register_tests() -> HashMap<&'static str, BoxedBuilderFn> {
     register_test!(test_rule_pane_opening);
     register_test!(test_undo_close_stack_timeout_cleanup);
 
-    // File tree tests
     register_test!(test_file_tree_opens_files_in_warp);
     register_test!(test_file_tree_open_in_new_pane);
     register_test!(test_file_tree_open_in_new_tab);
@@ -440,7 +438,6 @@ fn register_tests() -> HashMap<&'static str, BoxedBuilderFn> {
     register_test!(test_copy_current_path_copies_terminal_pwd);
     register_test!(test_copy_current_path_copies_code_editor_file_path);
 
-    // Go to Line tests
     register_test!(test_goto_line_dialog_open_close);
     register_test!(test_goto_line_jumps_to_line);
     register_test!(test_goto_line_with_column);
@@ -450,7 +447,6 @@ fn register_tests() -> HashMap<&'static str, BoxedBuilderFn> {
 
     // AI document tests
 
-    // Keyboard protocol tests
     register_test!(test_keyboard_protocol_disabled_shift_enter);
     register_test!(test_keyboard_protocol_enabled_shift_enter);
     register_test!(test_keyboard_protocol_enabled_shifted_symbol_uses_unshifted_keycode);

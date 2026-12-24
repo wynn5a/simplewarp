@@ -65,9 +65,6 @@ fn edit_text(text: String) {
 }
 
 fn style_text(text: String) {
-    // Disabled: random_style requires ModelHandle and ModelContext which are complex for benchmarks
-    // let mut seed = StdRng::seed_from_u64(50);
-    // buffer.random_style(EDIT_SAMPLE_SIZE, &mut seed, MAX_STYLE_TEXT_LENGTH, selection_model, ctx);
     App::test((), |mut app| async move {
         let (buffer, selection_model) = mock_buffer(text, &mut app);
         buffer.read(&app, |buffer, _| buffer.text().into_string());

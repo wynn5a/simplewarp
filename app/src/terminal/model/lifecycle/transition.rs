@@ -77,7 +77,7 @@ pub(in crate::terminal) enum LifecycleInput {
 
 /// Identifies a lifecycle input without retaining its input-specific evidence.
 ///
-/// Diagnostics use this bounded vocabulary so telemetry remains structured and non-UGC.
+/// Diagnostics use this bounded vocabulary so records remain structured and non-UGC.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(in crate::terminal) enum LifecycleInputKind {
     StartCommand,

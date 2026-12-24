@@ -69,8 +69,7 @@ pub enum ConversationRestorationInNewPaneType {
         active_conversation_id: Option<AIConversationId>,
     },
 
-    /// Load a conversation for the cloud conversation viewer or CLI.
-    /// The conversation has already been converted from ConversationData.
+    /// Load an existing conversation, already converted from ConversationData.
     Historical { conversation: AIConversation },
 
     /// Fork an existing conversation into this new pane.
@@ -166,7 +165,6 @@ pub struct AIBlockCreationParams {
     /// The exchange data used to process outputs for restoring code diffs, and dummy requested command blocks if command_block_index is None.
     pub exchange: AIAgentExchange,
     /// When true, uses the live (non-restored) appearance even though the block is restored.
-    /// Used for forked conversations and cloud conversation viewer.
     pub use_live_appearance: bool,
 
     /// Whether this block is being restored as part of conversation restoration on app startup.
@@ -312,7 +310,6 @@ impl TerminalView {
             });
         }
 
-        // Determine the active conversation id from the last AI block being restored
         let active_conversation_id = ai_block_params.last().map(|params| params.conversation_id);
         let is_restoring_on_startup = ai_block_params
             .last()
@@ -331,18 +328,16 @@ impl TerminalView {
         // (which is equivalent to _entering_ the agent view).
         if entry_behavior == RestoreConversationEntryBehavior::EnterRestoredConversation
             && !is_restoring_on_startup
+            && let Some(conversation_id) = active_conversation_id
         {
-            // Set agent pending state for follow-up if we have an active conversation
-            if let Some(conversation_id) = active_conversation_id {
-                let origin = AgentViewEntryOrigin::RestoreExistingConversation;
-                self.ai_context_model.update(ctx, |context_model, ctx| {
-                    context_model.set_pending_query_state_for_existing_conversation(
-                        conversation_id,
-                        origin,
-                        ctx,
-                    );
-                });
-            }
+            let origin = AgentViewEntryOrigin::RestoreExistingConversation;
+            self.ai_context_model.update(ctx, |context_model, ctx| {
+                context_model.set_pending_query_state_for_existing_conversation(
+                    conversation_id,
+                    origin,
+                    ctx,
+                );
+            });
         }
 
         // Track which conversations have had their agent view blocks inserted
@@ -415,7 +410,6 @@ impl TerminalView {
             prepare_conversation_block_restoration(&restored.ai_conversation, &mut model)
         };
 
-        // Calculate height for AI blocks
         let size_info = *self.size_info;
         let height = DEFAULT_AI_BLOCK_HEIGHT
             .into_pixels()
@@ -447,7 +441,6 @@ impl TerminalView {
             all_ai_block_params.push(params);
         }
 
-        // Restore action results from all exchanges
         let blocks_created = self.restore_conversations_from_block_params(
             all_ai_block_params,
             vec![restored],
@@ -470,8 +463,7 @@ impl TerminalView {
         conversation_restoration: ConversationRestorationInNewPaneType,
         ctx: &mut ViewContext<Self>,
     ) {
-        // We don't want blocks to appear as restored for forked conversations
-        // and conversations in the cloud conversation viewer.
+        // We don't want blocks to appear as restored for forked conversations.
         let use_live_appearance = conversation_restoration.should_use_live_appearance();
         let is_fork_conversation_in_new_pane = conversation_restoration.is_forked();
         let is_startup = conversation_restoration.is_startup();
@@ -492,7 +484,6 @@ impl TerminalView {
             _ => None,
         };
 
-        // Extract restored conversations from restoration type
         let restored_conversations: Vec<RestoredAIConversation> = match conversation_restoration {
             ConversationRestorationInNewPaneType::Startup { conversations, .. } => conversations
                 .into_iter()
@@ -518,16 +509,13 @@ impl TerminalView {
             conversation_ids
         );
 
-        // Calculate height for AI blocks
         let size_info = *self.size_info;
         let height = DEFAULT_AI_BLOCK_HEIGHT
             .into_pixels()
             .to_lines(size_info.cell_height_px());
 
-        // Construct list of AIBlockCreationParams before moving conversations into history model
         let mut all_exchanges_with_conversation_ids = Vec::new();
 
-        // Collect all exchanges from all conversations
         for restored in &restored_conversations {
             let conversation_id = restored.ai_conversation.id();
 
@@ -541,7 +529,6 @@ impl TerminalView {
         // Sort by timestamp to prepare for batch block index lookup
         all_exchanges_with_conversation_ids.sort_by_key(|(exchange, _)| exchange.start_time);
 
-        // Compute all block indices based on the restoration type
         let command_block_indices = {
             let terminal_model = self.model.lock();
             command_block_indices_for_exchanges(
@@ -552,7 +539,6 @@ impl TerminalView {
             )
         };
 
-        // Create AIBlockCreationParams with the computed indices
         let all_ai_block_params: Vec<AIBlockCreationParams> = all_exchanges_with_conversation_ids
             .into_iter()
             .zip(command_block_indices)
@@ -610,7 +596,6 @@ impl TerminalView {
 
         // If agent view was open before the session was saved, restore it
         if let Some(conversation_id) = active_conversation_id_to_restore {
-            // Check if the conversation was successfully restored
             let conversation_exists = BlocklistAIHistoryModel::handle(ctx)
                 .as_ref(ctx)
                 .conversation(&conversation_id)
@@ -672,7 +657,6 @@ impl TerminalView {
                 MessageItem::text("/open-repo")
             };
 
-        // Build the message from dir state
         let mut items: Vec<MessageItem> = Vec::new();
 
         match &restore_context_state {
@@ -757,11 +741,9 @@ impl TerminalView {
         };
 
         // We already early-return for empty `tasks` above, so the strict
-        // constructor is safe here and matches the other cloud-style entry
-        // points.
+        // constructor is safe here.
         match AIConversation::new_restored(conversation_id, tasks, Some(conversation_data)) {
             Ok(conversation) => {
-                // Use live appearance for cloud conversation viewer
                 self.restore_conversation_after_view_creation(
                     RestoredAIConversation::new(conversation),
                     true,
@@ -830,7 +812,6 @@ impl TerminalView {
             find_model.register_findable_rich_content_view(restored_block_clone);
         });
 
-        // Insert into block list if command_block_index is provided
         let is_agent_transcript_user_query =
             restored_block_view_handle.as_ref(ctx).has_user_input(ctx);
         let item = RichContentItem::new_with_agent_transcript_user_query(

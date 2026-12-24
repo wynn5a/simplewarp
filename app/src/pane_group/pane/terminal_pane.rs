@@ -15,7 +15,6 @@ use crate::ai::blocklist::{BlocklistAIHistoryEvent, BlocklistAIHistoryModel};
 use crate::ai::llms::LLMPreferences;
 use crate::app_state::{LeafContents, TerminalPaneSnapshot};
 use crate::code::buffer_location::LocalOrRemotePath;
-use crate::pane_group::Event::OpenConversationHistory;
 use crate::pane_group::{self, CodeSource, Direction, PaneGroup};
 use crate::persistence::{BlockCompleted, ModelEvent};
 use crate::session_management::SessionNavigationData;
@@ -162,7 +161,6 @@ impl PaneContent for TerminalPane {
         self.view
             .update(ctx, |view, ctx| view.set_focus_handle(focus_handle, ctx));
 
-        // Attach the initial terminal view in the stack.
         attach_terminal_view(&self.terminal_view(ctx), terminal_pane_id, ctx);
 
         // Subscribe to the pane stack to handle views being pushed/popped.
@@ -301,7 +299,6 @@ impl PaneContent for TerminalPane {
         let view = self.terminal_view(app).as_ref(app);
         let is_active = view.is_active_session(app);
 
-        // Capture the current input_config from the AI input model
         let current_input_config = view.input_config(app.as_ref());
 
         if view.model.lock().is_conversation_transcript_viewer() {
@@ -321,7 +318,6 @@ impl PaneContent for TerminalPane {
             let llm_model_override =
                 LLMPreferences::as_ref(app).get_base_llm_override(self.terminal_view(app).id());
 
-            // Collect all conversation IDs for this terminal view
             let conversation_ids_to_restore = BlocklistAIHistoryModel::as_ref(app)
                 .all_live_conversations_for_terminal_view(self.terminal_view(app).id())
                 .map(|conversation| conversation.id())
@@ -606,10 +602,6 @@ fn handle_terminal_view_event(
             Event::ToggleCodeReviewPane(arg) => {
                 ctx.emit(pane_group::Event::ToggleCodeReviewPane(arg.clone()));
             }
-            Event::FocusSession => {
-                group.focus_pane(terminal_pane_id.into(), true, ctx);
-                ctx.emit(pane_group::Event::FocusPaneGroup);
-            }
             Event::OpenWarpDriveObjectInPane(uid) => {
                 ctx.emit(pane_group::Event::OpenWarpDriveObjectInPane(uid.clone()));
             }
@@ -659,9 +651,6 @@ fn handle_terminal_view_event(
                 ctx.emit(pane_group::Event::FileUploadPasswordPending {
                     local_pane_id: terminal_pane_id,
                 });
-            }
-            Event::OpenConversationHistory => {
-                ctx.emit(OpenConversationHistory);
             }
             Event::FileUploadFinished(exit_code) => {
                 ctx.emit(pane_group::Event::FileUploadFinished {

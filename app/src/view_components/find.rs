@@ -46,7 +46,6 @@ pub const CASE_SENSITIVE_TOOLTIP: &str = "Case sensitive search";
 pub const FIND_WITHIN_BLOCK_TOOLTIP: &str = "Find in selected block";
 pub const FIND_PLACEHOLDER_TEXT: &str = "Find";
 
-// Moving FindEvent, FindModel implementations away from terminal/.
 pub enum FindEvent {
     /// Emitted a find run has been executed.
     RanFind,
@@ -612,7 +611,6 @@ impl<T: FindModel + Entity<Event = FindEvent> + 'static> View for Find<T> {
             .finish(),
         );
         find_row.add_child(
-            // down button
             Container::new(
                 Hoverable::new(self.button_mouse_states.match_down.clone(), |state| {
                     self.render_next_match_button(
@@ -632,7 +630,6 @@ impl<T: FindModel + Entity<Event = FindEvent> + 'static> View for Find<T> {
             .finish(),
         );
         find_row.add_child(
-            // up button
             Container::new(
                 Hoverable::new(self.button_mouse_states.match_up.clone(), |state| {
                     self.render_next_match_button(
@@ -652,7 +649,6 @@ impl<T: FindModel + Entity<Event = FindEvent> + 'static> View for Find<T> {
             .finish(),
         );
         find_row.add_child(
-            // close button
             Container::new(
                 Hoverable::new(self.button_mouse_states.close.clone(), |state| {
                     self.render_close_button(appearance, state.is_hovered(), editor_height)

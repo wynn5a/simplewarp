@@ -5,20 +5,10 @@ use warpui::{Entity, ModelContext, SingletonEntity};
 use crate::ai::harness_display;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct HarnessModelInfo {
-    pub id: String,
-    pub display_name: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reasoning_level: Option<String>,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct HarnessAvailability {
     pub harness: Harness,
     pub display_name: String,
     pub enabled: bool,
-    #[serde(default)]
-    pub available_models: Vec<HarnessModelInfo>,
 }
 
 /// There is no server to list harnesses in this build, so this is the only
@@ -28,7 +18,6 @@ fn default_harnesses() -> Vec<HarnessAvailability> {
         harness: Harness::Oz,
         display_name: harness_display::display_name(Harness::Oz).to_string(),
         enabled: true,
-        available_models: vec![],
     }]
 }
 

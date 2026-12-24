@@ -165,7 +165,6 @@ where
                 .get("enum_command")
                 .and_then(|v| v.as_str().map(|s| s.to_string()));
 
-            // If we don't have an enum name, default to a text argument
             match enum_name {
                 Some(enum_name) => ExportArgumentType::Enum {
                     enum_name,

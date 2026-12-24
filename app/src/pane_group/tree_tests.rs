@@ -9,26 +9,21 @@ fn test_split_pane_layout() {
     ];
     let mut root_pane = PaneData::new(panes[0]);
 
-    // Add a pane to the right.
     root_pane.split(panes[0], panes[1], Direction::Right);
     assert_eq!(root_pane.pane_ids(), vec![panes[0], panes[1]]);
 
-    // Insert a vertical (below) pane after the first pane.
     root_pane.split(panes[0], panes[2], Direction::Down);
     assert_eq!(root_pane.pane_ids(), vec![panes[0], panes[2], panes[1]]);
 
-    // Remove the last pane.
     root_pane.remove(panes[1]);
     assert_eq!(root_pane.pane_ids(), vec![panes[0], panes[2]]);
 
     let panes = [PaneId::dummy_pane_id(); 3];
     let mut root_pane = PaneData::new(panes[0]);
 
-    // Add a pane to the left.
     root_pane.split(panes[0], panes[1], Direction::Left);
     assert_eq!(root_pane.pane_ids(), vec![panes[1], panes[0]]);
 
-    // Add a pane above the first pane.
     root_pane.split(panes[0], panes[2], Direction::Up);
     assert_eq!(root_pane.pane_ids(), vec![panes[2], panes[0], panes[1]]);
 }

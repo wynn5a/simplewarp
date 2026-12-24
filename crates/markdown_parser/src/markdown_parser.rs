@@ -101,7 +101,6 @@ impl ListIndentationContext {
             reference_indentation_level
         };
 
-        // Add current line to stack
         self.indentation_stack.push((space_count, new_level));
 
         new_level
@@ -672,7 +671,6 @@ fn parse_table_separator<'a, E: ContextError<&'a str> + ParseError<&'a str>>(
 
     let (input, alignments) = many0(parse_separator_cell)(input)?;
 
-    // Must have at least one column
     if alignments.is_empty() {
         return Err(nom::Err::Error(make_error(input, ErrorKind::Verify)));
     }
@@ -916,7 +914,6 @@ fn strip_indentation_from_lines(lines: &[&str], indentation: usize) -> String {
         })
         .join("\n");
 
-    // Add trailing newline if we have content
     content.push('\n');
     content
 }
@@ -934,7 +931,6 @@ fn parse_code_block_line<'a, E: ContextError<&'a str> + ParseError<&'a str>>(
     input: &'a str,
     opening_fence_indent: usize,
 ) -> IResult<&'a str, &'a str, E> {
-    // Parse a line that is not a closing fence
     verify(parse_line, move |line: &str| {
         let line_indent = line.chars().take_while(|c| *c == ' ').count();
         let trimmed_line = line.trim_start();
@@ -1241,7 +1237,6 @@ fn parse_link_target<'a, E: ContextError<&'a str> + ParseError<&'a str>>(
         Whitespace(&'a str),
     }
 
-    // Parse the opening paren.
     let (input, _) = tag("(")(input)?;
 
     // Link destinations may be in pointy brackets, which allows whitespace.

@@ -74,10 +74,7 @@ pub struct FilterableDropdown<A: DropdownItemAction = ()> {
     menu_width: Option<f32>,
     vertical_margin: f32,
     top_bar_height: f32,
-    /// See `Dropdown::use_overlay_layer`. Mirrors the same opt-out for
-    /// `FilterableDropdown` callers (the orchestrate environment
-    /// picker) that need to render in the parent's Normal layer
-    /// instead of an overlay.
+    /// See `Dropdown::use_overlay_layer`.
     use_overlay_layer: bool,
     match_menu_width_to_top_bar: bool,
     _action_type: PhantomData<A>,
@@ -305,7 +302,7 @@ where
         }
     }
 
-    fn focus(&mut self, _delta: usize, ctx: &mut ViewContext<Self>) {
+    fn focus(&mut self, ctx: &mut ViewContext<Self>) {
         if self.is_expanded {
             ctx.focus(&self.filter_editor);
             ctx.notify();
@@ -696,7 +693,6 @@ where
 
     fn handle_action(&mut self, action: &DropdownAction, ctx: &mut ViewContext<Self>) {
         match action {
-            DropdownAction::Focus(delta) => self.focus(*delta, ctx),
             DropdownAction::Close => self.close(ctx),
             DropdownAction::SelectActionAndClose(action) => {
                 self.select_action_and_close(action.as_ref(), ctx)
@@ -716,7 +712,7 @@ where
 
     fn on_focus(&mut self, focus_ctx: &FocusContext, ctx: &mut ViewContext<Self>) {
         if focus_ctx.is_self_focused() && self.is_expanded {
-            self.focus(0, ctx)
+            self.focus(ctx)
         }
     }
 

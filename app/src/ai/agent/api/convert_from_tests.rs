@@ -164,7 +164,6 @@ fn transfer_control_tool_call_converts_to_action_message() {
                     action.action,
                     AIAgentActionType::TransferShellCommandControlToUser { reason }
                 );
-                assert!(action.requires_result);
             }
             other => panic!("Expected action message, got {other:?}"),
         },
@@ -212,7 +211,6 @@ fn a_remember_tool_call_is_an_action() {
             scope: MemoryScope::Global,
         }
     );
-    assert!(action.requires_result);
 }
 
 /// A tool result that `local_inference` stores in the task during a live session is not drawn a

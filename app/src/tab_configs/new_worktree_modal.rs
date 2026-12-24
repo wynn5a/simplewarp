@@ -192,7 +192,7 @@ impl NewWorktreeModal {
         editor
     }
 
-    /// Called by the workspace before making the modal visible.
+    /// Prepares the modal to be shown.
     pub fn on_open(&mut self, cwd: Option<PathBuf>, ctx: &mut ViewContext<Self>) {
         self.autogenerate_branch_name = true;
         self.selected_repo = None;
@@ -228,7 +228,7 @@ impl NewWorktreeModal {
         ctx.notify();
     }
 
-    /// Called by the workspace after the user adds a new repo via the folder picker.
+    /// Refreshes the repo picker and pre-selects the new path.
     pub fn on_new_repo_selected(&mut self, path: PathBuf, ctx: &mut ViewContext<Self>) {
         let path_str = path.to_string_lossy().to_string();
         self.selected_repo = Some(path_str);
@@ -354,7 +354,6 @@ impl View for NewWorktreeModal {
                 .finish()
             };
 
-            // X close icon
             let close_icon = ConstrainedBox::new(
                 warp_core::ui::Icon::X
                     .to_warpui_icon(theme.sub_text_color(theme.background()))
@@ -405,11 +404,9 @@ impl View for NewWorktreeModal {
             .with_main_axis_size(MainAxisSize::Min)
             .with_cross_axis_alignment(CrossAxisAlignment::Stretch);
 
-        // Repo picker
         body.add_child(Self::render_section_label("Select repository", appearance));
         body.add_child(ChildView::new(&self.repo_picker).finish());
 
-        // Branch picker (with gap)
         body.add_child(
             Container::new(Self::render_section_label("Select branch", appearance))
                 .with_margin_top(SECTION_GAP)
@@ -417,7 +414,6 @@ impl View for NewWorktreeModal {
         );
         body.add_child(ChildView::new(&self.branch_picker).finish());
 
-        // Checkbox
         let checkbox_label_color = theme.sub_text_color(theme.background());
         // Figma: 16px outer, 12px inner container, rounded 1.333px,
         // checked state: accent background, white checkmark.

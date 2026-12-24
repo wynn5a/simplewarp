@@ -123,7 +123,6 @@ impl InlineDiffView {
 
         self.backing_file_id = Some(file_id);
 
-        // Subscribe to FileModel events for this file.
         ctx.subscribe_to_model(&file_model, move |_me, _file_model, event, ctx| {
             if file_id == event.file_id() {
                 match event {

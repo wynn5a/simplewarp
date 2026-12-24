@@ -8,8 +8,6 @@ exclude = ["test_data/*",]
 publish.workspace = true
 license.workspace = true
 
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
-
 [features]
 test-util = []
 
@@ -56,8 +54,6 @@ vim.workspace = true
 imara-diff = "0.2"
 
 [dev-dependencies]
-rust-embed.workspace = true
-enclose = "1.1.8"
 env_logger.workspace = true
 sum_tree = { workspace = true, features = ["test-util"] }
 warp_core = { workspace = true, features = ["test-util"] }

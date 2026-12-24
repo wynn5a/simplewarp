@@ -20,7 +20,6 @@ impl TabStops {
         }
     }
 
-    /// Remove all tabstops.
     #[inline]
     pub fn clear_all(&mut self) {
         unsafe {

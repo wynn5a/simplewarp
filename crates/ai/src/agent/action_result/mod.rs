@@ -69,30 +69,6 @@ impl Display for ReadFilesFailedFile {
     }
 }
 
-impl AIAgentActionResultType {
-    /// Returns the effective command string for command-related results, if any.
-    ///
-    /// This is used by UIs (e.g. requested command views) that want to display the
-    /// final executed command rather than the original suggestion.
-    pub fn command_str(&self) -> Option<&str> {
-        match self {
-            AIAgentActionResultType::RequestCommandOutput(
-                RequestCommandOutputResult::Completed { command, .. },
-            )
-            | AIAgentActionResultType::RequestCommandOutput(
-                RequestCommandOutputResult::LongRunningCommandSnapshot { command, .. },
-            )
-            | AIAgentActionResultType::ReadShellCommandOutput(
-                ReadShellCommandOutputResult::CommandFinished { command, .. },
-            )
-            | AIAgentActionResultType::ReadShellCommandOutput(
-                ReadShellCommandOutputResult::LongRunningCommandSnapshot { command, .. },
-            ) => Some(command.as_str()),
-            _ => None,
-        }
-    }
-}
-
 impl Display for AIAgentActionResultType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -661,7 +637,6 @@ impl Display for FileGlobResult {
     }
 }
 
-// The result of a v2 file globbing operation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FileGlobV2Result {
     Success {
@@ -692,7 +667,6 @@ impl Display for FileGlobV2Result {
     }
 }
 
-// A match of a single file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FileGlobV2Match {
     pub file_path: String,
@@ -715,11 +689,7 @@ impl Display for CallMCPToolResult {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             CallMCPToolResult::Success { result } => {
-                write!(
-                    f,
-                    "MCP tool call completed: [{result:?}]",
-                    // results.iter().format(", ")
-                )
+                write!(f, "MCP tool call completed: [{result:?}]")
             }
             CallMCPToolResult::Error(error) => write!(f, "MCP tool call error: {error}"),
             CallMCPToolResult::Cancelled => write!(f, "MCP tool call cancelled"),

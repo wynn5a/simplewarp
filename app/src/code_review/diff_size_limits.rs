@@ -53,17 +53,12 @@ pub enum UnrenderableReason {
     /// The diff/patch itself is too large to render performantly (computed
     /// locally from the patch via [`compute_diff_size`]).
     DiffTooLarge,
-    /// The base file content was withheld because it exceeded the per-file wire
-    /// budget ([`MAX_DIFF_SIZE`]). Only produced when serializing a diff for a
-    /// remote subscriber.
-    FileTooLarge,
 }
 
 impl fmt::Display for UnrenderableReason {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::DiffTooLarge => write!(f, "Diff is too large to render"),
-            Self::FileTooLarge => write!(f, "File is too large to render"),
         }
     }
 }

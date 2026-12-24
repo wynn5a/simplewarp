@@ -116,8 +116,7 @@ impl CloudModel {
         (sync_ids_and_types, count)
     }
 
-    /// Update an object in the cloud model as part of a local user edit. This should not be used
-    /// for updates received from the server.
+    /// Update an object in the cloud model as part of a local user edit.
     pub fn update_object_from_edit<K, M>(
         &mut self,
         model: M,

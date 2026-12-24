@@ -83,9 +83,7 @@ impl PrivacyPageView {
     pub fn new(ctx: &mut ViewContext<PrivacyPageView>) -> Self {
         let privacy_settings_handle = PrivacySettings::handle(ctx);
         ctx.observe(&privacy_settings_handle, |_, _, ctx| {
-            // It is possible that PrivacySettings are updated without an interaction in this view
-            // (e.g. if the server response fetching settings to be synced is received after the
-            // view is opened), so notify the view if the model is updated.
+            // `PrivacySettings` can change without an interaction in this view.
             ctx.notify();
         });
         ctx.observe(&privacy_settings_handle, Self::update_button_states);
@@ -233,7 +231,6 @@ impl PrivacyPageView {
     }
 
     fn queue_regex_removal(&mut self, idx: usize, ctx: &mut ViewContext<Self>) {
-        // Check if this removal is already pending
         if self.pending_regex_removals.contains(&idx) {
             return;
         }
@@ -242,7 +239,6 @@ impl PrivacyPageView {
             timer.abort();
         }
 
-        // Add to pending set
         self.pending_regex_removals.insert(idx);
         ctx.notify();
 
@@ -686,7 +682,6 @@ impl SecretRedactionWidget {
         if !recommended_regexes.is_empty() {
             column.add_child(self.horizontal_divider(appearance));
 
-            // Add the "Recommended" header with "Add all" button
             column.add_child(
                 Container::new(
                     Flex::row()
@@ -854,7 +849,6 @@ impl SettingsWidget for SecretRedactionWidget {
             );
 
         if *safe_mode_settings.safe_mode_enabled {
-            // Add the secret display mode dropdown
             let label = super::settings_page::render_dropdown_item_label(
                 "Secret visual redaction mode".to_string(),
                 None,
@@ -862,7 +856,6 @@ impl SettingsWidget for SecretRedactionWidget {
                 appearance,
             );
 
-            // Create left column with label and description
             let left_content = Flex::column()
                 .with_child(label)
                 .with_child(
@@ -887,7 +880,6 @@ impl SettingsWidget for SecretRedactionWidget {
                 )
                 .finish();
 
-            // Create the horizontal row with left content and dropdown
             let dropdown_row = Flex::row()
                 .with_cross_axis_alignment(CrossAxisAlignment::Start)
                 .with_child(
@@ -909,7 +901,6 @@ impl SettingsWidget for SecretRedactionWidget {
                     .finish(),
             );
 
-            // User regexes section
             column.add_child(
                 Flex::row()
                     .with_cross_axis_alignment(CrossAxisAlignment::Start)

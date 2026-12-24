@@ -211,7 +211,7 @@ fn object_id_dedup_then_cap() {
 }
 
 #[test]
-fn manual_dismiss_and_clear_paths_unchanged() {
+fn manual_dismiss_path_unchanged() {
     App::test((), |mut app| async move {
         let stack = stack_handle(&mut app);
         let uuid = stack.update(&mut app, |stack, ctx| {
@@ -220,9 +220,6 @@ fn manual_dismiss_and_clear_paths_unchanged() {
         });
         stack.update(&mut app, |stack, ctx| {
             stack.dismiss_toast_by_uuid(&uuid, ctx);
-            assert!(stack.toasts.is_empty());
-            stack.add_persistent_toast(toast("clear me"), ctx);
-            stack.clear_toasts(ctx);
             assert!(stack.toasts.is_empty());
         });
     });

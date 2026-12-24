@@ -185,7 +185,6 @@ impl SearchItemIcon for BindingGroup {
             Self::Close => Icon::X,
             Self::Navigation => Icon::Navigation,
             Self::Workflow => Icon::Workflow,
-            Self::Notebooks => Icon::Notebook,
             Self::Folders => Icon::Folder,
             Self::KeyboardShortcuts => Icon::Keyboard,
             Self::Notifications => Icon::Bell,
@@ -205,12 +204,6 @@ impl SearchItemIcon for BindingGroup {
             | Self::Notifications => appearance.theme().foreground().into_solid(),
             Self::WarpAi => appearance.theme().foreground().into_solid(),
             Self::Workflow => warp_drive_icon_color(appearance, DriveObjectType::Workflow),
-            Self::Notebooks => warp_drive_icon_color(
-                appearance,
-                DriveObjectType::Notebook {
-                    is_ai_document: false,
-                },
-            ),
             Self::EnvVarCollection => {
                 warp_drive_icon_color(appearance, DriveObjectType::EnvVarCollection)
             }
@@ -219,7 +212,6 @@ impl SearchItemIcon for BindingGroup {
 }
 
 pub(crate) mod styles {
-    /// Total height of the search item.
     pub const SEARCH_ITEM_HEIGHT: f32 = 40.;
 
     /// Margin between the right-side of the element and the end of the keybinding.

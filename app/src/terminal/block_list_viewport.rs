@@ -188,7 +188,6 @@ pub enum FindMatchScrollLocation {
 pub enum ScrollPositionUpdate {
     AfterCommandExecutionStarted,
     AfterRichBlockInserted,
-    AfterRichBlockUpdated,
     AfterKeydownOnTerminal,
     AfterTypedCharacters,
     AfterWriteUserBytesToPty,
@@ -222,10 +221,6 @@ pub enum ScrollPositionUpdate {
         row: Lines,
     },
     ScrollToFindMatchIfNotVisible(FindMatchScrollLocation),
-    ScrollToTopOfBlockWithBuffer {
-        block_index: BlockIndex,
-        buffer_lines: Lines,
-    },
     ScrollToTopOfRichContent {
         index: TotalIndex,
     },
@@ -759,8 +754,7 @@ impl<'a> ViewportState<'a> {
             }
             // When a rich block is inserted, we make the same scroll change
             // as we would when a command is executed (i.e. scroll to end).
-            ScrollPositionUpdate::AfterRichBlockInserted
-            | ScrollPositionUpdate::AfterRichBlockUpdated => {
+            ScrollPositionUpdate::AfterRichBlockInserted => {
                 // If the user has scrolled to some fixed position, check the autoscroll behavior
                 // before overriding it and scrolling to the end.
                 if self.rich_block_autoscroll_behavior != AutoscrollBehavior::Always
@@ -879,10 +873,6 @@ impl<'a> ViewportState<'a> {
                 block_index,
                 offset_from_block_top,
             } => self.adjust_scroll_after_filter_clear(block_index, offset_from_block_top),
-            ScrollPositionUpdate::ScrollToTopOfBlockWithBuffer {
-                block_index,
-                buffer_lines,
-            } => self.scroll_position_at_top_of_block_with_buffer(block_index, buffer_lines),
             ScrollPositionUpdate::ScrollToTopOfRichContent { index } => {
                 let (top, _) = self.rich_content_scroll_bounds(index);
                 let scroll_top = top.max(Lines::zero()).min(self.max_scroll_top_in_lines());

@@ -17,7 +17,6 @@ pub struct DirectoryFetcher {
     cached_files: Vec<DirectoryItem>,
     /// Session context for async operations (required for directory fetching)
     session_context: Option<SessionContext>,
-    /// Handle to the fetch operation
     fetch_handle: Option<SpawnedFutureHandle>,
 }
 
@@ -55,7 +54,6 @@ impl DirectoryFetcher {
             return;
         }
 
-        // Always use async method - SessionContext works for both local and remote sessions
         match self.session_context.clone() {
             Some(session_ctx) => {
                 let dir_path = self.current_directory.clone();
@@ -73,7 +71,6 @@ impl DirectoryFetcher {
                 ctx.emit(DirectoryFetcherEvent::FetchStarted);
             }
             _ => {
-                // If no session context, we can't fetch directory contents
                 log::warn!("No SessionContext available for directory fetching");
                 ctx.emit(DirectoryFetcherEvent::FetchCompleted { success: false });
                 ctx.notify();
@@ -86,7 +83,6 @@ impl DirectoryFetcher {
         session_context: &SessionContext,
         dir_path: &str,
     ) -> Vec<DirectoryItem> {
-        // Convert the directory path to TypedPathBuf, expanding ~ if needed
         let expanded_path = shellexpand::tilde(dir_path).into_owned();
         let typed_path = if expanded_path != dir_path {
             TypedPathBuf::from(expanded_path)
@@ -98,14 +94,12 @@ impl DirectoryFetcher {
         // than serving the possibly-stale entry from the shared `SessionContext` cache.
         let entries = session_context.refresh_directory_entries(typed_path).await;
 
-        // Convert EngineDirEntry to GenericMenuItem, filtering out hidden files
         let mut items: Vec<DirectoryItem> = entries
             .iter()
-            .filter(|entry| !entry.is_hidden()) // Skip hidden files (starting with '.')
+            .filter(|entry| !entry.is_hidden())
             .map(engine_entry_to_menu_item)
             .collect();
 
-        // Sort: directories first, then text files, then other files, all alphabetically within their groups
         sort_menu_items(&mut items);
         items
     }
@@ -117,7 +111,6 @@ impl DirectoryFetcher {
         ctx: &mut ModelContext<Self>,
     ) {
         if let Some(handle) = self.fetch_handle.take() {
-            // Cancel the fetch operation if it's in progress
             handle.abort();
         }
 
@@ -125,7 +118,6 @@ impl DirectoryFetcher {
         self.refetch_directory(ctx);
     }
 
-    /// Get the cached directory files
     pub fn cached_files(&self) -> &[DirectoryItem] {
         &self.cached_files
     }
@@ -183,16 +175,14 @@ impl GenericMenuItem for DirectoryItem {
 
 /// Sort menu items: directories first, then text files, then other files, all alphabetically within their groups
 fn sort_menu_items(items: &mut [DirectoryItem]) {
-    items.sort_by(|a, b| {
-        match (&a.directory_type, &b.directory_type) {
-            (DirectoryType::Directory, DirectoryType::TextFile)
-            | (DirectoryType::Directory, DirectoryType::OtherFile) => Ordering::Less,
-            (DirectoryType::TextFile, DirectoryType::Directory)
-            | (DirectoryType::OtherFile, DirectoryType::Directory) => Ordering::Greater,
-            (DirectoryType::TextFile, DirectoryType::OtherFile) => Ordering::Less,
-            (DirectoryType::OtherFile, DirectoryType::TextFile) => Ordering::Greater,
-            _ => a.name.cmp(&b.name), // Same type, sort alphabetically
-        }
+    items.sort_by(|a, b| match (&a.directory_type, &b.directory_type) {
+        (DirectoryType::Directory, DirectoryType::TextFile)
+        | (DirectoryType::Directory, DirectoryType::OtherFile) => Ordering::Less,
+        (DirectoryType::TextFile, DirectoryType::Directory)
+        | (DirectoryType::OtherFile, DirectoryType::Directory) => Ordering::Greater,
+        (DirectoryType::TextFile, DirectoryType::OtherFile) => Ordering::Less,
+        (DirectoryType::OtherFile, DirectoryType::TextFile) => Ordering::Greater,
+        _ => a.name.cmp(&b.name),
     });
 }
 

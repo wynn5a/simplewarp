@@ -24,7 +24,6 @@ pub struct RepoSearchItem {
 }
 
 fn repo_display_name(repo_path: &Path) -> String {
-    // Try to create a relative path from the user's home directory
     dirs::home_dir()
         .and_then(|home| repo_path.strip_prefix(&home).ok())
         .map(|relative_path| format!("~/{}", relative_path.display()))

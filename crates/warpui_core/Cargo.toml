@@ -87,7 +87,6 @@ tokio = { workspace = true, features = ["rt-multi-thread"] }
 [dev-dependencies]
 command = { workspace = true, features = ["test-util"] }
 concat-idents.workspace = true
-tempfile = "3.2.0"
 ctor = "0.1.19"
 rust-embed.workspace = true
 simplelog.workspace = true

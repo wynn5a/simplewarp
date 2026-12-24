@@ -31,7 +31,6 @@ fn is_gfm_table_separator_row(row: &str) -> bool {
     }
 
     let mut contains_separator_cell = false;
-    // Split row into individual cells.
     for cell in trimmed.split('|').map(|c| c.trim()) {
         if cell.is_empty() {
             continue;

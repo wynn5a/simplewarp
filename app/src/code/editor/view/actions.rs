@@ -1050,12 +1050,10 @@ impl TypedActionView for CodeEditorView {
                     .wrapper_state_handle
                     .record_clicked_range(line_range.clone());
 
-                // Emit event for parent to handle adding context
                 ctx.emit(CodeEditorEvent::DiffHunkContextAdded {
                     line_range: line_range.clone(),
                 });
 
-                // Notify to re-render and hide the button
                 ctx.notify();
             }
             RevertDiffHunk { line_range } => {
@@ -1071,10 +1069,8 @@ impl TypedActionView for CodeEditorView {
                     model.reverse_diff_by_index(hunk_index, ctx);
                 });
 
-                // Emit event for parent to handle
                 ctx.emit(CodeEditorEvent::DiffReverted);
 
-                // Notify to re-render
                 ctx.notify();
             }
             NewCommentOnLine { line: line_info } => {

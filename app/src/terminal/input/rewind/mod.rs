@@ -1,5 +1,4 @@
 //! Inline menu for selecting rewind points in a conversation.
-//! Used by the `/rewind` slash command to let users select which point to rewind to.
 
 mod data_source;
 mod search_item;

@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::convert::TryInto;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -53,9 +53,9 @@ use super::block_list::{
 use super::model::{
     self, AI_DOCUMENT_PANE_KIND, AI_FACT_PANE_KIND, ActiveMCPServer, CODE_PANE_KIND,
     ENV_VAR_COLLECTION_PANE_KIND, EXECUTION_PROFILE_EDITOR_PANE_KIND, MCP_SERVER_PANE_KIND,
-    MCPEnvironmentVariables, NOTEBOOK_PANE_KIND, NewActiveMCPServer, NewApp, NewCommand, NewTab,
-    NewTabGroup, NewWindow, NewWorkspaceMetadata, Project, SETTINGS_PANE_KIND, TERMINAL_PANE_KIND,
-    Tab, TabGroup, WORKFLOW_PANE_KIND, Window, WorkspaceMetadata as WorkspaceMetadataModel,
+    NOTEBOOK_PANE_KIND, NewActiveMCPServer, NewApp, NewCommand, NewTab, NewTabGroup, NewWindow,
+    NewWorkspaceMetadata, Project, SETTINGS_PANE_KIND, TERMINAL_PANE_KIND, Tab, TabGroup,
+    WORKFLOW_PANE_KIND, Window, WorkspaceMetadata as WorkspaceMetadataModel,
 };
 use super::{
     BlockCompleted, FinishedCommandMetadata, ModelEvent, PersistedData, StartedCommandMetadata,
@@ -83,9 +83,7 @@ use crate::persistence::block_list::{
     get_all_restored_blocks, process_ai_queries_for_nld_history_match,
     process_ai_queries_for_uparrow_prompt, read_recent_ai_queries,
 };
-use crate::persistence::model::{
-    CODE_REVIEW_PANE_KIND, GET_STARTED_PANE_KIND, NewPersistedObjectAction, ProjectRules,
-};
+use crate::persistence::model::{CODE_REVIEW_PANE_KIND, GET_STARTED_PANE_KIND, ProjectRules};
 use crate::server::ids::{ClientId, HashableId, SyncId};
 use crate::settings_view::SettingsSection;
 use crate::suggestions::ignored_suggestions_model::SuggestionType;
@@ -94,10 +92,6 @@ use crate::terminal::ShellLaunchData;
 use crate::terminal::history::PersistedCommand;
 use crate::themes::theme::AnsiColorIdentifier;
 use crate::workspace::tab_group::TabGroupId;
-
-diesel::define_sql_function! {
-    fn json_extract(target: diesel::sql_types::Text, path: diesel::sql_types::Text) -> diesel::sql_types::Text;
-}
 
 // Choose a power of 2 that seems to be a reasonable upper bound for how many
 // events to queue.
@@ -449,9 +443,6 @@ fn handle_model_event(event: ModelEvent, connection: &mut SqliteConnection) -> a
         ModelEvent::UpsertProject { project } => {
             save_project(connection, project).context("error upserting project")
         }
-        ModelEvent::DeleteProject { path } => {
-            delete_project(connection, &path).context("error deleting project")
-        }
         ModelEvent::UpdateObjectMetadata { id, metadata } => {
             update_object_metadata(connection, id, metadata).context("error updating metadata")
         }
@@ -463,11 +454,6 @@ fn handle_model_event(event: ModelEvent, connection: &mut SqliteConnection) -> a
         }
         ModelEvent::InsertObjectAction { object_action } => {
             insert_object_action(connection, object_action).context("error inserting object action")
-        }
-        ModelEvent::SyncObjectActions {
-            actions_to_sync: objects_to_sync,
-        } => {
-            sync_object_actions(connection, objects_to_sync).context("error syncing object actions")
         }
         ModelEvent::UpsertAIQuery { query } => {
             upsert_ai_query(connection, query).context("error upserting AI query")
@@ -497,15 +483,6 @@ fn handle_model_event(event: ModelEvent, connection: &mut SqliteConnection) -> a
                 .map_err(anyhow::Error::from)
                 .context("error deleting multi-agent conversation")
         }
-        ModelEvent::UpsertMCPServerEnvironmentVariables {
-            mcp_server_uuid,
-            environment_variables,
-        } => upsert_mcp_server_environment_variables(
-            connection,
-            mcp_server_uuid,
-            environment_variables,
-        )
-        .context("error upserting mcp server mcp_environment variables"),
         ModelEvent::UpsertProjectRules { project_rule_paths } => {
             upsert_project_rules(connection, project_rule_paths)
                 .context("error upserting project rules")
@@ -528,9 +505,6 @@ fn handle_model_event(event: ModelEvent, connection: &mut SqliteConnection) -> a
         } => upsert_mcp_server_installation(connection, mcp_server_installation),
         ModelEvent::DeleteMCPServerInstallations { installation_uuids } => {
             delete_mcp_server_installations(connection, installation_uuids)
-        }
-        ModelEvent::DeleteMCPServerInstallationsByTemplateUuid { template_uuid } => {
-            delete_mcp_server_installations_by_template_uuid(connection, template_uuid)
         }
         ModelEvent::UpdateMCPInstallationRunning {
             installation_uuid,
@@ -606,7 +580,6 @@ fn deduplicate_events(events: Vec<ModelEvent>) -> Vec<ModelEvent> {
     }
 }
 
-// Used in the save_app_state function to help make the code more readable.
 struct SaveAppStateNodeTraversal<'a> {
     node: &'a PaneNodeSnapshot,
     flex: Option<f32>,
@@ -617,7 +590,6 @@ struct SaveAppStateNodeTraversal<'a> {
 // Does so in a transaction so we're never in a partial state.
 fn save_app_state(conn: &mut SqliteConnection, app_state: &AppState) -> Result<()> {
     conn.transaction::<(), Error, _>(|conn| {
-        // Remove old app state
         diesel::delete(schema::app::dsl::app).execute(conn)?;
         diesel::delete(schema::terminal_panes::dsl::terminal_panes).execute(conn)?;
         diesel::delete(schema::notebook_panes::dsl::notebook_panes).execute(conn)?;
@@ -868,7 +840,6 @@ fn save_app_state(conn: &mut SqliteConnection, app_state: &AppState) -> Result<(
             .values(new_app)
             .execute(conn)?;
 
-        // Save active MCP servers
         let active_mcp_servers: Vec<NewActiveMCPServer> = app_state
             .running_mcp_servers
             .iter()
@@ -1014,7 +985,6 @@ fn save_pane_state(
                 .values(code)
                 .execute(conn)?;
 
-            // Write ordered tab rows.
             for (tab_idx, tab) in tabs.iter().enumerate() {
                 let tab_row = model::NewCodePaneTab {
                     code_pane_id: id,
@@ -1229,7 +1199,6 @@ fn upsert_workspace_language_server(
     use schema::workspace_metadata::dsl::*;
     let path_string = workspace_path.to_string_lossy().to_string();
 
-    // Try to find existing workspace
     let metadata = workspace_metadata
         .filter(repo_path.eq(&path_string))
         .first::<WorkspaceMetadataModel>(conn)
@@ -1250,12 +1219,10 @@ fn upsert_workspace_language_server(
     let enablement_str = serde_json::to_string(&enablement)?;
 
     if let Some(existing_record) = existing {
-        // Update existing record
         diesel::update(workspace_language_server.find(existing_record.id))
             .set(enabled.eq(enablement_str))
             .execute(conn)?;
     } else {
-        // Insert new record
         let new_language_server = model::NewWorkspaceLanguageServer {
             workspace_id: ws_id,
             language_server_name: server_name,
@@ -1299,14 +1266,6 @@ fn get_all_projects(conn: &mut SqliteConnection) -> Result<Vec<Project>, diesel:
         .load_iter::<Project, DefaultLoadingMode>(conn)?
         .filter_map(|item| item.ok())
         .collect_vec())
-}
-
-fn delete_project(conn: &mut SqliteConnection, project_path: &str) -> Result<()> {
-    use schema::projects::dsl::*;
-
-    diesel::delete(projects.filter(path.eq(project_path))).execute(conn)?;
-
-    Ok(())
 }
 
 fn get_all_project_rules(
@@ -1353,7 +1312,6 @@ fn upsert_project_rules(
 fn delete_project_rules(conn: &mut SqliteConnection, rules_paths: Vec<PathBuf>) -> Result<()> {
     use schema::project_rules::dsl::*;
 
-    // Convert PathBuf to String for comparison
     let path_strings: Vec<String> = rules_paths
         .into_iter()
         .map(|p| p.to_string_lossy().to_string())
@@ -1465,20 +1423,6 @@ fn delete_mcp_server_installations(conn: &mut SqliteConnection, uuids: Vec<Uuid>
     Ok(())
 }
 
-fn delete_mcp_server_installations_by_template_uuid(
-    conn: &mut SqliteConnection,
-    target_template_uuid: Uuid,
-) -> Result<()> {
-    use schema::mcp_server_installations::dsl::*;
-
-    diesel::delete(mcp_server_installations.filter(
-        json_extract(templatable_mcp_server, "$.uuid").eq(target_template_uuid.to_string()),
-    ))
-    .execute(conn)?;
-
-    Ok(())
-}
-
 fn get_mcp_servers_to_restore(
     conn: &mut SqliteConnection,
 ) -> Result<Vec<Uuid>, diesel::result::Error> {
@@ -1571,7 +1515,6 @@ fn upsert_generic_string_objects(
     upsert_generic_string_object_rows(conn, objects)
 }
 
-/// Parse conversation IDs from JSON string.
 fn parse_conversation_ids(ids_json: &Option<String>) -> Vec<AIConversationId> {
     let Some(ids_str) = ids_json.as_ref() else {
         return vec![];
@@ -2052,7 +1995,6 @@ fn read_sqlite_data(conn: &mut SqliteConnection) -> Result<PersistedData, Error>
 
         let restored_blocks = get_all_restored_blocks(conn)?;
 
-        // Load active MCP servers from database
         let running_mcp_servers = load_active_mcp_servers(conn)?;
 
         log::info!(
@@ -2105,7 +2047,7 @@ fn read_sqlite_data(conn: &mut SqliteConnection) -> Result<PersistedData, Error>
 
     let object_actions: Vec<ObjectAction> = schema::object_actions::dsl::object_actions
         .load_iter::<model::PersistedObjectAction, DefaultLoadingMode>(conn)?
-        .filter_map(|object_action| object_action.ok()) // parse into PersistedObjectAction
+        .filter_map(|object_action| object_action.ok())
         .filter_map(|action| object_action_from_persisted(action).ok())
         .collect();
 
@@ -2211,26 +2153,6 @@ fn update_finished_command(
     })
 }
 
-fn upsert_mcp_server_environment_variables(
-    conn: &mut SqliteConnection,
-    mcp_server_uuid: Vec<u8>,
-    environment_variables: String,
-) -> Result<(), Error> {
-    conn.transaction::<(), Error, _>(|conn| {
-        let env_vars = MCPEnvironmentVariables {
-            mcp_server_uuid,
-            environment_variables,
-        };
-        diesel::insert_into(schema::mcp_environment_variables::dsl::mcp_environment_variables)
-            .values(&env_vars)
-            .on_conflict(schema::mcp_environment_variables::dsl::mcp_server_uuid)
-            .do_update()
-            .set(&env_vars)
-            .execute(conn)?;
-        Ok(())
-    })
-}
-
 fn load_active_mcp_servers(conn: &mut SqliteConnection) -> Result<Vec<uuid::Uuid>, Error> {
     use schema::active_mcp_servers::dsl::*;
 
@@ -2290,34 +2212,6 @@ fn insert_object_action(
     conn.transaction::<(), Error, _>(|conn| {
         diesel::insert_into(schema::object_actions::dsl::object_actions)
             .values(action)
-            .execute(conn)?;
-        Ok(())
-    })
-}
-
-fn sync_object_actions(
-    conn: &mut SqliteConnection,
-    actions_to_sync: Vec<ObjectAction>,
-) -> Result<(), Error> {
-    use schema::object_actions::dsl::*;
-
-    let ids_to_delete: HashSet<String> =
-        HashSet::from_iter(actions_to_sync.iter().map(|a| a.hashed_sqlite_id.clone()));
-    // Insert the new ones
-    let new_actions: Vec<NewPersistedObjectAction> = actions_to_sync
-        .iter()
-        .map(|a| new_persisted_object_action_from_object_action(a.clone()))
-        .collect();
-    conn.transaction::<(), Error, _>(|conn| {
-        // Erase all the actions that currently have this object ID
-        for hashed_sqlite_id in ids_to_delete {
-            diesel::delete(object_actions.filter(hashed_object_id.eq(hashed_sqlite_id)))
-                .execute(conn)?;
-        }
-
-        // Insert the new ones
-        diesel::insert_into(schema::object_actions::dsl::object_actions)
-            .values(new_actions)
             .execute(conn)?;
         Ok(())
     })

@@ -174,7 +174,6 @@ impl LocalShellState {
                     move |me, result, _ctx| {
                         let path = result.ok();
 
-                        // Notify all waiting receivers
                         if let LocalShellState::Loaded(local_shell) = me
                             && let InteractiveEnvState::Pending { waiters } = std::mem::replace(
                                 &mut local_shell.interactive_env_state,
@@ -281,7 +280,6 @@ async fn capture_interactive_shell_env(
     #[cfg(not(unix))]
     let mut command = Command::new(&shell_path);
 
-    // Add shell-specific flags for interactive login shell
     match shell_type {
         ShellType::Bash | ShellType::Zsh => {
             // -i: interactive (sources .zshrc/.bashrc)

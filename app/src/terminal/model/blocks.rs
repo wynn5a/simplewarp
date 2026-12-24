@@ -15,7 +15,7 @@ use warp_terminal::model::{KeyboardModes, KeyboardModesApplyBehavior};
 use warpui::r#async::executor::Background;
 use warpui::color::ColorU;
 use warpui::units::{IntoLines, IntoPixels, Lines};
-use warpui::{AppContext, EntityId, ViewHandle, record_trace_event};
+use warpui::{EntityId, record_trace_event};
 
 use super::ansi::{Handler, InputBufferValue};
 use super::block::{BlockId, BlockSize, BlockState, SerializedAIMetadata};
@@ -31,7 +31,7 @@ use super::selection::ScrollDelta;
 use super::terminal_model::RangeInModel;
 use crate::ai::agent::AIAgentActionId;
 use crate::ai::agent::conversation::AIConversationId;
-use crate::ai::blocklist::{AIBlock, SerializedBlockListItem};
+use crate::ai::blocklist::SerializedBlockListItem;
 use crate::terminal::block_filter::BlockFilterQuery;
 use crate::terminal::block_list_element::GridType;
 use crate::terminal::event::Event::{AfterBlockCompleted, TerminalClear};
@@ -374,8 +374,6 @@ pub struct BlockList {
 
     transcript_scope: TranscriptScope,
     active_conversation_context: Option<ActiveConversationContext>,
-
-    is_executing_oz_environment_startup_commands: bool,
 }
 
 #[cfg(debug_assertions)]
@@ -667,7 +665,6 @@ impl BlockList {
             is_inverted,
             transcript_scope: TranscriptScope::Terminal,
             active_conversation_context: None,
-            is_executing_oz_environment_startup_commands: false,
         }
     }
 
@@ -814,7 +811,6 @@ impl BlockList {
         self.finish_background_block();
         let mut new_sum_tree = SumTree::new();
 
-        // Remove all gaps from the sum tree.
         for block in self.block_heights.cursor::<TotalIndex, ()>() {
             if !matches!(block, BlockHeightItem::Gap(_)) {
                 new_sum_tree.push(*block);
@@ -1164,10 +1160,8 @@ impl BlockList {
             // The index of the inserted item will be the count before insertion.
             let insertion_index = TotalIndex(prefix.summary().total_count);
 
-            // Add the new item.
             prefix.push(item);
 
-            // Push back the rest of the tree.
             prefix.push_tree(cursor.suffix());
 
             (prefix, insertion_index)
@@ -1190,47 +1184,6 @@ impl BlockList {
         self.event_proxy.send_wakeup_event();
 
         inserted_index
-    }
-
-    pub fn is_executing_oz_environment_startup_commands(&self) -> bool {
-        self.is_executing_oz_environment_startup_commands
-    }
-
-    pub fn set_is_executing_oz_environment_startup_commands(
-        &mut self,
-        is_executing_startup_commands: bool,
-    ) {
-        self.is_executing_oz_environment_startup_commands = is_executing_startup_commands;
-        if is_executing_startup_commands {
-            self.active_block_mut().hide();
-            self.active_block_mut()
-                .set_is_oz_environment_startup_command(true);
-        } else {
-            self.active_block_mut().unhide();
-            self.active_block_mut()
-                .set_is_oz_environment_startup_command(false);
-        }
-    }
-
-    pub fn finish_oz_environment_startup_commands_at_block(
-        &mut self,
-        block_id: &BlockId,
-        conversation_id: Option<AIConversationId>,
-    ) {
-        self.is_executing_oz_environment_startup_commands = false;
-        if let Some(block_index) = self.block_index_for_id(block_id) {
-            for block in self.blocks.iter_mut().skip(block_index.0) {
-                if block.is_background() || block.is_static() {
-                    continue;
-                }
-                block.unhide();
-                block.set_is_oz_environment_startup_command(false);
-                if let Some(conversation_id) = conversation_id {
-                    block.add_attached_conversation_id(conversation_id);
-                }
-            }
-        }
-        self.update_blocks_and_sumtree(None, None, |_| {}, |_| {});
     }
 
     /// Resets the internal block object's index to its actual index in the block list.
@@ -1303,50 +1256,6 @@ impl BlockList {
         self.update_block_height_indices(BlockHeightUpdate::Removal(removed_index), true);
 
         Some(block)
-    }
-
-    pub fn clear_user_executed_command_blocks_for_conversation(
-        &mut self,
-        conversation_id: AIConversationId,
-    ) {
-        let active_block_index = self.active_block_index();
-
-        let mut indices_to_remove = Vec::new();
-        for (i, block) in self.blocks.iter().enumerate() {
-            let index: BlockIndex = i.into();
-            if index == active_block_index {
-                continue;
-            }
-
-            // Only clear blocks that were created inside this agent view conversation. Blocks
-            // created in the top-level terminal (even if later attached as context) should not be
-            // removed by a conversation-scoped clear.
-            match block.agent_view_visibility() {
-                AgentViewVisibility::Agent {
-                    origin_conversation_id: block_conversation_id,
-                    ..
-                } => {
-                    if block_conversation_id != &conversation_id {
-                        continue;
-                    }
-                }
-                AgentViewVisibility::Terminal { .. } => continue,
-            }
-
-            // Skip agent-requested command blocks.
-            if block.requested_command_action_id().is_some() {
-                continue;
-            }
-
-            // Only clear blocks that are currently visible in the agent view.
-            if block.is_empty(&self.transcript_scope) {
-                continue;
-            }
-
-            indices_to_remove.push(index);
-        }
-
-        self.remove_command_blocks_at_indices(indices_to_remove);
     }
 
     /// Removes command blocks at stable pre-removal indices.
@@ -2570,11 +2479,6 @@ impl BlockList {
             block.set_prompt_grids_from_cached_data(prompt_grid, rprompt_grid);
         }
 
-        if self.is_executing_oz_environment_startup_commands {
-            block.set_is_oz_environment_startup_command(true);
-            block.hide();
-        }
-
         self.block_heights.push(BlockHeightItem::Block(
             block.height(&self.transcript_scope).into(),
         ));
@@ -2673,7 +2577,6 @@ impl BlockList {
             .send_terminal_event(TerminalEvent::BackgroundBlockStarted);
     }
 
-    /// Initializes a [`BlockSize`] for a new block
     fn block_size(&self) -> BlockSize {
         BlockSize {
             block_padding: self.padding,
@@ -2850,7 +2753,6 @@ impl BlockList {
             Some(start_ts) => start_ts,
         };
 
-        // Start the block.
         if block.is_background {
             self.active_block_mut().start_background(None);
         } else {
@@ -3245,53 +3147,6 @@ impl BlockList {
         self.mark_rich_content_dirty(view_id);
     }
 
-    /// Insert a rich content item immediately after the given removable item.
-    /// Returns true if insertion succeeded.
-    pub(in crate::terminal) fn insert_rich_content_after_item(
-        &mut self,
-        after_item: RemovableBlocklistItem,
-        item: RichContentItem,
-    ) -> bool {
-        let Some(current_index) = self
-            .removable_blocklist_item_positions
-            .get(&after_item)
-            .copied()
-        else {
-            return false;
-        };
-
-        let view_id = item.view_id;
-
-        // Recreate block heights tree with new item inserted.
-        let (new_tree, inserted_index) = {
-            let mut cursor = self.block_heights.cursor::<TotalIndex, ()>();
-            let mut prefix = cursor.slice(&(current_index + 1), SeekBias::Right);
-            let inserted_index = TotalIndex(prefix.summary().total_count);
-            prefix.push(BlockHeightItem::RichContent(item));
-            prefix.push_tree(cursor.suffix());
-            (prefix, inserted_index)
-        };
-
-        self.block_heights = new_tree;
-        self.update_block_height_indices(BlockHeightUpdate::Insertion(inserted_index), true);
-
-        // If there is an item at the index that we are inserting into,
-        // we should shift that item forward by one.
-        self.removable_blocklist_item_positions
-            .values_mut()
-            .for_each(|pos| {
-                if *pos == inserted_index {
-                    pos.0 += 1;
-                }
-            });
-
-        self.removable_blocklist_item_positions
-            .insert(RemovableBlocklistItem::RichContent(view_id), inserted_index);
-        self.event_proxy.send_wakeup_event();
-
-        true
-    }
-
     pub(in crate::terminal) fn set_marked_text(
         &mut self,
         marked_text: &str,
@@ -3312,38 +3167,6 @@ impl BlockList {
             return;
         }
         active_block.clear_marked_text();
-    }
-
-    pub fn last_non_hidden_ai_block_handle(&self, app: &AppContext) -> Option<ViewHandle<AIBlock>> {
-        let rich_content_view_id = self
-            .last_non_hidden_rich_content_block_after_block(None)?
-            .1
-            .view_id;
-        let active_window_id = app.windows().active_window()?;
-        app.view_with_id::<AIBlock>(active_window_id, rich_content_view_id)
-    }
-
-    pub fn has_active_ai_block(&self, app: &AppContext) -> bool {
-        self.last_non_hidden_ai_block_handle(app)
-            .is_some_and(|handle| !handle.as_ref(app).is_finished())
-    }
-
-    /// Returns the contents of all blocks associated with bootstrap.
-    pub fn bootstrap_block_contents(&self) -> String {
-        let mut contents = String::new();
-        for block in self.blocks.iter() {
-            match block.bootstrap_stage() {
-                BootstrapStage::WarpInput | BootstrapStage::ScriptExecution => {
-                    contents.push_str(&block.command_to_string());
-                    contents.push('\n');
-                }
-                // We stop at the first block that is after the bootstrapping stage.
-                BootstrapStage::Bootstrapped | BootstrapStage::PostBootstrapPrecmd => break,
-                BootstrapStage::RestoreBlocks => {}
-            }
-        }
-
-        contents.trim().to_string()
     }
 
     pub(crate) fn removable_blocklist_item_position(
@@ -3558,7 +3381,6 @@ impl ansi::Handler for BlockList {
                 } else {
                     self.block_heights = SumTree::new();
                 }
-                // Clear existing selection.
                 self.selection.take();
 
                 // Remove the active gap since it was removed from the block heights sum tree.

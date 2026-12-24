@@ -38,7 +38,6 @@ pub fn compute_active_task_ids<'a>(
         }
 
         let Some(task) = tasks.get(task_id) else {
-            // Task not found - skip it.
             continue;
         };
 
@@ -48,11 +47,9 @@ pub fn compute_active_task_ids<'a>(
         for message in &task.messages {
             match &message.message {
                 Some(api::message::Message::ToolCall(tool_call)) => {
-                    // Check if this is a subagent call.
                     if let Some(api::message::tool_call::Tool::Subagent(subagent)) = &tool_call.tool
                         && !subagent.task_id.is_empty()
                     {
-                        // Add subtask to the queue.
                         queue.push(subagent.task_id.as_str());
                         // Track this subagent call so we can remove it when we see the result.
                         pending_subagents
@@ -70,7 +67,6 @@ pub fn compute_active_task_ids<'a>(
             }
         }
 
-        // After processing all messages, add this task to the active set.
         active_tasks.insert(task.id.as_str());
     }
 

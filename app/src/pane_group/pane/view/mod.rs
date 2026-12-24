@@ -77,7 +77,6 @@ impl<P: BackingView> PaneView<P> {
         pane_configuration: ModelHandle<PaneConfiguration>,
         ctx: &mut ViewContext<Self>,
     ) -> Self {
-        // Create the pane stack model
         let pane_stack = ctx.add_model(|ctx| PaneStack::new(child_data, child, ctx));
 
         let header = ctx.add_typed_action_view(|ctx| {
@@ -367,7 +366,6 @@ impl<P: BackingView> View for PaneView<P> {
             column.add_child(ChildView::new(&self.header).finish());
         }
 
-        // Add the underlying pane view.
         column.add_child(Shrinkable::new(1., ChildView::new(&active_child).finish()).finish());
 
         let mut container = Container::new(column.finish());
@@ -376,7 +374,6 @@ impl<P: BackingView> View for PaneView<P> {
             container = container.with_border(border);
         }
 
-        // Dim inactive panes.
         let should_dim_inactive_panes = *PaneSettings::as_ref(app).should_dim_inactive_panes;
         let dim_even_if_focused = pane_configuration.dim_even_if_focused();
         if should_dim_inactive_panes {

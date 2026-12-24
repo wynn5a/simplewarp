@@ -73,7 +73,6 @@ pub fn test_up_arrow_history() -> Builder {
                 let views = app.views_of_type(window_id).unwrap();
                 let input_view: &ViewHandle<Input> = views.first().unwrap();
                 input_view.read(app, |view, ctx| {
-                    // The history menu should be visible.
                     assert!(
                         view.suggestions_mode_model()
                             .as_ref(ctx)
@@ -101,7 +100,6 @@ pub fn test_up_arrow_history() -> Builder {
                 let views = app.views_of_type(window_id).unwrap();
                 let input_view: &ViewHandle<Input> = views.first().unwrap();
                 input_view.read(app, |view, ctx| {
-                    // The history menu should be visible.
                     assert!(
                         view.suggestions_mode_model()
                             .as_ref(ctx)
@@ -160,7 +158,6 @@ pub fn test_up_arrow_history_enters_shift_tab_for_workflow() -> Builder {
             .add_assertion(|app, window_id| {
                 let input_view = single_input_view(app, window_id);
                 input_view.read(app, |view, ctx| {
-                    // The history menu should be visible.
                     async_assert!(
                         view.suggestions_mode_model()
                             .as_ref(ctx)

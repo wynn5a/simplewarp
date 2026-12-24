@@ -62,7 +62,6 @@ pub fn mock_blockgrid(content: &str) -> BlockGrid {
 
     blockgrid.start();
 
-    // Fill blockgrid with content.
     for (row, text) in rows.iter().enumerate() {
         if !text.ends_with('\r') && row + 1 != rows.len() {
             blockgrid.grid_storage_mut()[row][max_num_cols - 1]

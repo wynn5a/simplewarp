@@ -41,12 +41,10 @@ impl SlashCommandRequest {
     /// Parses user input into a SlashCommandRequest for slash commands that are handled
     /// via the AI query flow (as opposed to action-based slash commands handled in input.rs).
     pub fn from_query(query: &str) -> Option<SlashCommandRequest> {
-        // Check if this is an exact /init query and route it to InitProjectRules instead
         if query == "/init" {
             return Some(Self::InitProjectRules);
         }
 
-        // Check if query starts with /compact and route to summarize conversation
         if let Some(prompt) = query.strip_prefix(commands::COMPACT.name) {
             return Some(Self::Summarize {
                 prompt: prompt.strip_prefix(' ').map(String::from),

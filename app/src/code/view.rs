@@ -75,7 +75,6 @@ const TAB_INTERNAL_MARGIN: f32 = 4.;
 const TAB_HORIZONTAL_MARGIN: f32 = 8.;
 const TAB_PADDING: f32 = 2.;
 
-// Keybinding constants - exported so AI document view can reuse
 pub const SAVE_FILE_BINDING_NAME: &str = "code_view:save";
 pub const SAVE_FILE_BINDING_DESCRIPTION: &str = "Save file";
 
@@ -673,7 +672,6 @@ impl CodeView {
             return;
         }
 
-        // Create a new preview tab
         let new_tab = self.build_tab_data(Some(LocalOrRemotePath::Local(path.clone())), true, ctx);
 
         self.tab_group.push(new_tab);
@@ -771,7 +769,6 @@ impl CodeView {
 
             let scroll_position = match line_col {
                 Some(line_col) => ScrollPosition::LineAndColumn(line_col),
-                // By default scroll to the first line.
                 None => ScrollPosition::LineAndColumn(LineAndColumnArg {
                     line_num: 1,
                     column_num: None,
@@ -924,7 +921,6 @@ impl CodeView {
             .any(|tab| Self::has_unsaved_changes(tab, ctx))
     }
 
-    // Returns the indices of tabs with unsaved changes as a vector.
     fn unsaved_indices(&self, ctx: &AppContext) -> Vec<usize> {
         self.tab_group
             .iter()
@@ -1927,7 +1923,6 @@ impl CodeView {
             view::StandardHeaderOptions::DEFAULT_CONTROL_CONTAINER_WIDTH
         };
 
-        // Get tooltip path and handle from the first tab (if any).
         let tab = self.tab_group.first();
         let tab_handle = tab.map(|tab| tab.mouse_state_handles.tab_handle.clone());
 

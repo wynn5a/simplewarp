@@ -3,20 +3,19 @@ use std::future::Future;
 use std::marker::PhantomData;
 use std::sync::Arc;
 
-use anyhow::Result;
 use futures::FutureExt;
 use futures::stream::{AbortHandle, Abortable};
 use thiserror::Error;
 use warp_errors::report_error;
 
 use crate::accessibility::AccessibilityContent;
-use crate::r#async::{SpawnableOutput, SpawnedFutureHandle, SpawnedLocalStream, Timer, executor};
+use crate::r#async::{SpawnableOutput, SpawnedFutureHandle, SpawnedLocalStream, executor};
 use crate::core::{Observation, Subscription, SubscriptionKey, TaskCallback};
 use crate::windowing::WindowManager;
 use crate::{
     AppContext, Effect, Entity, EntityId, GetSingletonModelHandle, ModelAsRef, ModelHandle,
-    ReadModel, ReadView, RequestState, RetryOption, UpdateModel, UpdateView, View, ViewAsRef,
-    ViewContext, ViewHandle, WeakModelHandle,
+    ReadModel, ReadView, UpdateModel, UpdateView, View, ViewAsRef, ViewContext, ViewHandle,
+    WeakModelHandle,
 };
 
 /// Error returned when a model has been dropped, and so references to it are invalid.
@@ -230,7 +229,6 @@ impl<'a, T: Entity> ModelContext<'a, T> {
             .set_accessibility_contents(content);
     }
 
-    // Only public in crate::core so it can be used by ui/src/core/mod_test.rs.
     pub(in crate::core) fn spawn_local<S, F, U>(
         &mut self,
         future: S,
@@ -263,75 +261,6 @@ impl<'a, T: Entity> ModelContext<'a, T> {
                 report_error!("sender unexpectedly dropped before receiver");
             }
         }
-    }
-
-    /// Schedules a future that returns a Result type to run on the background thread.
-    /// If the future resolves to success (Ok), call the set callback with RequestState::RequestSucceeded.
-    /// If the future fails and we still have remaining retry counts, call the set callback
-    /// with RequestState::RequestFailedRetryPending and retry based on the RetryOption.
-    /// Otherwise, call the set callback with RequestState::RequestFailed.
-    pub fn spawn_with_retry_on_error<P, S, F, M>(
-        &mut self,
-        future_closure: P,
-        retry_option: RetryOption,
-        callback: F,
-    ) -> SpawnedFutureHandle
-    where
-        P: 'static + FnMut() -> S,
-        S: crate::r#async::Spawnable + Future<Output = Result<M>>,
-        <S as Future>::Output: crate::r#async::SpawnableOutput,
-        F: 'static + FnMut(&mut T, RequestState<M>, &mut ModelContext<T>),
-    {
-        self.spawn_with_retry_on_error_when(future_closure, retry_option, |_| true, callback)
-    }
-
-    /// Like [`Self::spawn_with_retry_on_error`], but additionally consults `should_retry` on
-    /// each failure. The chain stops immediately (calling the callback with
-    /// [`RequestState::RequestFailed`]) when `should_retry` returns false, even if retries
-    /// remain on the [`RetryOption`]. Use this for errors that are known to be permanent so
-    /// they don't issue redundant requests — e.g. classify a 403/404 with
-    /// `is_transient_http_error` and skip retries.
-    pub fn spawn_with_retry_on_error_when<P, S, R, F, M>(
-        &mut self,
-        mut future_closure: P,
-        mut retry_option: RetryOption,
-        mut should_retry: R,
-        mut callback: F,
-    ) -> SpawnedFutureHandle
-    where
-        P: 'static + FnMut() -> S,
-        S: crate::r#async::Spawnable + Future<Output = Result<M>>,
-        <S as Future>::Output: crate::r#async::SpawnableOutput,
-        R: 'static + FnMut(&anyhow::Error) -> bool,
-        F: 'static + FnMut(&mut T, RequestState<M>, &mut ModelContext<T>),
-    {
-        let future = future_closure();
-
-        self.spawn(future, move |me, res, ctx| match res {
-            Ok(success) => {
-                callback(me, RequestState::RequestSucceeded(success), ctx);
-            }
-            Err(e) => {
-                if retry_option.remaining_retry_count == 0 || !should_retry(&e) {
-                    callback(me, RequestState::RequestFailed(e), ctx);
-                } else {
-                    callback(me, RequestState::RequestFailedRetryPending(e), ctx);
-
-                    let _ = ctx.spawn(
-                        async move { Timer::after(retry_option.duration()).await },
-                        move |_, _, ctx| {
-                            retry_option.advance();
-                            ctx.spawn_with_retry_on_error_when(
-                                future_closure,
-                                retry_option,
-                                should_retry,
-                                callback,
-                            )
-                        },
-                    );
-                }
-            }
-        })
     }
 
     /// Schedules a future to run on a background thread, invoking a callback on

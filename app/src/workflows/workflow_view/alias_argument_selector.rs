@@ -133,7 +133,6 @@ impl AliasArgumentSelector {
                     Some(EnumVariants::Static(variants)) => {
                         self.argument_type = AliasArgumentType::StaticEnum;
 
-                        // Add the variants to the dropdown.
                         let items: Vec<_> = variants
                             .iter()
                             .map(|variant| {
@@ -167,7 +166,6 @@ impl AliasArgumentSelector {
         }
     }
 
-    /// Set the value of the string argument editor.
     fn set_string_argument(&mut self, value: Option<&String>, ctx: &mut ViewContext<Self>) {
         self.string_argument_editor.update(ctx, |editor, ctx| {
             if let Some(value) = value {

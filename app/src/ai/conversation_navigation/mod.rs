@@ -143,7 +143,6 @@ impl ConversationNavigationData {
     pub fn all_conversations(app: &AppContext) -> Vec<ConversationNavigationData> {
         let history_model = BlocklistAIHistoryModel::as_ref(app);
 
-        // Iterate through all registered workspaces and collect conversations from terminal views
         let mut all_conversations = Vec::new();
         let mut all_conversation_ids = HashSet::new();
 
@@ -187,13 +186,11 @@ impl ConversationNavigationData {
                         continue;
                     }
 
-                    // Get the context model to determine selected conversation for this terminal view
                     let selected_conversation_id = terminal_view_ref
                         .ai_context_model()
                         .as_ref(app)
                         .selected_conversation_id(app);
 
-                    // Get all continuable conversations for this terminal view
                     for conversation in
                         history_model.all_live_conversations_for_terminal_view(terminal_view_id)
                     {

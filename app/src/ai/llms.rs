@@ -370,8 +370,7 @@ impl AvailableLLMs {
 /// [`AvailableLLMs`]. While this denormalization doesn't add much value today,
 /// it eventually lets us add feature-specific properties to an [`LLMInfo`].
 ///
-/// NOTE: This used to include a `planning` field; this was removed after planning via subagent was
-/// deprecated. `computer_use` went with computer use; cached copies that still carry it load fine.
+/// Cached copies may still carry removed fields (`planning`, `computer_use`); they load fine.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ModelsByFeature {
     pub agent_mode: AvailableLLMs,

@@ -14,7 +14,6 @@ reset="\033[0m"
 "$PWD"/script/linux/install_build_deps
 
 # Install additional runtime dependencies.
-UNAME="$(uname -a)"
 if [[ "$(source /etc/os-release; echo $ID $ID_LIKE)" = *"debian"* ]]; then
   echo "⬇️  Installing runtime dependencies..."
   # Define the packages to install as a bash array so we can include

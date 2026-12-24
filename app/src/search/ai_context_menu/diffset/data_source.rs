@@ -19,11 +19,9 @@ impl SyncDataSource for DiffSetDataSource {
         query: &Query,
         _app: &AppContext,
     ) -> Result<Vec<QueryResult<Self::Action>>, DataSourceRunErrorWrapper> {
-        // Filter based on query if provided
         let query_text = &query.text.to_lowercase();
         let mut results: Vec<QueryResult<Self::Action>> = vec![];
 
-        // Add uncommitted changes option
         if let Some(match_result) =
             fuzzy_match::match_indices_case_insensitive(UNCOMMITTED_CHANGES_NAME, query_text)
         {
@@ -36,7 +34,6 @@ impl SyncDataSource for DiffSetDataSource {
             );
         }
 
-        // Add main branch comparison option
         if let Some(match_result) =
             fuzzy_match::match_indices_case_insensitive(MAIN_BRANCH_CHANGES_NAME, query_text)
         {

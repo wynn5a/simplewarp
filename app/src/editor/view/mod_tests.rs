@@ -2308,7 +2308,6 @@ fn test_placeholder_text() {
 
         let layout_cache = LayoutCache::new();
 
-        // Create a view with placeholder text
         let (_, view) = app.add_window(WindowStyle::NotStealFocus, |ctx| {
             let mut view = EditorView::new(Default::default(), ctx);
             view.set_placeholder_text("sample instruction\ntwo lines", ctx);
@@ -3519,7 +3518,6 @@ fn test_clear_text_styles() {
             let mut editor =
                 EditorView::new_with_base_text("word\n word\n word", Default::default(), ctx);
 
-            // Move cursor to the beginning of the buffer.
             editor.cursor_top(ctx);
 
             let black_text_style = TextStyle::new().with_background_color(ColorU::black());

@@ -148,10 +148,6 @@ pub struct BlocklistAIHistoryModel {
     /// lives in the surface's context/controller models.
     active_conversation_for_terminal_view: HashMap<EntityId, AIConversationId>,
 
-    /// The time at which each terminal view was created. Note that this
-    /// has no bearing on when any [`AIConversation`]s take place for that terminal view.
-    terminal_view_created_at: HashMap<EntityId, DateTime<Local>>,
-
     /// A set of terminal views that are read-only conversation transcript viewers.
     /// This is view/UI state (not conversation state) and is used to filter transcript viewer
     /// conversations out of local history and navigation.
@@ -216,7 +212,6 @@ impl BlocklistAIHistoryModel {
             ..Self::default()
         };
 
-        // Initialize historical conversations from local DB
         model.initialize_historical_conversations(multi_agent_conversations);
 
         model
@@ -469,7 +464,7 @@ impl BlocklistAIHistoryModel {
         )?;
 
         // Append the new user query to the session NLD prompt history so input classification can
-        // match it. Skip the synthetic orchestrator prompt.
+        // match it.
         if let Some((text, start_ts)) = new_prompt {
             self.append_session_prompt(text, start_ts);
         }
@@ -482,9 +477,6 @@ impl BlocklistAIHistoryModel {
         conversations: Vec<AIConversation>,
         ctx: &mut ModelContext<Self>,
     ) {
-        self.terminal_view_created_at
-            .insert(terminal_view_id, Local::now());
-
         let mut conversation_ids = Vec::new();
         for conversation in conversations.into_iter() {
             let conversation_id = conversation.id();
@@ -516,7 +508,6 @@ impl BlocklistAIHistoryModel {
             });
         }
 
-        // Emit event so consumers can populate their associated view references.
         ctx.emit(BlocklistAIHistoryEvent::RestoredConversations { terminal_view_id });
     }
 
@@ -822,7 +813,6 @@ impl BlocklistAIHistoryModel {
             )?;
         }
 
-        // Mark the old conversation as complete since we're starting a new one
         let old_conversation = self
             .conversations_by_id
             .get_mut(&old_conversation_id)
@@ -863,10 +853,7 @@ impl BlocklistAIHistoryModel {
     /// (e.g., `FORK_PREFIX` for forks, `PRE_REWIND_PREFIX` for pre-rewind backups).
     ///
     /// When `preserve_task_ids` is true, the forked conversation reuses the source's task ids
-    /// instead of minting new ones. Used by local-to-cloud handoff so the local
-    /// fork's task store matches the cloud-side fork. The cloud agent's
-    /// `ClientAction`s reference those task ids; if we minted new ones locally
-    /// they would fail to resolve.
+    /// instead of minting new ones.
     pub fn fork_conversation(
         &mut self,
         source_conversation: &AIConversation,
@@ -1290,7 +1277,6 @@ impl BlocklistAIHistoryModel {
             .and_then(|c| c.title().map(|t| t.to_string()));
         self.remove_conversation_from_memory(conversation_id, terminal_view_id, ctx);
 
-        // Delete persisted conversation from sqlite.
         let model_event_sender = GlobalResourceHandlesProvider::as_ref(ctx)
             .get()
             .model_event_sender
@@ -1468,7 +1454,6 @@ impl BlocklistAIHistoryModel {
             }
         }
 
-        // Add persisted queries from conversations not loaded in memory
         let persisted_queries_vec: Vec<_> = self
             .persisted_queries
             .iter()
@@ -1646,8 +1631,7 @@ impl BlocklistAIHistoryModel {
         }
 
         // A token miss is the expected outcome whenever a task references a
-        // conversation this client hasn't loaded (shared-session tasks from
-        // other users, pre-sync state).
+        // conversation this client hasn't loaded.
         log::debug!(
             "No conversation found for server token: {}",
             server_token.as_str()
@@ -2011,7 +1995,6 @@ fn persisted_ai_input_to_query_history(
     value: &PersistedAIInput,
     history_order: HistoryOrder,
 ) -> Option<AIQueryHistory> {
-    // Extract the query text from the first Query input
     let query_text = value
         .inputs
         .iter()

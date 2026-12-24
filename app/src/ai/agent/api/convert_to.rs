@@ -592,7 +592,6 @@ fn api_pull_request_state(
     }
 }
 
-// Convert rmcp resource to proto format.
 fn convert_mcp_resource(resource: rmcp::model::Resource) -> api::request::mcp_context::McpResource {
     let rmcp::model::RawResource {
         uri,
@@ -631,7 +630,6 @@ impl From<MCPContext> for api::request::McpContext {
         // Check if we're using the old flat structure (no servers)
         // or the new grouped structure (servers populated)
         if value.servers.is_empty() {
-            // Old behavior: use deprecated flat resources and tools lists
             api::request::McpContext {
                 #[allow(deprecated)]
                 resources: value
@@ -648,7 +646,6 @@ impl From<MCPContext> for api::request::McpContext {
                 servers: vec![], // Empty for old behavior
             }
         } else {
-            // New behavior: group by server
             let servers: Vec<_> = value
                 .servers
                 .into_iter()

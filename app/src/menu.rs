@@ -29,7 +29,6 @@ use warpui::{
 use crate::appearance::Appearance;
 use crate::safe_triangle::SafeTriangle;
 use crate::themes::theme::Fill;
-use crate::ui_components::buttons::icon_button_with_color;
 use crate::ui_components::icons;
 
 pub const CHEVRON_RIGHT_ALIGN_SVG_PATH: &str = "bundled/svg/chevron-right-align.svg";
@@ -312,47 +311,6 @@ struct RightSideLabel {
     text: String,
     font_properties: Properties,
 }
-#[derive(Clone)]
-struct RightSideIconConfig<A> {
-    icon: icons::Icon,
-    override_color: Option<Fill>,
-    /// Optional action dispatched when the right-side icon is clicked. When
-    /// set, the right-side icon becomes its own hit target: clicking it
-    /// dispatches this action without firing the row's own `on_select_action`,
-    /// and prevents the row click from propagating.
-    action: Option<A>,
-    /// Optional accessibility label for the right-side icon hit target.
-    a11y_label: Option<String>,
-    /// When true, the right-side icon is rendered as disabled with no hover or
-    /// click action.
-    disabled: bool,
-    /// Tracks hover state independently from the row.
-    mouse_state: MouseStateHandle,
-}
-
-impl<A> RightSideIconConfig<A> {
-    fn new(icon: icons::Icon) -> Self {
-        Self {
-            icon,
-            override_color: None,
-            action: None,
-            a11y_label: None,
-            disabled: false,
-            mouse_state: MouseStateHandle::default(),
-        }
-    }
-
-    fn without_action<B>(self) -> RightSideIconConfig<B> {
-        RightSideIconConfig {
-            icon: self.icon,
-            override_color: self.override_color,
-            action: None,
-            a11y_label: self.a11y_label,
-            disabled: self.disabled,
-            mouse_state: self.mouse_state,
-        }
-    }
-}
 
 #[derive(Clone, Default)]
 pub struct MenuItemFields<A: Action + Clone> {
@@ -378,7 +336,7 @@ pub struct MenuItemFields<A: Action + Clone> {
     tooltip: Option<String>,
     tooltip_position: MenuTooltipPosition,
     right_side_label: Option<RightSideLabel>,
-    right_side_icon: Option<RightSideIconConfig<A>>,
+    right_side_icon: Option<icons::Icon>,
     /// Optional override for the background color
     /// hovered or selected. When `None`, the default hover/selected background
     /// from the theme is used (accent or dark overlay, depending on
@@ -596,13 +554,7 @@ impl<A: Action + Clone> MenuItemFields<A> {
             tooltip: self.tooltip,
             tooltip_position: self.tooltip_position,
             right_side_label: self.right_side_label,
-            // The right-side icon action is `Option<A>`; we can't safely map
-            // it to `Option<B>` here, so drop it. Callers that need the
-            // right-side action must set it via `with_right_side_icon_action`
-            // after conversion.
-            right_side_icon: self
-                .right_side_icon
-                .map(RightSideIconConfig::without_action),
+            right_side_icon: self.right_side_icon,
             override_hover_background_color: self.override_hover_background_color,
             icon_size_override: self.icon_size_override,
             clip_config: self.clip_config,
@@ -717,18 +669,7 @@ impl<A: Action + Clone> MenuItemFields<A> {
     }
 
     pub fn with_right_side_icon(mut self, icon: icons::Icon) -> Self {
-        self.right_side_icon = Some(RightSideIconConfig::new(icon));
-        self
-    }
-
-    /// Sets a separate action that fires when the right-side icon is
-    /// clicked. The action is independent from the row's
-    /// `on_select_action`: clicking the icon dispatches this action and
-    /// the row click is suppressed.
-    pub fn with_right_side_icon_action(mut self, action: A) -> Self {
-        if let Some(config) = &mut self.right_side_icon {
-            config.action = Some(action);
-        }
+        self.right_side_icon = Some(icon);
         self
     }
 
@@ -867,50 +808,12 @@ impl<A: Action + Clone> MenuItemFields<A> {
         &self,
         appearance: &Appearance,
         color: Fill,
-        dispatch_item_actions: bool,
     ) -> Option<Box<dyn Element>> {
-        let config = self.right_side_icon.as_ref()?;
+        let icon = self.right_side_icon?;
         let icon_size = self
             .icon_size_override
             .unwrap_or_else(|| appearance.ui_font_size());
-        let icon_color = config.override_color.unwrap_or(color);
-        if let Some(action) = &config.action {
-            let mut button = icon_button_with_color(
-                appearance,
-                config.icon,
-                false,
-                config.mouse_state.clone(),
-                icon_color,
-            );
-            if config.disabled {
-                button = button.disabled();
-            }
-            let mut hoverable = button.build();
-            if !config.disabled {
-                let action = action.clone();
-                hoverable = hoverable.on_click(move |ctx, _, _| {
-                    if dispatch_item_actions {
-                        ctx.dispatch_typed_action(action.clone());
-                    }
-                });
-                // Swallow mouse-down too so the row's click handler
-                // doesn't latch onto the press that targets the icon.
-                hoverable = hoverable.on_mouse_down(|_, _, _| {});
-            }
-            let button_element = if config.disabled {
-                EventHandler::new(hoverable.finish())
-                    .on_left_mouse_down(|_, _, _| DispatchEventResult::StopPropagation)
-                    .on_left_mouse_up(|_, _, _| DispatchEventResult::StopPropagation)
-                    .finish()
-            } else {
-                hoverable.finish()
-            };
-            let element = Container::new(button_element)
-                .with_margin_left(icon_size / 2.)
-                .finish();
-            return Some(Shrinkable::new(1., Align::new(element).right().finish()).finish());
-        }
-        let icon_element = ConstrainedBox::new(config.icon.to_warpui_icon(icon_color).finish())
+        let icon_element = ConstrainedBox::new(icon.to_warpui_icon(color).finish())
             .with_width(icon_size)
             .with_height(icon_size)
             .finish();
@@ -976,9 +879,8 @@ impl<A: Action + Clone> MenuItemFields<A> {
                 if is_hovered_or_selected && !self.disabled && !self.no_interaction_on_hover {
                     Some(hover_background)
                 } else if submenu_being_shown_for_item {
-                    // Preserve prior behavior: the submenu-open state always uses the
-                    // accent color (or the explicit override), regardless of
-                    // `highlight_on_hover`.
+                    // The submenu-open state always uses the accent color (or the explicit
+                    // override), regardless of `highlight_on_hover`.
                     Some(
                         self.override_hover_background_color
                             .unwrap_or_else(|| theme.accent_button_color()),
@@ -1054,9 +956,7 @@ impl<A: Action + Clone> MenuItemFields<A> {
                 }
             }
 
-            if let Some(right_icon) =
-                self.render_right_side_icon(appearance, primary_color, dispatch_item_actions)
-            {
+            if let Some(right_icon) = self.render_right_side_icon(appearance, primary_color) {
                 label_row.add_child(right_icon);
             }
 
@@ -1084,7 +984,6 @@ impl<A: Action + Clone> MenuItemFields<A> {
                 container.finish()
             };
 
-            // Render tooltip if present and hovered
             if let Some(tooltip_text) = &self.tooltip
                 && state.is_hovered()
             {

@@ -92,7 +92,6 @@ impl SyncDataSource for RulesDataSource {
             rule_results.push(QueryResult::from(search_item));
         }
 
-        // Sort by score and take the top results
         rule_results.sort_by_key(|b| std::cmp::Reverse(b.score()));
         rule_results.truncate(MAX_RESULTS);
 

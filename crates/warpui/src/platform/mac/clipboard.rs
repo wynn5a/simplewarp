@@ -112,7 +112,6 @@ impl crate::Clipboard for Clipboard {
                 )
             }
 
-            // Try to read image data from clipboard
             content.images = self.read_image_data_from_pasteboard();
 
             content
@@ -127,7 +126,6 @@ impl Clipboard {
     /// data found, prioritizing common web-compatible formats.
     fn read_image_data_from_pasteboard(&self) -> Option<Vec<ImageData>> {
         unsafe {
-            // Check for common image types on macOS pasteboard
             // macOS pasteboard type identifiers for supported image formats
             // Ordered by preference for web compatibility
             let supported_pasteboard_types = [

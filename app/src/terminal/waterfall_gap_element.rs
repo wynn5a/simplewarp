@@ -178,7 +178,6 @@ impl Element for WaterfallGapElement {
             max: vec2f(constraint.max.x(), block_list_height_constraint_px.as_f32()),
         };
 
-        // Layout the block list with the new constraint
         let block_list_size = self
             .block_list_element
             .layout(block_list_constraint, ctx, app);

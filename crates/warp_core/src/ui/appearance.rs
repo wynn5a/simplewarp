@@ -146,14 +146,10 @@ impl Appearance {
             self.line_height_ratio,
         );
 
-        // Request a redraw of all windows.
         ctx.invalidate_all_views();
 
-        // Allow listeners who specifically care about theme changes to know the theme has changed.
         ctx.emit(AppearanceEvent::ThemeChanged);
 
-        // Notify listeners that appearance-related configuration
-        // has changed.
         ctx.notify();
     }
 
@@ -165,7 +161,6 @@ impl Appearance {
         let previous_family_id = self.monospace_font_family;
         self.monospace_font_family = new_family;
 
-        // Request a redraw of all windows.
         ctx.invalidate_all_views();
 
         ctx.emit(AppearanceEvent::MonospaceFontFamilyChanged {
@@ -186,7 +181,6 @@ impl Appearance {
             self.line_height_ratio,
         );
 
-        // Request a redraw of all windows.
         ctx.invalidate_all_views();
 
         // We fire the same event as monospace font family change - performance is likely not going to be an issue.
@@ -200,10 +194,8 @@ impl Appearance {
         let previous_family_id = self.ai_font_family;
         self.ai_font_family = new_family;
 
-        // Request a redraw of all windows.
         ctx.invalidate_all_views();
 
-        // We fire the same event as monospace font family change - performance is likely not going to be an issue.
         ctx.emit(AppearanceEvent::MonospaceFontFamilyChanged {
             previous_family_id,
             current_family_id: new_family,
@@ -214,7 +206,6 @@ impl Appearance {
         let previous_font_size = self.monospace_font_size;
         self.monospace_font_size = new_font_size;
 
-        // Request a redraw of all windows.
         ctx.invalidate_all_views();
 
         ctx.emit(AppearanceEvent::MonospaceFontSizeChanged {
@@ -231,7 +222,6 @@ impl Appearance {
         let previous_font_weight = self.monospace_font_weight;
         self.monospace_font_weight = new_font_weight;
 
-        // Request a redraw of all windows.
         ctx.invalidate_all_views();
 
         ctx.emit(AppearanceEvent::MonospaceFontWeightChanged {
@@ -255,7 +245,6 @@ impl Appearance {
             self.line_height_ratio,
         );
 
-        // Request a redraw of all windows.
         ctx.invalidate_all_views();
 
         ctx.emit(AppearanceEvent::LineHeightRatioChanged {

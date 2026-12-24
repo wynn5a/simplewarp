@@ -57,5 +57,4 @@ nix.workspace = true
 [dev-dependencies]
 serial_test = "0.8.0"
 tempfile.workspace = true
-virtual-fs.workspace = true
 warp_core = { workspace = true, features = ["test-util"] }

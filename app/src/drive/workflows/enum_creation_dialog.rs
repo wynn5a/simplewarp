@@ -115,13 +115,12 @@ pub struct EnumCreationDialog {
     /// The `sync_id` of the enum in the dialog if it already exists,
     /// `None` if this is a new enum.
     sync_id: Option<SyncId>,
-    /// The revision timestamp of the enum, if it has been loaded in from the server.
+    /// The revision timestamp of the enum, if it already exists.
     revision_ts: Option<Revision>,
 
     /// Store the base state of the enum dialog, used for determining if the dialog is dirty
     base_dialog_state: BaseEnumDialogState,
 
-    // The handles and options used for the type toggle menu
     enum_type_handles: EnumTypeHandles,
     enum_type_options: Vec<EnumType>,
     dynamic_command_editor: ViewHandle<EditorView>,
@@ -218,7 +217,6 @@ impl EnumCreationDialog {
         }
     }
 
-    // This function gets called when we are creating an enum from scratch
     pub fn initialize(&mut self, ctx: &mut ViewContext<Self>) {
         self.add_variant_row(ctx);
         self.base_dialog_state = BaseEnumDialogState {
@@ -228,7 +226,6 @@ impl EnumCreationDialog {
         }
     }
 
-    // Internal function used to load an enum into the editor
     fn load_enum(
         &mut self,
         name: &str,
@@ -237,10 +234,8 @@ impl EnumCreationDialog {
         variants: &EnumVariants,
         ctx: &mut ViewContext<Self>,
     ) {
-        // Set the stored id to be the id of the existing enum
         self.sync_id = Some(enum_id);
 
-        // Populate the dialog with the enum name and variants
         self.name_editor.update(ctx, |buffer, ctx| {
             buffer.set_buffer_text_with_base_buffer(name, ctx)
         });
@@ -277,7 +272,6 @@ impl EnumCreationDialog {
         };
     }
 
-    // Load an enum given its variants
     pub fn load_from_data(
         &mut self,
         name: &str,
@@ -379,7 +373,6 @@ impl EnumCreationDialog {
         }
     }
 
-    // Determine if the enum dialog is dirty
     fn is_dirty(&self, app: &AppContext) -> bool {
         let selected_type = self.get_selected_type();
         let variants_are_dirty = match selected_type {
@@ -405,7 +398,6 @@ impl EnumCreationDialog {
         event: &Event,
         ctx: &mut ViewContext<Self>,
     ) {
-        // get the index of the row where the event originated
         let index = self
             .variant_rows
             .iter()
@@ -517,7 +509,6 @@ impl EnumCreationDialog {
     }
 
     fn close(&mut self, ctx: &mut ViewContext<Self>) {
-        // Clear the enum editor fields
         self.name_editor
             .update(ctx, |buffer, ctx| buffer.clear_buffer(ctx));
         self.dynamic_command_editor

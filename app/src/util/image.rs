@@ -112,7 +112,6 @@ pub enum ProcessImageResult {
     },
     /// Image is too large even after resizing.
     TooLarge,
-    /// Error processing the image.
     Error(ImageError),
 }
 

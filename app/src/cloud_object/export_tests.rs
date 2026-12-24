@@ -102,7 +102,6 @@ fn initialize_app(app: &mut App) {
     app.add_singleton_model(|_| ToastStack);
 }
 
-/// Add a mocked workflow.
 fn add_workflow(id: SyncId, workflow: Workflow, app: &mut App) {
     CloudModel::handle(app).update(app, |cloud_model, _ctx| {
         cloud_model.add_object(
@@ -117,7 +116,6 @@ fn add_workflow(id: SyncId, workflow: Workflow, app: &mut App) {
     });
 }
 
-/// Add a mocked notebook.
 fn add_notebook(id: SyncId, title: impl Into<String>, data: impl Into<String>, app: &mut App) {
     CloudModel::handle(app).update(app, |cloud_model, _ctx| {
         cloud_model.add_object(
@@ -152,7 +150,6 @@ fn test_export_workflow_success() {
         );
         let expected_path = exporter.path("Test workflow.yaml", false);
 
-        // The export should succeed.
         assert_eq!(
             export.await,
             Ok(ExportEvent::Completed {
@@ -253,7 +250,6 @@ fn test_export_workflow_failure() {
             &mut app,
         );
 
-        // The export should error.
         assert_eq!(export.await, Ok(ExportEvent::Failed { id }));
     });
 }
@@ -296,7 +292,6 @@ print("hello")
         );
         let expected_path = exporter.path("Test notebook.md", false);
 
-        // The export should succeed.
         assert_eq!(
             export.await,
             Ok(ExportEvent::Completed {
@@ -351,7 +346,6 @@ fn test_export_untitled_notebook() {
         );
         let expected_path = exporter.path("Untitled.md", false);
 
-        // The export should succeed.
         assert_eq!(
             export.await,
             Ok(ExportEvent::Completed {
@@ -414,7 +408,6 @@ fn test_export_multiple_objects() {
     App::test((), |mut app| async move {
         initialize_app(&mut app);
 
-        // Create two workflows and a notebook
         let workflow_id1 = SyncId::from(123);
         let workflow1 = Workflow::new("Test workflow 1", "echo hello world");
         add_workflow(workflow_id1, workflow1, &mut app);
@@ -433,14 +426,12 @@ fn test_export_multiple_objects() {
 
         let exporter = ExportTest::new(&mut app);
 
-        // Prepare export IDs for all three objects
         let export_ids = vec![
             CloudObjectTypeAndId::from_id_and_type(workflow_id1, ObjectType::Workflow),
             CloudObjectTypeAndId::from_id_and_type(workflow_id2, ObjectType::Workflow),
             CloudObjectTypeAndId::from_id_and_type(notebook_id, ObjectType::Notebook),
         ];
 
-        // Create channels for all exports
         let mut receivers = Vec::new();
         {
             let mut pending_exports = exporter.pending_exports.lock();
@@ -474,7 +465,6 @@ fn test_export_multiple_objects() {
             );
         });
 
-        // Wait for all exports to complete
         for rx in receivers {
             let result = rx.await;
             assert!(
@@ -483,7 +473,6 @@ fn test_export_multiple_objects() {
             );
         }
 
-        // Verify the contents of each exported file
         let workflow1_path = exporter.path("Test workflow 1.yaml", true);
         let workflow1_contents =
             fs::read_to_string(&workflow1_path).expect("Failed to read workflow 1");
@@ -499,7 +488,6 @@ fn test_export_multiple_objects() {
             fs::read_to_string(&notebook_path).expect("Failed to read notebook");
         assert!(notebook_contents.contains("This is a test notebook"));
 
-        // Check that all files were created
         assert!(workflow1_path.exists(), "Workflow 1 file does not exist");
         assert!(workflow2_path.exists(), "Workflow 2 file does not exist");
         assert!(notebook_path.exists(), "Notebook file does not exist");

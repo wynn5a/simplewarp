@@ -119,10 +119,9 @@ impl<'de> Deserialize<'de> for SyncId {
     }
 }
 
-/// Length of the ServerId, should be in sync with the length picked for the server.
 const SERVER_ID_LENGTH: usize = 22;
 
-/// ServerId is a representation of a string-based unique ID we generate on the server,
+/// ServerId is a representation of a string-based unique ID
 /// of length SERVER_ID_LENGTH.
 /// Because it's of fixed length, it can implement the Copy trait
 /// (in contrast to simply using a String type).
@@ -132,15 +131,14 @@ pub struct ServerId([char; SERVER_ID_LENGTH]);
 
 /// For server IDs, this is the value that is stored
 /// in the database. For client IDs, it is of the form "Client-{id}".
-/// Used to index into cloud model and in most object read, write, and metadata
-/// mutation server APIs.
+/// Used to index into the cloud model.
 pub type ObjectUid = String;
 
 /// Corresponds to what is stored for a given object id within the local sqlite
 /// database. Needed for backwards compatibility of the sqlite db following a refactor
 /// that stripped the object type away from SyncID.
 ///
-/// Of the format {sqlite_prefix}-{uid}.
+/// Of the format {prefix}-{uid}.
 ///
 /// Other than sqlite model events, this id is used for embedded objects within notebooks.
 pub type HashedSqliteId = String;

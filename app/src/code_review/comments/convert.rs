@@ -54,7 +54,6 @@ impl TryFrom<InsertReviewComment> for PendingImportedReviewComment {
     type Error = ConversionError;
 
     fn try_from(comment: InsertReviewComment) -> Result<Self, Self::Error> {
-        // Parse timestamp - try RFC3339 format
         let last_update_time: DateTime<Local> =
             DateTime::parse_from_rfc3339(&comment.last_modified_timestamp)
                 .map(|dt| dt.with_timezone(&Local))

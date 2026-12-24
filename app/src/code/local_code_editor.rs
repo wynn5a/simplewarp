@@ -383,7 +383,6 @@ impl LocalCodeEditorView {
                 // However, if the mouse is over the LSP hover card itself, we should not clear
                 // the hover state - the "covered" event is expected when hovering over the tooltip.
                 if *clamped || *is_covered {
-                    // Check if the mouse is currently over the hover tooltip.
                     let is_over_hover_card =
                         if let LspHoverState::Loaded { mouse_state, .. } = &me.lsp_hover_state {
                             mouse_state
@@ -478,7 +477,6 @@ impl LocalCodeEditorView {
 
         let is_new_file = matches!(diff_type, Some(DiffType::Create { .. }));
 
-        // Set up debounce for hover requests
         let (hover_debounce_tx, hover_debounce_rx) = async_channel::unbounded();
         ctx.spawn_stream_local(
             debounce(HOVER_DEBOUNCE_PERIOD, hover_debounce_rx),
@@ -630,7 +628,6 @@ impl LocalCodeEditorView {
         self.call_goto_definition(
             lsp_position,
             move |me, definition_result, ctx| {
-                // Handle definition result - log errors and clear hover on failure
                 let definition_locations = match definition_result {
                     Ok(locations) => locations,
                     Err(e) => {
@@ -639,7 +636,6 @@ impl LocalCodeEditorView {
                     }
                 };
 
-                // If no locations returned, clear the hovered symbol range
                 if definition_locations.is_empty() {
                     me.editor.update(ctx, |editor, ctx| {
                         if editor.clear_hovered_symbol_range(ctx) {
@@ -668,7 +664,6 @@ impl LocalCodeEditorView {
                         .unwrap_or_else(|| offset..offset + 1),
                 };
 
-                // Get the LSP position of the hovered offset for comparison
                 let hovered_lsp_line = editor.offset_to_lsp_position(offset, ctx).line;
 
                 // Check if definition points to a different location (not the hovered position)
@@ -680,7 +675,6 @@ impl LocalCodeEditorView {
                 let view_id = ctx.view_id();
                 let window_id = ctx.window_id();
 
-                // Create the on-click action based on whether we have a definition
                 let on_click: Box<dyn Fn(&mut warpui::AppContext)> = if has_different_definition {
                     let target_location = definition_locations.first().unwrap().target.clone();
                     Box::new(move |app| {
@@ -705,7 +699,6 @@ impl LocalCodeEditorView {
                     })
                 };
 
-                // Set up the hoverable link
                 let link = HoverableLink::new(highlight_range).with_on_click(on_click);
 
                 me.editor.update(ctx, |editor, ctx| {
@@ -719,8 +712,6 @@ impl LocalCodeEditorView {
     }
 
     /// Lazily fetches find-references and shows the card.
-    /// This is called when cmd-clicking on a symbol at its definition
-    /// (where go-to-definition has nowhere to navigate to).
     fn fetch_find_references_and_show(
         &mut self,
         lsp_position: lsp::types::Location,
@@ -772,7 +763,6 @@ impl LocalCodeEditorView {
             .as_ref()
             .map(|server| server.as_ref(ctx).initial_workspace().to_path_buf());
 
-        // Create the view with editor views as a TypedActionView
         let view = ctx.add_typed_action_view(|ctx| {
             FindReferencesView::new(references, workspace_root, request_offset, ctx)
         });
@@ -780,7 +770,6 @@ impl LocalCodeEditorView {
         // Focus the view to enable keyboard navigation
         ctx.focus(&view);
 
-        // Subscribe to view events
         ctx.subscribe_to_view(&view, |me, _, event, ctx| match event {
             FindReferencesViewEvent::GotoReference(index) => {
                 let Some(source_server_id) = me.lsp_server.as_ref().map(|s| s.as_ref(ctx).id())
@@ -833,7 +822,6 @@ impl LocalCodeEditorView {
         max_card_height: f32,
         app: &AppContext,
     ) -> Option<OffsetPositioning> {
-        // Get the bounds of the offset in viewport coordinates.
         let bounds = self
             .editor
             .as_ref(app)
@@ -882,7 +870,6 @@ impl LocalCodeEditorView {
         let view = self.find_references_view.as_ref()?;
         let offset = view.as_ref(app).request_offset();
 
-        // Get the bounds of the offset in viewport coordinates.
         let bounds = self
             .editor
             .as_ref(app)
@@ -954,7 +941,6 @@ impl LocalCodeEditorView {
             }
         });
 
-        // Store the server reference.
         self.lsp_server = Some(lsp_server.clone());
 
         // Load initial diagnostics. The document open (didOpen) is handled by
@@ -981,16 +967,13 @@ impl LocalCodeEditorView {
                     ctx.notify();
                 }
                 LspManagerModelEvent::ServerRemoved { server_id, .. } => {
-                    // Check if the removed server matches our current server by unique ID
                     let matches = me
                         .lsp_server
                         .as_ref()
                         .map(|s| s.as_ref(ctx).id() == *server_id)
                         .unwrap_or(false);
                     if matches {
-                        // Clear our reference to the removed server
                         me.lsp_server = None;
-                        // Tell footer to clear its server subscription
                         if let Some(footer) = &me.footer {
                             footer.update(ctx, |footer, ctx| {
                                 footer.clear_server_subscription(ctx);
@@ -1037,7 +1020,6 @@ impl LocalCodeEditorView {
 
         let file_path_for_format = file_path.to_path_buf();
 
-        // Now proceed with formatting
         let Some(lsp_server) = &self.lsp_server else {
             self.perform_save(file_id, ctx);
             return;
@@ -1048,7 +1030,6 @@ impl LocalCodeEditorView {
             IndentUnit::Space(num) => (num, true),
         };
 
-        // Create default formatting options
         let formatting_options = FormattingOptions {
             tab_size: tab_size as u32,
             insert_spaces,
@@ -1079,11 +1060,9 @@ impl LocalCodeEditorView {
                             return;
                         }
 
-                        // Convert LSP text edits to editor-friendly format
                         let mut edits: Vec<(String, Range<CharOffset>)> = Vec::new();
 
                         for text_edit in text_edits {
-                            // Convert LSP positions to CharOffsets
                             let start_offset =
                                 editor.lsp_location_to_offset(&text_edit.range.start, ctx);
                             let end_offset =
@@ -1486,13 +1465,11 @@ impl LocalCodeEditorView {
     fn enable_lsp_for_path(path: &Path, ctx: &mut ViewContext<Self>) {
         use crate::ai::persisted_workspace::LspTask;
 
-        // Get the language ID from the file path
         let Some(language_id) = LanguageId::from_path(path) else {
             log::warn!("Enable lsp for path should only work for supported file paths");
             return;
         };
 
-        // Find the appropriate LSP server type for this language
         let lsp_server_type = language_id.server_type();
 
         // Get the repository root from PersistedWorkspace.
@@ -1516,7 +1493,6 @@ impl LocalCodeEditorView {
             return;
         };
 
-        // Enable and start the LSP server via PersistedWorkspace
         let path = path.to_path_buf();
         PersistedWorkspace::handle(ctx).update(ctx, |workspace, ctx| {
             workspace.enable_lsp_server_for_path(&repo_root, lsp_server_type);
@@ -1572,7 +1548,6 @@ impl LocalCodeEditorView {
     /// Opens the LSP log file in a terminal pane using `tail -f`.
     /// Emits an event that bubbles up to Workspace which handles opening the terminal.
     fn open_lsp_logs_for_path(path: &Path, ctx: &mut ViewContext<Self>) {
-        // Get the language ID from the file path
         let Some(language_id) = LanguageId::from_path(path) else {
             log::warn!(
                 "Could not determine language ID for path: {}",
@@ -1585,7 +1560,6 @@ impl LocalCodeEditorView {
         let lsp_manager = LspManagerModel::handle(ctx);
         let lsp_manager_ref = lsp_manager.as_ref(ctx);
 
-        // Find the LSP server for this path and get its workspace root
         let repo_root = lsp_manager_ref
             .server_for_path(path, ctx)
             .map(|server| server.as_ref(ctx).initial_workspace().to_path_buf());
@@ -1602,7 +1576,6 @@ impl LocalCodeEditorView {
         let lsp_server_type = language_id.server_type();
         let log_path = crate::code::lsp_logs::log_file_path(lsp_server_type, &repo_root);
 
-        // Emit event to bubble up to Workspace
         ctx.emit(LocalCodeEditorEvent::OpenLspLogs { log_path });
     }
 
@@ -2002,7 +1975,6 @@ impl LocalCodeEditorView {
                 selected_text = Some(editor.selected_text(ctx).unwrap_or_default());
             }
 
-            // Enter normal mode
             if has_vim_visual {
                 editor.enter_vim_normal_mode(ctx);
             }
@@ -2211,7 +2183,6 @@ impl View for LocalCodeEditorView {
     }
 
     fn render(&self, app: &AppContext) -> Box<dyn warpui::Element> {
-        // Rendering the version conflict banner.
         let base: Box<dyn Element> = if self.has_version_conflicts(app) {
             let appearance = Appearance::as_ref(app);
             let banner = render_unsaved_changes_banner(
@@ -2260,7 +2231,6 @@ impl View for LocalCodeEditorView {
             }
         }
 
-        // Render context menu if open
         if self.context_menu_state.is_open {
             stack.add_positioned_child(
                 ChildView::new(&self.context_menu).finish(),

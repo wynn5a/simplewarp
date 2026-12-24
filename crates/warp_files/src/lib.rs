@@ -317,7 +317,6 @@ impl FileModel {
         let mut local_file = LocalFile::new(file_path.to_owned());
 
         if subscribe_to_updates {
-            // Try to use repository-level watching if available
             if let Some(repo_root) = self.get_or_create_repo_subscription(file_path, ctx) {
                 self.repo_path_mapping
                     .insert(file_path.to_path_buf(), repo_root);
@@ -737,7 +736,6 @@ impl FileModel {
                     }
                 })?;
 
-                // Now rename.
                 async_fs::rename(&file_path, &new_path)
                     .await
                     .map_err(|err| FileSaveError::IOError {
@@ -834,20 +832,17 @@ impl FileModel {
         file_path: &Path,
         ctx: &mut ModelContext<Self>,
     ) -> Option<PathBuf> {
-        // Check if we already have a subscription for a repo containing this path
         for repo_root in self.repo_subscriptions.keys() {
             if file_path.starts_with(repo_root) {
                 return Some(repo_root.clone());
             }
         }
 
-        // Try to find a repository for this path
         let repository =
             DetectedRepositories::as_ref(ctx).get_local_watched_repo_for_path(file_path, ctx)?;
 
         let repo_root = repository.as_ref(ctx).root_dir().to_local_path_lossy();
 
-        // Create a new subscription
         let (repository_update_tx, repository_update_rx) = async_channel::unbounded();
         let start = repository.update(ctx, |repo, ctx| {
             repo.start_watching(
@@ -880,15 +875,12 @@ impl FileModel {
                     repo.stop_watching(subscriber_id, ctx);
                 });
 
-                // Remove the subscription entry since it failed
                 me.repo_subscriptions.remove(&repo_root_for_handler);
 
-                // Fall back to individual file watchers for all files that were expecting this repo
                 me.fallback_to_individual_watchers(&repo_root_for_handler, ctx);
             }
         });
 
-        // Set up the stream handler for repository updates
         let repo_root_for_stream = repo_root.clone();
         ctx.spawn_stream_local(
             repository_update_rx,
@@ -936,7 +928,6 @@ impl FileModel {
             }
         }
 
-        // Reload content for all affected paths
         self.reload_file_paths(paths_to_reload, ctx);
 
         // Handle deleted files - log that the file's backing is gone
@@ -977,7 +968,6 @@ impl FileModel {
 
     /// Reloads file content if the given path matches any tracked file.
     fn reload_file_paths(&mut self, file_paths: HashSet<PathBuf>, ctx: &mut ModelContext<Self>) {
-        // First filter to keep only the paths that are tracked.
         let matching_files: Vec<PathBuf> = file_paths
             .into_iter()
             .filter_map(|path| {
@@ -992,7 +982,6 @@ impl FileModel {
             return;
         }
 
-        // Autoreload modified files.
         ctx.spawn(
             async move {
                 let mut res = Vec::new();

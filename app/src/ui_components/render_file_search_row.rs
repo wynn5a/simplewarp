@@ -85,7 +85,6 @@ pub fn render_file_search_row(
     } = options;
     let appearance = Appearance::as_ref(app);
 
-    // Extract item name from path (file or directory name)
     let max_combined_length = max_combined_length.unwrap_or(MAX_COMBINED_LENGTH);
 
     let original_item_name = path
@@ -95,7 +94,6 @@ pub fn render_file_search_row(
         .to_string();
     let mut item_name = original_item_name.clone();
 
-    // Create path display (show it grayed out)
     let original_path_display = path
         .parent()
         .and_then(|parent| parent.to_str())
@@ -131,7 +129,6 @@ pub fn render_file_search_row(
         }
     }
 
-    // Calculate highlight indices for item name and path
     let (item_name_highlights, path_highlights) = if let Some(match_result) = match_result {
         let full_path_str = path.to_string_lossy();
         let item_name_start_in_full_path = full_path_str.len() - original_item_name.len();
@@ -167,7 +164,6 @@ pub fn render_file_search_row(
         (base_item_color, base_path_color)
     };
 
-    // Create item name with match highlighting
     let mut item_text = Text::new_inline(item_name, appearance.ui_font_family(), item_font_size)
         .with_color(item_color)
         .soft_wrap(false);
@@ -204,7 +200,6 @@ pub fn render_file_search_row(
         None
     };
 
-    // Create row with item name and path
     let mut row = Flex::row()
         .with_main_axis_size(MainAxisSize::Max)
         .with_cross_axis_alignment(CrossAxisAlignment::Center);
@@ -278,7 +273,6 @@ fn calculate_highlight_indices(
             // This highlight is in the path
             let path_index = index;
 
-            // Adjust for path truncation
             if path_truncated {
                 if path_index >= path_truncation_offset {
                     let adjusted_index = path_index - path_truncation_offset;

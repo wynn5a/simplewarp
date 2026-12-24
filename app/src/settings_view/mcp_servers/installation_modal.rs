@@ -223,7 +223,6 @@ impl InstallationModalBody {
     ) -> Box<dyn Element> {
         let theme = appearance.theme();
 
-        // Renders MCP avatar icon
         let avatar_content = if let Some(icon) = ExternalProductIcon::from_string(name.as_str()) {
             AvatarContent::ExternalProductIcon(icon)
         } else {
@@ -249,7 +248,6 @@ impl InstallationModalBody {
         .build()
         .finish();
 
-        // Renders MCP title text
         let title = Text::new(
             format!("Install {name}"),
             appearance.ui_font_family(),
@@ -259,7 +257,6 @@ impl InstallationModalBody {
         .with_style(Properties::default().weight(Weight::Bold))
         .finish();
 
-        // Renders 'X' icon for closing the modal
         let escape_icon = Shrinkable::new(
             1.,
             Align::new(
@@ -292,7 +289,6 @@ impl InstallationModalBody {
         )
         .finish();
 
-        // Renders 'ESC' text for closing the modal
         let escape_button = Container::new(
             Text::new_inline(
                 "ESC".to_string(),
@@ -307,7 +303,6 @@ impl InstallationModalBody {
         .with_padding(Padding::uniform(4.))
         .finish();
 
-        // Renders title row
         let title_row = Flex::row()
             .with_children(vec![avatar, title, escape_icon, escape_button])
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
@@ -355,7 +350,6 @@ impl InstallationModalBody {
     ) -> Flex {
         let theme = appearance.theme();
         for template_variable in &variables {
-            // Label
             form_column.add_child(
                 Container::new(
                     Text::new(

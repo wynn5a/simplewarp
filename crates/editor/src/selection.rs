@@ -492,7 +492,6 @@ impl SelectionModel {
         );
     }
 
-    // Add a new cursor at the offset.
     pub fn add_cursor(&mut self, offset: CharOffset, ctx: &mut ModelContext<Self>) {
         self.update_selection(
             BufferSelectAction::AddCursorAt {
@@ -706,7 +705,6 @@ impl SelectionModel {
             "All goal_xs should be Some or all should be None."
         );
 
-        // Set the new selections.
         self.update_selections(
             Vec1::try_from_vec(new_selections)
                 .expect("Should not be empty because original was a vec1"),

@@ -92,7 +92,6 @@ impl SkillWatcher {
         watcher_event_tx: Sender<SkillWatcherEvent>,
         home_dir: Option<PathBuf>,
     ) -> Self {
-        // Create channel for receiving repository messages (scans and updates)
         let (repository_message_tx, repository_message_rx) = async_channel::unbounded();
 
         // Subscribe to repository messages for both projects and home directory
@@ -492,23 +491,19 @@ impl SkillWatcher {
     ) {
         let mut deleted_paths = Vec::new();
 
-        // Process deleted files
         for target_file in &update.deleted {
             deleted_paths.push(target_file.path.clone());
         }
 
-        // Process moved files
         for (to_target, from_target) in &update.moved {
             deleted_paths.push(from_target.path.clone());
             self.handle_failed_local_project_added_or_modified_path(&to_target.path, ctx);
         }
 
-        // Process added or modified files
         for target_file in update.added_or_modified() {
             self.handle_failed_local_project_added_or_modified_path(&target_file.path, ctx);
         }
 
-        // Process deleted paths in a batch
         if !deleted_paths.is_empty() {
             self.cleanup_symlink_watches(&deleted_paths);
             let _ = self
@@ -555,18 +550,15 @@ impl SkillWatcher {
         let mut home_path_additions = HashSet::new();
         let mut deleted_paths = Vec::new();
 
-        // Process deleted files
         for target_file in &update.deleted {
             deleted_paths.push(target_file.path.clone());
         }
 
-        // Process moved files
         for (to_target, from_target) in &update.moved {
             deleted_paths.push(from_target.path.clone());
             let to_target_path = to_target.path.clone();
 
             if is_skill_file(&to_target_path) {
-                // read the skill from the file system
                 let skill = parse_skill(&to_target_path);
                 if let Ok(skill) = skill {
                     self.register_symlink_watches(std::slice::from_ref(&skill), ctx);
@@ -581,11 +573,9 @@ impl SkillWatcher {
             }
         }
 
-        // Process added or modified files
         for target_file in update.added_or_modified() {
             let target_file_path = target_file.path.clone();
             if is_skill_file(&target_file_path) {
-                // read the skill from the file system
                 ctx.spawn(
                     async move { parse_skill(&target_file_path) },
                     move |me, skill, ctx| {
@@ -657,7 +647,6 @@ impl SkillWatcher {
             );
         }
 
-        // Process deleted paths in a batch
         if !deleted_paths.is_empty() {
             self.cleanup_symlink_watches(&deleted_paths);
             let _ = self
@@ -873,7 +862,6 @@ impl SkillWatcher {
             })
             .collect();
 
-        // Process deleted files
         for target_file in event.deleted.iter() {
             let file_name = target_file
                 .file_name()
@@ -885,7 +873,6 @@ impl SkillWatcher {
             }
         }
 
-        // Process moved files
         for (to_target, from_target) in event.moved.iter() {
             let from_file_name = from_target
                 .file_name()
@@ -941,7 +928,6 @@ impl SkillWatcher {
         }
 
         for added_path in added_paths {
-            // For each newly added provider root path, add a watcher for it
             Self::watch_home_provider_path(
                 &added_path,
                 &self.repository_message_tx,

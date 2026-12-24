@@ -76,7 +76,7 @@ pub enum ActionOrigin {
 
 /// A [`PaneId`] that is known to belong to a terminal pane.
 /// Generally, prefer [`PaneId`], except for logic/features that will only
-/// ever apply to terminal sessions (like synced inputs and the block-sharing modal).
+/// ever apply to terminal sessions (like synced inputs).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct TerminalPaneId(EntityId);
 
@@ -822,7 +822,7 @@ pub trait BackingView: View {
 
     /// Processes the corresponding action when one of the
     /// overflow menu items is selected. Allows implementers
-    /// to add pre-/post-processing logic (e.g. telemetry).
+    /// to add pre-/post-processing logic.
     ///
     // Note: even if the [`PaneHeaderOverflowMenuAction`] was [`TypedActionView::Action`]
     // (assuming [`TypedActionView`] was one of the trait bounds for [`BackingView`]),
@@ -880,7 +880,7 @@ pub trait BackingView: View {
     /// * Push/pop views from the stack
     ///
     /// Because the pane stack holds a strong reference to each view, views *must not* store a strong `ModelHandle` to the
-    // stack.
+    /// stack.
     fn set_pane_stack(
         &mut self,
         _pane_stack: WeakModelHandle<PaneStack<Self>>,

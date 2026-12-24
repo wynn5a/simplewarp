@@ -1815,7 +1815,6 @@ Second command
     });
 }
 
-// Mock out a server workflow with the given i64 ID.
 fn mock_server_workflow(id: i64, app: &mut App) {
     let sync_id = SyncId::from(id);
 

@@ -48,7 +48,6 @@ impl SkillManager {
             |_, _| {}, // No cleanup needed when stream ends
         );
 
-        // Create skill watcher
         let skill_watcher = ctx.add_model(|ctx| SkillWatcher::new(ctx, skill_watcher_tx));
 
         ctx.spawn(BundledSkill::detect(), |me, result, _| {
@@ -317,16 +316,13 @@ impl SkillManager {
     }
 
     fn handle_path_deleted(&mut self, path: &LocalOrRemotePath) {
-        // Delete all skills that are affected by this deleted path
         for (dir, skill_paths) in &self.directory_skills.clone() {
             if dir.starts_with(path) {
-                // Delete this entire entry and remove all skill_paths under this directory from cache
                 for skill_path in skill_paths {
                     self.remove_skill_by_path(skill_path);
                 }
                 self.directory_skills.remove(dir);
             } else if path.starts_with(dir) {
-                // Remove all skills under this directory that is a child of the deleted path
                 for skill_path in skill_paths {
                     if skill_path.starts_with(path) {
                         self.remove_skill_by_path(skill_path);

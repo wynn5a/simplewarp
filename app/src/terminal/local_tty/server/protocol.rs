@@ -85,7 +85,6 @@ pub(super) fn send_message(
     // First, add a message header - a usize representing the length of the
     // serialized message, in bytes.
     buf.extend_from_slice(&serialized_msg.len().to_be_bytes());
-    // Next, add the serialized message itself.
     buf.append(&mut serialized_msg);
     let iov = IoSlice::new(&buf);
 
@@ -215,7 +214,6 @@ fn receive_message_header(socket_fd: &impl AsRawFd) -> Result<ReceiveMessageHead
     // auxiliary data (in our case, specifically, a single file descriptor).
     let mut cmsg_buffer = cmsg_space!(AuxData);
 
-    // Read the message header from the socket.
     let msg = socket::recvmsg(
         socket_fd.as_raw_fd(),
         &mut buffers,

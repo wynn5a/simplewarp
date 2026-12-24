@@ -28,7 +28,6 @@ const AGENT_TOAST_PADDING: f32 = 12.;
 const AGENT_TOAST_CORNER_RADIUS: f32 = 4.;
 const CLOSE_BUTTON_SIZE: f32 = 20.;
 
-/// Data for an individual agent toast
 struct AgentToastData {
     /// The toast itself
     toast: AgentToast,
@@ -50,11 +49,9 @@ pub struct AgentToastStack {
 
 impl AgentToastStack {
     pub fn new(timeout: Duration, ctx: &mut ViewContext<Self>) -> Self {
-        // Set up caching for the keyboard shortcut
         let jump_to_toast_shortcut =
             keybinding_name_to_keystroke("workspace:jump_to_latest_toast", ctx);
 
-        // Subscribe to keybinding changes to update the cached shortcut
         ctx.subscribe_to_model(
             &KeybindingChangedNotifier::handle(ctx),
             move |me, _, event, ctx| {
@@ -77,7 +74,6 @@ impl AgentToastStack {
         }
     }
 
-    /// Add a new agent toast to the stack
     pub fn add_toast(&mut self, toast: AgentToast, ctx: &mut ViewContext<Self>) {
         let uuid = Uuid::new_v4();
         let abort_handle = ctx.spawn_abortable(
@@ -98,7 +94,6 @@ impl AgentToastStack {
         ctx.notify();
     }
 
-    /// Dismiss a toast by its UUID
     pub fn dismiss_toast_by_uuid(&mut self, uuid: &Uuid, ctx: &mut ViewContext<Self>) {
         if let Some(index) = self.toasts.iter().position(|toast| toast.uuid == *uuid) {
             let toast_data = self.toasts.remove(index);
@@ -109,7 +104,6 @@ impl AgentToastStack {
         }
     }
 
-    /// Cancel the dismissal timeout for a toast
     pub fn cancel_dismissal_timeout(&mut self, uuid: &Uuid) {
         if let Some(toast_data) = self.toasts.iter_mut().find(|toast| toast.uuid == *uuid)
             && let Some(abort_handle) = toast_data.abort_handle.take()
@@ -118,15 +112,12 @@ impl AgentToastStack {
         }
     }
 
-    /// Start a new dismissal timeout for a toast
     pub fn start_dismissal_timeout(&mut self, uuid: Uuid, ctx: &mut ViewContext<Self>) {
         if let Some(toast_data) = self.toasts.iter_mut().find(|toast| toast.uuid == uuid) {
-            // Cancel any existing timeout
             if let Some(abort_handle) = toast_data.abort_handle.take() {
                 abort_handle.abort();
             }
 
-            // Start a new timeout
             let abort_handle = ctx.spawn_abortable(
                 Timer::after(self.timeout),
                 move |view, _, ctx| view.dismiss_toast_by_uuid(&uuid, ctx),
@@ -158,7 +149,6 @@ impl View for AgentToastStack {
 
         let latest_toast_uuid = self.toasts.last().map(|toast| toast.uuid);
 
-        // Render toasts in reverse order so most recent appears at top
         for toast_data in self.toasts.iter().rev() {
             let is_latest = latest_toast_uuid == Some(toast_data.uuid);
             rendered_toasts.add_child(
@@ -338,7 +328,6 @@ impl AgentToast {
                         .finish();
 
                         if is_latest {
-                            // Add keyboard shortcut to the latest toast
                             let mut row =
                                 Flex::row().with_child(Expanded::new(1., text_content).finish());
                             if let Some(keystroke) = jump_to_toast_keystroke {

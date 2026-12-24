@@ -204,8 +204,8 @@ impl<P: BackingView> PaneHeader<P> {
         event: &PaneConfigurationEvent,
         ctx: &mut ViewContext<Self>,
     ) {
-        // Only re-render on HeaderContentChanged. All PaneConfiguration methods that affect
-        // header rendering now emit HeaderContentChanged in addition to their specific events.
+        // All PaneConfiguration methods that affect header rendering emit HeaderContentChanged in
+        // addition to their specific events.
         if matches!(event, PaneConfigurationEvent::HeaderContentChanged) {
             ctx.notify();
         }
@@ -233,7 +233,6 @@ impl<P: BackingView> PaneHeader<P> {
     ) {
         match event {
             NewFeaturePopupEvent::Dismissed => {
-                // Update the setting to mark the popup as dismissed
                 CodeSettings::handle(ctx).update(ctx, |settings, ctx| {
                     let _ = settings
                         .dismissed_code_toolbelt_new_feature_popup
@@ -416,7 +415,6 @@ impl<P: BackingView> PaneHeader<P> {
         }
         let container = Container::new(flex.finish()).with_margin_left(2.).finish();
 
-        // Create Stack with the container as the first child
         let mut stack = Stack::new().with_child(container);
 
         // Check if tooltip has been dismissed already.
@@ -599,7 +597,6 @@ impl<P: BackingView> PaneHeader<P> {
                     app,
                 );
 
-                // Build the center row with title and optional customization elements.
                 let mut center_row = Flex::row()
                     .with_main_axis_alignment(MainAxisAlignment::Center)
                     .with_cross_axis_alignment(CrossAxisAlignment::Center)
@@ -615,7 +612,6 @@ impl<P: BackingView> PaneHeader<P> {
                     .theme()
                     .sub_text_color(appearance.theme().background());
 
-                // Build title row with primary title and optional secondary title.
                 let mut title_row = Flex::row();
                 let title_text =
                     Text::new_inline(title.clone(), appearance.ui_font_family(), font_size)
@@ -654,7 +650,6 @@ impl<P: BackingView> PaneHeader<P> {
                         .add_child(Container::new(right_element).with_margin_left(4.).finish());
                 }
 
-                // Build the left column with toolbelt buttons.
                 let mut left_justified_row = Flex::row()
                     .with_main_axis_alignment(MainAxisAlignment::Start)
                     .with_cross_axis_alignment(CrossAxisAlignment::Center)
@@ -678,7 +673,6 @@ impl<P: BackingView> PaneHeader<P> {
                     .with_max_width(edge_width)
                     .finish();
 
-                // Build the complete 3-column layout.
                 let mut row = Flex::row()
                     .with_main_axis_size(MainAxisSize::Max)
                     .with_main_axis_alignment(MainAxisAlignment::SpaceBetween)

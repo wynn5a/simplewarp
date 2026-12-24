@@ -266,29 +266,23 @@ impl ProfileModelSelector {
             }
         });
 
-        ctx.subscribe_to_view(&model_dropdown, |me, _, event, ctx| {
-            match event {
-                MenuEvent::Close { .. } => {
-                    me.set_model_menu_visibility(false, ctx);
-                    // Reset hovered llm info to the selected model
-                    let selected_index =
-                        me.model_dropdown.read(ctx, |menu, _| menu.selected_index());
-                    me.set_hovered_llm_info(selected_index, ctx);
-                }
-                MenuEvent::ItemSelected => {
-                    let selected_index =
-                        me.model_dropdown.read(ctx, |menu, _| menu.selected_index());
-                    me.set_hovered_llm_info(selected_index, ctx);
-                    ctx.notify();
-                }
-                MenuEvent::ItemHovered => {
-                    if me.is_model_menu_open {
-                        let hovered_index =
-                            me.model_dropdown.read(ctx, |menu, _| menu.hovered_index());
-                        if hovered_index.is_some() {
-                            me.set_hovered_llm_info(hovered_index, ctx);
-                            ctx.notify();
-                        }
+        ctx.subscribe_to_view(&model_dropdown, |me, _, event, ctx| match event {
+            MenuEvent::Close { .. } => {
+                me.set_model_menu_visibility(false, ctx);
+                let selected_index = me.model_dropdown.read(ctx, |menu, _| menu.selected_index());
+                me.set_hovered_llm_info(selected_index, ctx);
+            }
+            MenuEvent::ItemSelected => {
+                let selected_index = me.model_dropdown.read(ctx, |menu, _| menu.selected_index());
+                me.set_hovered_llm_info(selected_index, ctx);
+                ctx.notify();
+            }
+            MenuEvent::ItemHovered => {
+                if me.is_model_menu_open {
+                    let hovered_index = me.model_dropdown.read(ctx, |menu, _| menu.hovered_index());
+                    if hovered_index.is_some() {
+                        me.set_hovered_llm_info(hovered_index, ctx);
+                        ctx.notify();
                     }
                 }
             }
@@ -602,15 +596,13 @@ impl ProfileModelSelector {
 
         let model_id_to_add_profile_default_label_to = Some(&profile_base_model_id);
 
-        // Store all model choices for reasoning variant lookups
         self.all_model_choices = llm_preferences
             .get_base_llm_choices_for_agent_mode()
             .cloned()
             .collect();
 
-        // Partition into server-provided choices (subject to auto/reasoning collapsing) and
-        // custom-endpoint choices (rendered separately under a `Custom models` sub-header so
-        // the server-curated list stays visually distinct).
+        // Partition into built-in choices (subject to auto/reasoning collapsing) and
+        // custom-endpoint choices (rendered separately under a `Custom models` sub-header).
         let custom_ids: std::collections::HashSet<LLMId> = llm_preferences
             .custom_llm_choices()
             .map(|info| info.id.clone())
@@ -923,7 +915,6 @@ impl ProfileModelSelector {
             .unwrap_or(0)
     }
 
-    // Gets the LLMInfo of the selected model in the given menu at the given index.
     fn get_selected_llm_info(
         &self,
         menu_type: MenuType,
@@ -938,30 +929,23 @@ impl ProfileModelSelector {
             menu.items()
                 .get(index)
                 .and_then(|item| item.item_on_select_action())
-                .and_then(|action| {
-                    match action {
-                        ProfileModelSelectorAction::SelectModel(llm_id) => {
-                            LLMPreferences::as_ref(ctx).get_llm_info(llm_id).cloned()
-                        }
-                        ProfileModelSelectorAction::SelectAutoModel => {
-                            // Get the first "auto" variant as the generic auto model
-                            let llm_prefs = LLMPreferences::as_ref(ctx);
-                            llm_prefs
-                                .get_base_llm_choices_for_agent_mode()
-                                .find(|llm| is_auto(llm))
-                                .cloned()
-                        }
-                        ProfileModelSelectorAction::SelectReasoningModel(base_name) => {
-                            // Get the first reasoning variant for this base model
-                            self.all_model_choices
-                                .iter()
-                                .find(|llm| {
-                                    llm.base_model_name() == base_name && llm.has_reasoning_level()
-                                })
-                                .cloned()
-                        }
-                        _ => None,
+                .and_then(|action| match action {
+                    ProfileModelSelectorAction::SelectModel(llm_id) => {
+                        LLMPreferences::as_ref(ctx).get_llm_info(llm_id).cloned()
                     }
+                    ProfileModelSelectorAction::SelectAutoModel => {
+                        let llm_prefs = LLMPreferences::as_ref(ctx);
+                        llm_prefs
+                            .get_base_llm_choices_for_agent_mode()
+                            .find(|llm| is_auto(llm))
+                            .cloned()
+                    }
+                    ProfileModelSelectorAction::SelectReasoningModel(base_name) => self
+                        .all_model_choices
+                        .iter()
+                        .find(|llm| llm.base_model_name() == base_name && llm.has_reasoning_level())
+                        .cloned(),
+                    _ => None,
                 })
         })
     }
@@ -1088,7 +1072,6 @@ impl ProfileModelSelector {
         let anchor_center_x = (anchor_rect.min_x() + anchor_rect.max_x()) / 2.0;
         let sidecar_half_width = MENU_WIDTH / 2.0;
 
-        // Calculate where the sidecar edges would be on each side
         let sidecar_left_edge_if_on_left =
             anchor_center_x - (MENU_WIDTH + SIDECAR_HORIZONTAL_GAP) - sidecar_half_width;
         let sidecar_right_edge_if_on_right =
@@ -1372,7 +1355,6 @@ impl ProfileModelSelector {
         .finish()
     }
 
-    // Renders a single model spec value, including the label and the progress bar
     fn render_model_spec_value(
         &self,
         name: String,
@@ -1459,7 +1441,6 @@ impl ProfileModelSelector {
         .finish()
     }
 
-    // Renders all model spec values for a given model spec
     fn render_all_model_spec_values(
         &self,
         spec: &LLMSpec,
@@ -1489,7 +1470,6 @@ impl ProfileModelSelector {
         Flex::column().with_children(spec_values).finish()
     }
 
-    // Renders entire modal for a given model spec
     fn render_model_spec(
         &self,
         spec: &LLMSpec,
@@ -1602,7 +1582,6 @@ impl TypedActionView for ProfileModelSelector {
                     );
                 });
 
-                // Remove any LLM override when switching profiles
                 LLMPreferences::handle(ctx).update(ctx, |llm_prefs, ctx| {
                     llm_prefs.remove_llm_override(self.terminal_view_id, ctx);
                 });
@@ -1649,8 +1628,6 @@ impl View for ProfileModelSelector {
 
         let mut chip_content = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
 
-        // Only add profile section and separator if there are multiple profiles
-        // and the user is not a viewer
         if has_multiple_profiles {
             // Don't show separator if either selector is hovered
             let profile_hovered = self.profile_mouse_state.lock().unwrap().is_hovered();
@@ -1699,7 +1676,6 @@ impl View for ProfileModelSelector {
                 };
 
                 let model_spec_sidecar = if let Some(kind) = sidecar_kind {
-                    // Show sidecar panel with default spec if none exists
                     let sidecar_spec = self
                         .model_spec_sidecar
                         .hovered_info

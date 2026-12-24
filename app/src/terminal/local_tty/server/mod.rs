@@ -117,7 +117,6 @@ fn spawn_message_receiver_thread(socket_fd: RawFd, terminated_children: Arc<Mute
 /// than communicating with the grandchild via the terminal server as an
 /// intermediary.
 pub(super) struct TerminalServer {
-    /// The terminal server child process.
     server: std::process::Child,
 
     /// A client for communicating with the terminal server process.
@@ -154,7 +153,6 @@ impl TerminalServer {
         // the pty event loops haven't yet processed.
         let terminated_children = Arc::new(Mutex::new(HashSet::new()));
 
-        // Spawn the message receiver background thread.
         spawn_message_receiver_thread(client_recv_fd, terminated_children.clone());
 
         unsafe {

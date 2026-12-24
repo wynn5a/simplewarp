@@ -79,7 +79,6 @@ impl DBusServiceHost {
     fn new(ctx: &mut warpui::ModelContext<Self>) -> Self {
         let (tx, rx) = async_channel::unbounded();
 
-        // Spawn a background task for the D-Bus server.
         let server_task = ctx.background_executor().spawn(
             async {
                 let conn = zbus::connection::Builder::session()?
@@ -104,7 +103,6 @@ impl DBusServiceHost {
             }),
         );
 
-        // Process any events that we receive over D-Bus.
         ctx.spawn_stream_local(rx, |_, event, ctx| {
             match event {
                 ApplicationServiceEvent::Open { uris } => {

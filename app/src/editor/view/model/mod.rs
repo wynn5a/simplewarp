@@ -992,7 +992,6 @@ impl EditorModel {
         {
             let map = self.display_map(ctx);
 
-            // Moves cursor to the right.
             let mut new_selections = self.selections(ctx).clone();
             for selection in new_selections.iter_mut() {
                 let end = selection.end().to_display_point(map, ctx).unwrap();
@@ -1665,8 +1664,6 @@ impl EditorModel {
     /// Implements moving left/right using buffer offsets, skipping past newlines.
     /// See `move_cursors_by_offset` for an explanation of why we use buffer offsets
     /// instead of the DisplayMap.
-    ///
-    /// This behavior is used by space/backspace navigation in Vim mode.
     pub fn move_cursor_ignoring_newlines(
         &mut self,
         char_count: u32,

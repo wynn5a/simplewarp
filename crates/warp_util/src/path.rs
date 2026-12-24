@@ -1,10 +1,9 @@
 //! This module contains utilities for dealing with file/directory paths throughout Warp.
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::env::{self, VarError};
 use std::hash::Hash;
 use std::path::{Path, PathBuf};
-use std::str;
+use std::{env, str};
 
 use lazy_static::lazy_static;
 use regex::Regex;
@@ -299,8 +298,6 @@ pub fn is_posix_portable_pathname(s: &str) -> bool {
 
 #[derive(Error, Debug)]
 pub enum TargetDirError {
-    #[error("Could not retrieve the manifest directory: {0}")]
-    CouldNotRetrieveManifestDir(#[from] VarError),
     #[error("No parent was found for the manifest directory")]
     NoManifestDirParent,
 }
@@ -664,7 +661,6 @@ pub fn to_relative_path(is_wsl: bool, absolute_path: &Path, cwd: &Path) -> Optio
             _ => None,
         });
 
-        // If both paths have drive prefixes but they're different, return None
         if let (Some(abs_prefix), Some(cwd_prefix)) = (abs_drive, cwd_drive)
             && abs_prefix != cwd_prefix
         {

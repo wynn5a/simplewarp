@@ -37,7 +37,6 @@ print_bootstrap_preview() {
   elif [[ "${platform}" = "Linux" ]]; then
     echo "  - Update apt package metadata."
     echo "  - Install dependencies needed to build, run, and test Warp."
-    echo "  - Install linuxdeploy."
   fi
 
   echo "Run ./script/bootstrap --help to see options and environment overrides."

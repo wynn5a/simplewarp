@@ -284,7 +284,6 @@ impl DirectoryWatcher {
             return Ok(repository_handle);
         }
 
-        // The repository is either not registered, or has expired.
         let entry = self.directories.entry(repository_path);
         let queue_handle = self.processing_queue.clone();
         let repository_handle = ctx.add_model(|_ctx| {
@@ -496,7 +495,6 @@ impl DirectoryWatcher {
         event: &BulkFilesystemWatcherEvent,
         ctx: &mut ModelContext<Self>,
     ) {
-        // Group changes by repository
         let mut repo_updates: HashMap<ModelHandle<Repository>, RepositoryUpdate> = HashMap::new();
         let mut repos_to_refresh_tracked_remote_ref: HashSet<ModelHandle<Repository>> =
             HashSet::new();
@@ -506,7 +504,6 @@ impl DirectoryWatcher {
                 |paths: &HashSet<PathBuf>,
                  insert: &mut dyn FnMut(&mut RepositoryUpdate, TargetFile)| {
                     for path in paths {
-                        // Check if this is a .git/ internal event (e.g. HEAD, index, refs update).
                         if is_git_internal_path(path) {
                             self.record_git_internal_path_update(
                                 path,
@@ -534,12 +531,10 @@ impl DirectoryWatcher {
                     }
                 };
 
-            // Process added files
             process_upsert_paths(&event.added, &mut |repo_update, target_file| {
                 repo_update.added.insert(target_file);
             });
 
-            // Process modified files
             process_upsert_paths(&event.modified, &mut |repo_update, target_file| {
                 if !repo_update.added.contains(&target_file) {
                     repo_update.modified.insert(target_file);
@@ -547,9 +542,7 @@ impl DirectoryWatcher {
             });
         }
 
-        // Process deleted files
         for path in &event.deleted {
-            // Check if this is a .git/ internal event.
             if is_git_internal_path(path) {
                 self.record_git_internal_path_update(
                     path,
@@ -573,9 +566,7 @@ impl DirectoryWatcher {
             }
         }
 
-        // Process moved files
         for (to_path, from_path) in &event.moved {
-            // Check if this is a .git/ internal event.
             if is_git_internal_path(to_path) || is_git_internal_path(from_path) {
                 if is_git_internal_path(to_path) {
                     self.record_git_internal_path_update(

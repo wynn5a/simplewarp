@@ -32,7 +32,6 @@ impl MockTerminalManager {
         window_id: WindowId,
         ctx: &mut AppContext,
     ) -> MockTerminalManagerInit {
-        // Create all the necessary channels we need for communication.
         let (wakeups_tx, wakeups_rx) = async_channel::unbounded();
         let (events_tx, events_rx) = async_channel::unbounded();
         let (pty_reads_tx, _pty_reads_rx) = async_broadcast::broadcast(1);
@@ -71,8 +70,6 @@ impl MockTerminalManager {
                 None,
                 prompt_type,
                 None,
-                // We use conversation restoration to load a view-only cloud conversation
-                // into the web view.
                 conversation_restoration,
                 None, // inactive_pty_reads_rx
                 ctx,

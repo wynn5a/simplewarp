@@ -17,7 +17,6 @@ use crate::terminal::model::cell::{Cell, Flags};
 use crate::terminal::model::grid::row::Row;
 use crate::terminal::model::grid::storage::Storage;
 use crate::terminal::model::index::{IndexRange, Point, VisiblePoint, VisibleRow};
-use crate::terminal::model::secrets::ObfuscateSecrets;
 
 impl ::std::cmp::PartialEq for GridStorage {
     fn eq(&self, other: &Self) -> bool {
@@ -116,13 +115,7 @@ pub struct GridStorage {
 }
 
 impl GridStorage {
-    pub fn new(
-        rows: usize,
-        columns: usize,
-        max_scroll_limit: usize,
-        // TODO(vorporeal): remove this argument entirely
-        _secret_obfuscation_mode: ObfuscateSecrets,
-    ) -> GridStorage {
+    pub fn new(rows: usize, columns: usize, max_scroll_limit: usize) -> GridStorage {
         GridStorage {
             raw: Storage::with_capacity(rows, columns),
             max_scroll_limit,

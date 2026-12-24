@@ -5,6 +5,6 @@ description: "Run a specific unit test. This is much faster than running cargo t
 arguments:
   - name: module_and_test
     description: The specific `tests` module and the name of the test, separated by `::`
-    default_value: terminal::model::blocks::tests::test_separator
+    default_value: terminal::model::blocks::tests::test_session_restoration_separator
 author: Zheng Tao
 shells: []

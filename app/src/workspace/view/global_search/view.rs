@@ -770,7 +770,6 @@ impl GlobalSearchView {
         );
 
         for directory_path in &matching_directories {
-            // Get or create the directory entry
             let dir_index = *directory_path_to_directory_index_entry
                 .entry(directory_path.clone())
                 .or_insert_with(|| {
@@ -779,11 +778,9 @@ impl GlobalSearchView {
                     idx
                 });
 
-            // Get or create the matched path entry within this directory
             let dir_entry = &mut directory_entries[dir_index];
             let (matched_path, _path_index) = dir_entry.matched_paths.get_or_create(&location);
 
-            // Add the match
             matched_path.matches.push(Match::new(
                 result.line_text.clone(),
                 result.line_number,
@@ -1024,7 +1021,6 @@ impl GlobalSearchView {
             return Empty::new().finish();
         };
 
-        // Get the directory entry
         let Some(dir_entry) = self.directory_entries.get(row_index.directory_index) else {
             debug_assert!(self.to_row_index(GlobalIndex(index)).is_some());
             return Empty::new().finish();
@@ -1757,7 +1753,6 @@ impl GlobalSearchView {
         file_path: &LocalOrRemotePath,
         ctx: &mut ViewContext<Self>,
     ) {
-        // Get directory index
         let Some(&dir_idx) = self
             .directory_path_to_directory_index_entry
             .get(directory_path)
@@ -1850,7 +1845,6 @@ impl GlobalSearchView {
         Hoverable::new(mouse_state, move |mouse_state| {
             let list_highlight_state = ItemHighlightState::new(is_selected, mouse_state);
 
-            // Chevron - dynamic based on collapse state
             let chevron_icon_enum = if is_collapsed {
                 Icon::ChevronRight
             } else {
@@ -1867,7 +1861,6 @@ impl GlobalSearchView {
                 .finish();
             let chevron_container = Container::new(chevron_icon).with_margin_right(8.).finish();
 
-            // Folder icon
             let icon_color = list_highlight_state.text_and_icon_color(appearance);
             let folder_icon = Icon::Folder
                 .to_warpui_icon(ThemeFill::from(icon_color))
@@ -1881,7 +1874,6 @@ impl GlobalSearchView {
             .with_padding_right(8.)
             .finish();
 
-            // Directory name
             let text_color = list_highlight_state.text_and_icon_color(appearance);
             let directory_text =
                 Text::new_inline(display_name.clone(), appearance.ui_font_family(), 14.)
@@ -1889,7 +1881,6 @@ impl GlobalSearchView {
                     .with_style(Properties::default())
                     .finish();
 
-            // Match count badge
             let count_text =
                 Text::new_inline(match_count.to_string(), appearance.ui_font_family(), 12.0)
                     .with_color(appearance.theme().background().into())
@@ -1931,7 +1922,6 @@ impl GlobalSearchView {
 
             let base_row = row_with_padding.finish();
 
-            // Add tooltip on hover
             if mouse_state.is_hovered() {
                 let tooltip = appearance
                     .ui_builder()

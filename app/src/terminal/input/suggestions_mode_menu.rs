@@ -137,7 +137,6 @@ impl Input {
             .with_border(Border::all(1.0).with_border_fill(theme.outline()))
             .finish();
 
-        // Apply width resizing based on config
         let horizontal_resizable = match resize_config {
             SuggestionsResizeConfig::WidthAndHeight | SuggestionsResizeConfig::WidthOnly => {
                 let width_handle_for_end = self.completions_menu_resizable_width.clone();

@@ -473,7 +473,6 @@ impl FileUpload {
             .with_main_axis_size(MainAxisSize::Min)
             .with_child(self.render_file_upload_header(appearance));
 
-        // Sort by ID.
         uploads
             .iter()
             .sorted_by(|upload_a, upload_b| Ord::cmp(upload_a.0, upload_b.0))

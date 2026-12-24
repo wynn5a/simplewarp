@@ -196,7 +196,6 @@ impl JsonRpcService {
                     "result": null
                 })
             } else {
-                // For other requests, return an error
                 log::debug!(
                     "Returning error for unhandled server request: {}",
                     request.method

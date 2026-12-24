@@ -1,6 +1,6 @@
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
-use objc2_app_kit::{NSView, NSWindow};
+use objc2_app_kit::NSView;
 use objc2_metal::MTLDevice;
 use warpui_core::rendering::GPUPowerPreference;
 use warpui_core::{Scene, fonts};
@@ -9,9 +9,8 @@ use crate::platform::mac::window::WindowState;
 
 /// An owned handle to a Metal device, used to render with the Metal backend.
 ///
-/// This is the objc2-metal equivalent of the legacy `metal::Device`, and is the
-/// type the window layer creates (via `MTLCreateSystemDefaultDevice` /
-/// `MTLCopyAllDevices`) and hands to [`Device::new`].
+/// The window layer creates it (via `MTLCreateSystemDefaultDevice` / `MTLCopyAllDevices`) and hands
+/// it to [`Device::new`].
 pub type MetalDevice = Retained<ProtocolObject<dyn MTLDevice>>;
 
 /// Trait to render the [`Scene`] onto the screen using the provided [`WindowState`].
@@ -32,7 +31,6 @@ impl Device {
     pub fn new(
         _metal_device: MetalDevice,
         _native_view: &NSView,
-        _native_window: &NSWindow,
         _gpu_power_preference: GPUPowerPreference,
     ) -> Self {
         #[cfg(not(wgpu))]

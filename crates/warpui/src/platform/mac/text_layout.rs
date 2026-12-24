@@ -664,7 +664,6 @@ pub fn layout_text(
         let framesetter =
             CTFramesetter::new_with_attributed_string(attributed_string.as_concrete_TypeRef());
 
-        // Create frame from framesetter.
         let cf_range = CFRange::init(0, attributed_string.char_len());
         let frame = framesetter.create_frame(
             cf_range,

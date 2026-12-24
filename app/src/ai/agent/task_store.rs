@@ -1,7 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
-use warp_multi_agent_api as api;
 
 use super::task::helper::{MessageExt, ToolCallExt};
 use super::task::{Task, TaskId};
@@ -104,7 +103,6 @@ impl TaskStore {
                 },
             );
         } else {
-            // Otherwise, we need to rebuild the whole index.
             self.rebuild_exchange_index();
         }
         true
@@ -166,7 +164,6 @@ impl TaskStore {
 
     /// Sets or replaces the root task, removing any previous root if it exists.
     pub fn set_root_task(&mut self, root_task: Task) {
-        // Remove the old root task and its exchange refs
         let old_root_id = self.root_task_id.clone();
         self.remove(&old_root_id);
 
@@ -228,7 +225,6 @@ impl TaskStore {
                 continue;
             };
 
-            // Check if we should append to the last group or start a new one
             if let Some((last_task_id, exchanges)) = result.last_mut()
                 && last_task_id == &exchange_ref.task_id
             {
@@ -236,7 +232,6 @@ impl TaskStore {
                 continue;
             }
 
-            // Start a new group
             result.push((exchange_ref.task_id.clone(), vec![exchange]));
         }
 
@@ -272,34 +267,6 @@ impl TaskStore {
                 None
             }
         })
-    }
-
-    /// Returns all messages in linearized DFS order, interleaving subtask messages
-    /// immediately after their parent subagent call messages.
-    pub fn all_linearized_messages(&self) -> Vec<&api::Message> {
-        fn collect_messages_dfs<'a>(
-            me: &'a TaskStore,
-            messages: &mut Vec<&'a api::Message>,
-            task: &'a Task,
-        ) {
-            for message in task.messages() {
-                messages.push(message);
-                // If this message is a subagent call, recursively add subtask messages
-                if let Some(subagent_call) = message
-                    .tool_call()
-                    .and_then(|tc: &api::message::ToolCall| tc.subagent())
-                    && let Some(subtask) = me.get(&TaskId::new(subagent_call.task_id.clone()))
-                {
-                    collect_messages_dfs(me, messages, subtask);
-                }
-            }
-        }
-
-        let mut messages = Vec::new();
-        if let Some(root_task) = self.root_task() {
-            collect_messages_dfs(self, &mut messages, root_task);
-        }
-        messages
     }
 
     pub fn insert(&mut self, task: Task) {
@@ -419,7 +386,6 @@ impl TaskStore {
                     },
                 );
 
-                // Check for subagent calls in the exchange output.
                 if let Some(output) = exchange.output_status.output() {
                     for output_message in output.get().messages.iter() {
                         if let AIAgentOutputMessageType::Subagent(subagent_call) =

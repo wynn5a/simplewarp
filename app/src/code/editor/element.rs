@@ -1234,7 +1234,6 @@ impl<V: EditorView> EditorWrapper<V> {
                 vec2f(VERTICAL_DIFF_HUNK_INDICATOR_WIDTH, 0.)
             };
 
-            // Create a stack with the constrained base and overlay the buttons
             let mut main_stack = Stack::new().with_child(constrained_base);
             main_stack.add_positioned_child(
                 buttons.finish(),
@@ -1447,7 +1446,6 @@ impl<V: EditorView> Element for EditorWrapper<V> {
                     if same_group {
                         group.as_mut().unwrap().end_y = gutter_y + element.height;
                     } else {
-                        // Flush previous group.
                         if let Some(g) = group.take() {
                             sliver_rects.push((
                                 RectF::new(
@@ -1457,7 +1455,6 @@ impl<V: EditorView> Element for EditorWrapper<V> {
                                 g.color,
                             ));
                         }
-                        // Start new group.
                         group = Some(SliverGroup {
                             start_y: gutter_y,
                             end_y: gutter_y + element.height,
@@ -1494,7 +1491,6 @@ impl<V: EditorView> Element for EditorWrapper<V> {
                     }
                 }
             }
-            // Flush last group.
             if let Some(g) = group.take() {
                 sliver_rects.push((
                     RectF::new(
@@ -1512,7 +1508,6 @@ impl<V: EditorView> Element for EditorWrapper<V> {
                     .with_background(*color);
             }
 
-            // Paint gutter elements.
             for gutter_element in gutter_elements.iter_mut() {
                 let gutter_origin = origin + vec2f(0., gutter_element.offset.as_f32());
                 gutter_element.element.paint(gutter_origin, ctx, app);
@@ -1592,7 +1587,6 @@ impl<V: EditorView> Element for EditorWrapper<V> {
             }
         }
 
-        // Handle mouse events for hover state and clicks
         match event.at_z_index(z_index, ctx) {
             Some(Event::MouseMoved { position, .. }) => {
                 let only_check_y_axis =

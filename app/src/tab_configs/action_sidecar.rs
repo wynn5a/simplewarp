@@ -54,7 +54,6 @@ pub(crate) fn render_action_sidecar(
         .with_cross_axis_alignment(CrossAxisAlignment::Start)
         .with_main_axis_size(MainAxisSize::Min);
 
-    // Title
     let title = match item {
         SidecarItemKind::BuiltIn { name, .. } => name.clone(),
         SidecarItemKind::UserTabConfig { config } => config.name.clone(),

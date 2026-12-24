@@ -8,7 +8,6 @@ use ai::diff_validation::{
     DiffDelta, DiffType, ParsedDiff, SearchAndReplace, V4AHunk, fuzzy_match_diffs,
     fuzzy_match_v4a_diffs, parse_line_numbers,
 };
-use anyhow::Result;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use lazy_static::lazy_static;
@@ -230,19 +229,13 @@ pub enum CodeDiffState {
     Rejected,
     /// The changes were reverted after acceptance.
     Reverted,
-    /// The diff is being viewed in a shared session (read-only mode).
-    /// is_complete indicates whether the diff has been accepted or is still pending.
-    ViewOnly { is_complete: bool },
 }
 
 impl CodeDiffState {
     fn is_complete(&self) -> bool {
         matches!(
             self,
-            CodeDiffState::Accepted
-                | CodeDiffState::Rejected
-                | CodeDiffState::Reverted
-                | CodeDiffState::ViewOnly { is_complete: true }
+            CodeDiffState::Accepted | CodeDiffState::Rejected | CodeDiffState::Reverted
         )
     }
 
@@ -280,12 +273,6 @@ pub enum CodeDiffViewAction {
         path: PathBuf,
         mouse_state: MouseStateHandle,
     },
-}
-
-#[derive(Clone, Copy, Debug)]
-enum AcceptSelection {
-    Only,
-    AndAutoExecute,
 }
 
 #[derive(Clone)]
@@ -360,11 +347,6 @@ pub struct CodeDiffView {
 
 impl CodeDiffView {
     fn open_accept_split_button_menu(&mut self, ctx: &mut ViewContext<Self>) {
-        // Don't allow menu toggling in view-only mode.
-        if matches!(self.state, CodeDiffState::ViewOnly { .. }) {
-            report_error!("Attempted to toggle accept menu in view-only mode");
-            return;
-        }
         self.is_accept_split_button_menu_open = true;
         let accept_keystroke = accept_keystroke_source().displayed(ctx).unwrap_or_default();
         let auto_keystroke =
@@ -488,9 +470,7 @@ impl CodeDiffView {
         session_platform: Option<SessionPlatform>,
         ctx: &mut ViewContext<Self>,
     ) -> Self {
-        let initial_state = if action_model.as_ref(ctx).is_view_only() {
-            CodeDiffState::ViewOnly { is_complete: false }
-        } else if model.is_first_action_in_output(action_id, ctx) {
+        let initial_state = if model.is_first_action_in_output(action_id, ctx) {
             CodeDiffState::WaitingForUser
         } else {
             CodeDiffState::Queued
@@ -515,12 +495,7 @@ impl CodeDiffView {
                             ctx.notify();
                         }
                         Some(status) => {
-                            if matches!(me.state, CodeDiffState::ViewOnly { .. })
-                                && status.is_success()
-                            {
-                                me.state = CodeDiffState::ViewOnly { is_complete: true };
-                                me.should_expand_when_complete = false;
-                            } else if status.is_cancelled() {
+                            if status.is_cancelled() {
                                 me.state = CodeDiffState::Rejected;
                                 me.should_expand_when_complete = false;
                             }
@@ -717,7 +692,6 @@ impl CodeDiffView {
                 let editor = self.create_editor_with_subscriptions(ctx);
                 let file_path = diff.base.file_path.clone();
 
-                // Set up the editor buffer with the pre-loaded content.
                 let standardized_path = StandardizedPath::try_new(&file_path).ok();
                 editor.update(ctx, |editor_view, ctx| {
                     editor_view.set_language_with_local_path(Path::new(&file_path), ctx);
@@ -725,7 +699,6 @@ impl CodeDiffView {
                     editor_view.reset(state, ctx);
                 });
 
-                // Create the InlineDiffView which applies diffs to the editor buffer.
                 let diff_viewer = ctx.add_typed_action_view(|ctx| {
                     InlineDiffView::new(
                         editor.clone(),
@@ -736,7 +709,6 @@ impl CodeDiffView {
                     )
                 });
 
-                // Register the file with FileModel for save support.
                 diff_viewer.update(ctx, |view, ctx| view.register_file(ctx));
 
                 self.setup_diff_view_subscriptions(&diff_viewer, file_path, ctx);
@@ -753,28 +725,6 @@ impl CodeDiffView {
     }
 
     pub fn try_accept_action(&mut self, ctx: &mut ViewContext<Self>) {
-        let _ = self.try_accept_action_with_selection(AcceptSelection::Only, ctx);
-    }
-
-    /// Attempts to accept the diff and returns Ok(()) if the accept flow was initiated.
-    /// Returns Err when acceptance is disallowed (e.g. view-only mode).
-    fn try_accept_action_with_selection(
-        &mut self,
-        selection: AcceptSelection,
-        ctx: &mut ViewContext<Self>,
-    ) -> Result<()> {
-        if matches!(self.state, CodeDiffState::ViewOnly { .. }) {
-            report_error!("Attempted to accept diff in view-only mode");
-            return Err(anyhow::anyhow!(
-                "Attempted to accept diff in view-only mode"
-            ));
-        }
-
-        match selection {
-            AcceptSelection::Only => {}
-            AcceptSelection::AndAutoExecute => {}
-        }
-
         ctx.emit(CodeDiffViewEvent::TryAccept);
 
         // Persistence and result assembly run through the shared
@@ -782,12 +732,11 @@ impl CodeDiffView {
         // handler) calls `accept_and_save`. Optimistically mark the diff
         // accepted and minimize the review UI.
         self.mark_accepted_for_save(ctx);
-        Ok(())
     }
 
     /// Flips the view into the accepted state as persistence kicks off. No-op
     /// once the diff reached a terminal state (user-initiated accepts already
-    /// flipped it in `try_accept_action_with_selection`).
+    /// flipped it in `try_accept_action`).
     pub fn mark_accepted_for_save(&mut self, ctx: &mut ViewContext<Self>) {
         if self.state.is_complete() {
             return;
@@ -799,12 +748,6 @@ impl CodeDiffView {
 
     /// Mark the diff as rejected.
     pub fn reject(&mut self, ctx: &mut ViewContext<Self>) {
-        // Don't let users reject an old diff while in view-only mode.
-        if matches!(self.state, CodeDiffState::ViewOnly { .. }) {
-            report_error!("Attempted to reject diff in view-only mode");
-            return;
-        }
-
         for diff in &self.pending_diffs {
             diff.diff_view.update(ctx, |v, ctx| v.reject_diff(ctx));
         }
@@ -888,12 +831,6 @@ impl CodeDiffView {
     }
 
     pub fn expand_and_edit(&mut self, ctx: &mut ViewContext<Self>) {
-        // Don't let users edit an old diff while in view-only mode.
-        if matches!(self.state, CodeDiffState::ViewOnly { .. }) {
-            report_error!("Attempted to edit/expand diff in view-only mode");
-            return;
-        }
-
         self.set_edit_mode(true, ctx);
 
         // After opening for edit, focus the embedded editor so it is active by default.
@@ -988,7 +925,6 @@ impl CodeDiffView {
         let mut stats_children = vec![];
 
         if lines_added > 0 {
-            // Create the +# text in green
             let added_text = Text::new_inline(format!("+{lines_added}"), font_family, font_size)
                 .with_line_height_ratio(1.)
                 .with_color(add_color(appearance))
@@ -998,7 +934,6 @@ impl CodeDiffView {
         }
 
         if lines_removed > 0 {
-            // Create the -# text in red
             let removed_text =
                 Text::new_inline(format!("-{lines_removed}"), font_family, font_size)
                     .with_line_height_ratio(1.)
@@ -1045,14 +980,10 @@ impl CodeDiffView {
         let icon_size = icon_size(app);
 
         let icon = match self.state {
-            CodeDiffState::Accepted | CodeDiffState::ViewOnly { is_complete: true } => {
-                green_check_icon(appearance).finish()
-            }
+            CodeDiffState::Accepted => green_check_icon(appearance).finish(),
             CodeDiffState::Rejected => cancelled_icon(appearance).finish(),
             CodeDiffState::Reverted => reverted_icon(appearance).finish(),
-            CodeDiffState::Queued | CodeDiffState::ViewOnly { is_complete: false } => {
-                icons::gray_stop_icon(appearance).finish()
-            }
+            CodeDiffState::Queued => icons::gray_stop_icon(appearance).finish(),
             CodeDiffState::WaitingForUser => yellow_stop_icon(appearance).finish(),
         };
 
@@ -1110,22 +1041,17 @@ impl CodeDiffView {
                 appearance.ui_font_family(),
                 appearance.monospace_font_size(),
             )
-            .with_color(
-                if matches!(
-                    self.state,
-                    CodeDiffState::Queued | CodeDiffState::ViewOnly { is_complete: false }
-                ) {
-                    appearance
-                        .theme()
-                        .disabled_text_color(header_background)
-                        .into_solid()
-                } else {
-                    appearance
-                        .theme()
-                        .main_text_color(header_background)
-                        .into_solid()
-                },
-            )
+            .with_color(if matches!(self.state, CodeDiffState::Queued) {
+                appearance
+                    .theme()
+                    .disabled_text_color(header_background)
+                    .into_solid()
+            } else {
+                appearance
+                    .theme()
+                    .main_text_color(header_background)
+                    .into_solid()
+            })
             .with_selectable(false)
             .finish();
             if let Some(icon) = self.render_icon(appearance, app) {
@@ -1270,14 +1196,11 @@ impl CodeDiffView {
         if matches!(self.state, CodeDiffState::WaitingForUser) {
             right_side_row.add_child(action_buttons);
         } else {
-            // Don't show the code review button for viewers of shared sessions
-            if !matches!(self.state, CodeDiffState::ViewOnly { .. }) {
-                right_side_row.add_child(
-                    Container::new(ChildView::new(&self.code_review_button).finish())
-                        .with_margin_right(HEADER_MARGIN)
-                        .finish(),
-                );
-            }
+            right_side_row.add_child(
+                Container::new(ChildView::new(&self.code_review_button).finish())
+                    .with_margin_right(HEADER_MARGIN)
+                    .finish(),
+            );
 
             let expansion_button = if is_expanded {
                 &self.expansion_button_expanded
@@ -1358,9 +1281,7 @@ impl CodeDiffView {
                     format!("{file_name} (deleted)")
                 }
                 Some(file_name) => {
-                    // Check if this is a rename
                     if let Some(rename_to) = Self::get_rename_target(diff_type) {
-                        // Extract just the filename from the rename target path
                         let rename_file_name = rename_to
                             .file_name()
                             .and_then(|n| n.to_str())
@@ -1373,7 +1294,6 @@ impl CodeDiffView {
                 None => "No file name".to_string(),
             };
 
-            // Get the full path for the tooltip
             let tooltip_text = diff
                 .diff_view
                 .as_ref(app)
@@ -1471,7 +1391,6 @@ impl CodeDiffView {
         let diff_view = &self.pending_diffs[self.selected_tab].diff_view;
         let diff_type = diff_view.as_ref(app).diff();
 
-        // Check if this is a rename without changes - show placeholder instead of editor
         if Self::is_rename_without_changes(diff_type) {
             let placeholder = Container::new(
                 Text::new(
@@ -1553,7 +1472,6 @@ impl CodeDiffView {
 
     fn select_file(&mut self, direction: Direction, ctx: &mut ViewContext<Self>) {
         let total = self.pending_diffs.len();
-        // Cycle up to the start if navigating down at the last index.
         self.selected_tab = match direction {
             Direction::Next => {
                 if self.selected_tab == total.saturating_sub(1) {
@@ -1747,14 +1665,8 @@ impl TypedActionView for CodeDiffView {
                 self.open_accept_split_button_menu(ctx);
             }
             CodeDiffViewAction::AcceptAndAutoExecute => {
-                // First, accept (same flow as TryAccept)
-                if self
-                    .try_accept_action_with_selection(AcceptSelection::AndAutoExecute, ctx)
-                    .is_ok()
-                {
-                    // Then, request enabling auto-execute mode
-                    ctx.emit(CodeDiffViewEvent::EnableAutoexecuteMode);
-                }
+                self.try_accept_action(ctx);
+                ctx.emit(CodeDiffViewEvent::EnableAutoexecuteMode);
             }
             CodeDiffViewAction::ToggleRequestedEditVisibility => {
                 self.should_expand_when_complete = !self.should_expand_when_complete;
@@ -1798,8 +1710,6 @@ impl TypedActionView for CodeDiffView {
                 path,
                 mouse_state,
             } => {
-                // Sends a telemetry event when a skill is opened from a code diff view
-
                 // Resets the interaction state of the skill button to avoid an immediate re-hover
                 if let Ok(mut state) = mouse_state.lock() {
                     state.reset_interaction_state();
@@ -1830,7 +1740,6 @@ pub fn convert_file_edits_to_file_diffs(
     shell_launch_data: &Option<ShellLaunchData>,
     current_working_directory: &Option<String>,
 ) -> Vec<FileDiff> {
-    // Group file edits by file path
     let mut edits_by_file: HashMap<String, Vec<FileEdit>> = HashMap::new();
     for edit in file_edits {
         if let Some(file_path) = edit.file().map(|f| f.to_string()) {
@@ -1841,7 +1750,6 @@ pub fn convert_file_edits_to_file_diffs(
     edits_by_file
         .into_iter()
         .filter(|(_, edits)| {
-            // Filter out files that have no valid edits
             edits.iter().any(|edit| {
                 matches!(
                     edit,
@@ -1858,7 +1766,6 @@ pub fn convert_file_edits_to_file_diffs(
             let path =
                 host_native_absolute_path(&file_path, shell_launch_data, current_working_directory);
 
-            // Extract search content from file edits to create dummy content
             let mut search_and_replace_diffs = Vec::new();
             let mut v4a_hunks: Vec<V4AHunk> = Vec::new();
             let mut v4a_move_to: Option<String> = None;
@@ -1876,31 +1783,25 @@ pub fn convert_file_edits_to_file_diffs(
                             if let Ok(search_replace) =
                                 SearchAndReplace::try_from(parsed_diff.clone())
                             {
-                                // Parse line numbers from the search content
                                 let (line_range, search_content) =
                                     parse_line_numbers(&search_replace.search);
 
-                                // Track the maximum line number we've seen
                                 if let Some(range) = &line_range {
                                     max_line_number = max_line_number.max(range.end);
                                 }
 
-                                // Store the search content with its line range for later use
                                 search_blocks_with_ranges.push((line_range, search_content));
 
                                 search_and_replace_diffs.push(search_replace);
                             }
                         }
                         ParsedDiff::V4AEdit { hunks, move_to, .. } => {
-                            // For V4A edits, collect hunks and track move_to
                             v4a_hunks.extend(hunks.clone());
                             if move_to.is_some() {
                                 v4a_move_to = move_to.clone();
-                                // If this file is being moved/renamed, show source as deleted
                                 show_as_deleted = true;
                             }
 
-                            // Build dummy content from V4A hunks using pre_context + old + post_context
                             for hunk in hunks {
                                 let mut hunk_content = String::new();
                                 if !hunk.pre_context.is_empty() {
@@ -1943,7 +1844,6 @@ pub fn convert_file_edits_to_file_diffs(
                 }
             }
 
-            // Create dummy file content with proper line numbering
             let mut dummy_content = if max_line_number > 0 || !search_blocks_with_ranges.is_empty()
             {
                 search_blocks_with_ranges.sort_unstable_by_key(|(range, _)| {
@@ -1974,7 +1874,6 @@ pub fn convert_file_edits_to_file_diffs(
 
                 dummy_content
             } else {
-                // No line numbers found, create minimal dummy content
                 String::new()
             };
 
@@ -1987,7 +1886,6 @@ pub fn convert_file_edits_to_file_diffs(
                 };
             }
 
-            // Create diff deltas using fuzzy matching for search-and-replace diffs
             let mut applied_diffs = Vec::new();
 
             if !search_and_replace_diffs.is_empty() {
@@ -2000,7 +1898,6 @@ pub fn convert_file_edits_to_file_diffs(
                 }
             }
 
-            // Handle V4A hunks using fuzzy_match_v4a_diffs
             if !v4a_hunks.is_empty() && !show_as_deleted {
                 let v4a_match_result =
                     fuzzy_match_v4a_diffs(&path, &v4a_hunks, v4a_move_to.clone(), &dummy_content);
@@ -2011,7 +1908,6 @@ pub fn convert_file_edits_to_file_diffs(
                 }
             }
 
-            // Add create diffs directly
             applied_diffs.extend(create_diffs);
 
             // For deletions/moves, prefer showing a whole-file deletion.

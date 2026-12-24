@@ -33,11 +33,9 @@ impl BlockDataSource {
         let mut results = Vec::new();
         let active_session = ActiveSession::as_ref(app);
 
-        // Iterate over all window IDs to search across all terminal views
         for window_id in app.window_ids() {
             let active_view_id = active_session.terminal_view_id(window_id);
 
-            // Try to get all terminal views for this window
             if let Some(terminal_views) = app.views_of_type::<TerminalView>(window_id) {
                 for terminal_view_handle in terminal_views {
                     let is_active =
@@ -46,7 +44,6 @@ impl BlockDataSource {
                     let terminal_model = terminal_view.model.lock();
                     let block_list = terminal_model.block_list();
 
-                    // Process all eligible blocks
                     for block in block_list.blocks().iter() {
                         if !block.can_be_ai_context(block_list.transcript_scope()) {
                             continue;
@@ -54,7 +51,6 @@ impl BlockDataSource {
 
                         let command = block.command_to_string();
 
-                        // Skip empty commands
                         if command.trim().is_empty() {
                             continue;
                         }
@@ -196,7 +192,6 @@ impl BlockDataSource {
     fn fuzzy_match_command(&self, command: &str, query: &str) -> Option<FuzzyMatchResult> {
         fuzzy_match::match_indices_case_insensitive_ignore_spaces(command, query).map(
             |mut match_result| {
-                // Normalize command and query for comparison
                 let normalized_command = command
                     .split_whitespace()
                     .collect::<Vec<&str>>()
@@ -210,7 +205,6 @@ impl BlockDataSource {
 
                 let is_exact_match = normalized_command == normalized_query;
 
-                // Check if query matches the root command (first word)
                 let command_root = command
                     .split_whitespace()
                     .next()
@@ -248,10 +242,8 @@ impl SyncDataSource for BlockDataSource {
         let query_text = &query.text;
 
         if query_text.is_empty() {
-            // Zero state: prioritize active-session blocks, then recency
             self.run_zero_state_query(app)
         } else {
-            // Non-empty query: fuzzy match against command text
             self.run_fuzzy_search_query(app, query_text)
         }
     }

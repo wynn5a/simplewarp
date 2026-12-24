@@ -226,13 +226,11 @@ impl FileBasedMCPManager {
 
         self.maybe_autostart_file_based_servers(servers_to_spawn, ctx);
 
-        // Determine which servers have been removed.
         let servers_to_remove = previous_scanned_servers
             .difference(&scanned_servers)
             .copied()
             .collect_vec();
 
-        // Remove any servers that are no longer present in the config file.
         if let Some(provider_map) = self.file_based_servers_by_root.get_mut(&root_path) {
             if let Some(hash_set) = provider_map.get_mut(&provider) {
                 for hash in &servers_to_remove {
@@ -240,13 +238,11 @@ impl FileBasedMCPManager {
                 }
             }
 
-            // If the set of servers for the provider is empty, remove the provider from the map.
             if provider_map.get(&provider).is_some_and(|s| s.is_empty()) {
                 provider_map.remove(&provider);
             }
         }
 
-        // If the set of servers for the root path is empty, remove the root path from the map.
         if self
             .file_based_servers_by_root
             .get(&root_path)
@@ -255,7 +251,6 @@ impl FileBasedMCPManager {
             self.file_based_servers_by_root.remove(&root_path);
         }
 
-        // If orphaned servers are found, remove them and purge their credentials.
         self.remove_if_orphaned(servers_to_remove, ctx);
         if previous_scanned_servers != scanned_servers {
             ctx.emit(FileBasedMCPManagerEvent::ServersChanged);

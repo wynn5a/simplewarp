@@ -863,15 +863,9 @@ impl AppContext {
         *self.window_bounds.get(window_id)?
     }
 
-    pub fn update_window_bounds(&mut self, window_id: WindowId, bounds: RectF) {
-        self.window_bounds.insert(window_id, Some(bounds));
-    }
-
     /// Moves the OS window to `bounds` and immediately updates the local cache.
-    /// Unlike `update_window_bounds` (which only updates the cache when the
-    /// platform reports a move), this also commands the platform — so
-    /// `window_bounds()` returns the new rect on the same frame, without
-    /// waiting for a move-event callback.
+    /// `window_bounds()` therefore returns the new rect on the same frame, without waiting for a
+    /// move-event callback.
     pub fn set_and_cache_window_bounds(&mut self, window_id: WindowId, bounds: RectF) {
         self.windows().set_window_bounds(window_id, bounds);
         self.window_bounds.insert(window_id, Some(bounds));
@@ -1646,7 +1640,6 @@ impl AppContext {
                 None => return false,
             };
 
-            // Check to see if we have a handler for this action on the view
             let view_type = ViewType(view.as_any().type_id());
             let found = match handlers.get_mut(&view_type) {
                 Some(handler) => {
@@ -2666,13 +2659,11 @@ impl AppContext {
 
     #[allow(clippy::unwrap_in_result)]
     pub(crate) fn handle_window_closed(&mut self, window_id: WindowId) -> Option<ClosedWindowData> {
-        // Defer ALL effect flushes until the window is fully removed from
-        // self.windows. Without this guard, the flush that used to happen during
-        // build_scene (in the test-only code path in on_window_invalidated) would
-        // fire cascading effects (save_app, active_window_changed,
-        // ClearMarkedText, etc.) while the window is still registered. Those
-        // effects can trigger nested update_view calls on views in the
-        // half-dead window, causing "circular view reference" panics.
+        // Defer ALL effect flushes until the window is fully removed from self.windows. Otherwise
+        // a flush during build_scene (in the test-only code path in on_window_invalidated) fires
+        // cascading effects (save_app, active_window_changed, ClearMarkedText, etc.) while the
+        // window is still registered. Those effects can trigger nested update_view calls on views
+        // in the half-dead window, causing "circular view reference" panics.
         self.pending_flushes += 1;
 
         let view_ids = self
@@ -3040,7 +3031,6 @@ impl AppContext {
     {
         self.pending_flushes += 1;
 
-        // Build the view and insert it into the window `views` map
         let view_id = EntityId::new();
         let mut ctx = ViewContext::new(self, window_id, view_id);
         let view = build_view(&mut ctx);
@@ -3066,10 +3056,8 @@ impl AppContext {
     where
         V: TypedActionView + Entity,
     {
-        // Register in view_to_window mapping
         self.view_to_window.insert(view_id, window_id);
 
-        // If a parent view ID was provided, add the view as a child of the parent
         if let Some(parent_view_id) = parent_view_id {
             self.record_view_parent(window_id, view_id, parent_view_id);
             self.structural_child_to_parent
@@ -3089,7 +3077,6 @@ impl AppContext {
             .updated
             .insert(view_id);
 
-        // Create the handle for managing the view lifetime
         let handle = ViewHandle::new(window_id, view_id, &self.ref_counts);
         self.flush_effects();
         handle

@@ -164,10 +164,8 @@ pub fn is_jupyter_notebook_file(path: impl AsRef<Path>) -> bool {
 /// # Returns
 /// `true` if the file is likely to be a text file, `false` otherwise
 fn is_text_file(filename: &str) -> bool {
-    // Use mime_guess for initial detection
     let mime = mime_guess::from_path(filename).first_or_octet_stream();
 
-    // Check if it's explicitly a text MIME type
     if mime.type_() == mime::TEXT {
         return true;
     }
@@ -197,7 +195,6 @@ fn is_text_file(filename: &str) -> bool {
         }
     }
 
-    // Get the file extension for fallback checking
     let extension = Path::new(filename)
         .extension()
         .and_then(|ext| ext.to_str())

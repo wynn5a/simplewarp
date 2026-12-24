@@ -15,7 +15,6 @@ fn test_is_supported_image_mime_type() {
 /// Creates a small test PNG image and returns its bytes.
 fn create_small_test_png() -> Vec<u8> {
     use image::{ImageBuffer, Rgba};
-    // Create a small 10x10 red image
     let img: ImageBuffer<Rgba<u8>, Vec<u8>> =
         ImageBuffer::from_fn(10, 10, |_x, _y| Rgba([255u8, 0u8, 0u8, 255u8]));
 
@@ -32,7 +31,6 @@ fn test_process_image_for_agent_small_image() {
 
     match result {
         ProcessImageResult::Success { data } => {
-            // The processed image should be non-empty
             assert!(!data.is_empty());
             // For a small image, it should not be resized, so data should be similar
             assert!(data.len() <= MAX_IMAGE_SIZE_BYTES);
@@ -81,7 +79,6 @@ fn create_large_test_png() -> Vec<u8> {
 fn test_resize_image_large_image_gets_resized() {
     let large_png = create_large_test_png();
 
-    // Verify the image exceeds the pixel limit
     let img = image::load_from_memory(&large_png).unwrap();
     let (width, height) = img.dimensions();
     let original_pixels = (width * height) as f64;
@@ -89,7 +86,6 @@ fn test_resize_image_large_image_gets_resized() {
 
     let result = resize_image(&large_png).unwrap();
 
-    // The resized image should be smaller
     let resized_img = image::load_from_memory(&result).unwrap();
     let (new_width, new_height) = resized_img.dimensions();
     let new_pixels = (new_width * new_height) as f64;
@@ -121,7 +117,6 @@ fn test_resize_image_respects_max_dimension() {
     let resized_img = image::load_from_memory(&result).unwrap();
     let (new_width, new_height) = resized_img.dimensions();
 
-    // Both dimensions should be within MAX_IMAGE_DIMENSION
     assert!(
         (new_width as f64) <= MAX_IMAGE_DIMENSION,
         "width {} exceeds max {}",

@@ -238,7 +238,6 @@ impl RepoOutlines {
                                     }
                                 };
 
-                                // Start watching repository changes and route updates to this model
                                 me.start_repository_subscription(
                                     &repository_handle,
                                     canonicalized_path.as_path_buf().clone(),
@@ -319,7 +318,6 @@ impl RepoOutlines {
             }
         });
 
-        // Process repository updates
         let repo_path_for_updates = repo_path.clone();
         ctx.spawn_stream_local(
             repository_update_rx.clone(),

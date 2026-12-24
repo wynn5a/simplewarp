@@ -134,7 +134,6 @@ impl LanguageServerCandidate for TypeScriptLanguageServerCandidate {
 
         let install_dir = warp_core::paths::data_dir().join("typescript-language-server");
 
-        // Create the installation directory
         async_fs::create_dir_all(&install_dir)
             .await
             .context("Failed to create typescript-language-server installation directory")?;

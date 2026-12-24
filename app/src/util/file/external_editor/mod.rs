@@ -204,7 +204,6 @@ pub fn generate_editor_command(
 
     let editor_cmd = editor.unwrap_or("\"$EDITOR\"").to_owned();
 
-    // Add line/column support for common editors if provided
     let Some(line_and_col) = line_col else {
         return format!("{editor_cmd} {quoted_path}");
     };

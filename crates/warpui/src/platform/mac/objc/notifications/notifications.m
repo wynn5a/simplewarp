@@ -16,7 +16,6 @@ void requestNotificationPermissionsWithCompletionHandler(
                         } else if (error != nil) {
                             completion_handler(2, error.localizedDescription);
                         } else {
-                            // Create and register the notification category.
                             UNNotificationCategory *CustomizedNotification = [UNNotificationCategory
                                 categoryWithIdentifier:@"CUSTOMIZED_NOTIFICATION"
                                                actions:@[]
@@ -59,7 +58,6 @@ void sendNotificationWithErrorHandler(NSString *title, NSString *body, NSString 
           content.title = [NSString localizedUserNotificationStringForKey:title arguments:nil];
           content.body = [NSString localizedUserNotificationStringForKey:body arguments:nil];
 
-          // Only play sound if the user setting allows it
           if (playSound) {
               content.sound = [UNNotificationSound defaultSound];
           }
@@ -68,17 +66,14 @@ void sendNotificationWithErrorHandler(NSString *title, NSString *body, NSString 
               @"DATA" : data,
           };
 
-          // Configure the trigger to send the notification after 1 second.
           UNTimeIntervalNotificationTrigger *trigger =
               [UNTimeIntervalNotificationTrigger triggerWithTimeInterval:1 repeats:NO];
 
-          // Create the request object.
           UNNotificationRequest *request =
               [UNNotificationRequest requestWithIdentifier:@"CUSTOMIZED_NOTIFICATION"
                                                    content:content
                                                    trigger:trigger];
 
-          // Schedule the notification.
           [center addNotificationRequest:request
                    withCompletionHandler:^(NSError *_Nullable err) {
                      if (err != nil) {

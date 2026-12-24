@@ -94,13 +94,10 @@ fn test_set_value_raises_changed_event_no_save() {
         app.update(init_and_register_preferences);
         app.add_singleton_model(|_| SettingsManager::default());
 
-        // Register our TestSettings settings group with the app.
         TestSettings::register(&mut app);
 
-        // Register a model which subscribes to change events on TestSettings.
         let handle = app.add_model(EventListener::new);
 
-        // Make sure that we haven't received any events yet.
         app.read(|ctx| {
             assert!(!handle.as_ref(ctx).got_event);
         });
@@ -113,7 +110,6 @@ fn test_set_value_raises_changed_event_no_save() {
             });
         });
 
-        // Check that the EventListener model received the event.
         app.read(|ctx| {
             assert!(handle.as_ref(ctx).got_event);
         });
@@ -126,13 +122,10 @@ fn test_set_value_raises_changed_event_save() {
         app.update(init_and_register_preferences);
         app.add_singleton_model(|_| SettingsManager::default());
 
-        // Register our TestSettings settings group with the app.
         TestSettings::register(&mut app);
 
-        // Register a model which subscribes to change events on TestSettings.
         let handle = app.add_model(EventListener::new);
 
-        // Make sure that we haven't received any events yet.
         app.read(|ctx| {
             assert!(!handle.as_ref(ctx).got_event);
         });
@@ -145,7 +138,6 @@ fn test_set_value_raises_changed_event_save() {
             });
         });
 
-        // Check that the EventListener model received the event.
         app.read(|ctx| {
             assert!(handle.as_ref(ctx).got_event);
         });
@@ -158,10 +150,8 @@ fn test_save_and_load_lifecycle() {
         app.update(init_and_register_preferences);
         app.add_singleton_model(|_| SettingsManager::default());
 
-        // Register our TestSettings settings group with the app.
         TestSettings::register(&mut app);
 
-        // Confirm that the initial value of the setting is its default value.
         let default_value = SimpleSetting::default_value();
         app.read(|ctx| {
             assert_eq!(
@@ -170,7 +160,6 @@ fn test_save_and_load_lifecycle() {
             );
         });
 
-        // Update the value of the setting.
         let new_value = !default_value;
         TestSettings::handle(&app).update(&mut app, |test_settings, ctx| {
             assert!(
@@ -197,10 +186,8 @@ fn test_toggleable_setting() -> Result<()> {
         app.update(init_and_register_preferences);
         app.add_singleton_model(|_| SettingsManager::default());
 
-        // Register our TestSettings settings group with the app.
         TestSettings::register(&mut app);
 
-        // Confirm that the initial value of the setting is its default value.
         let default_value = SimpleSetting::default_value();
         app.read(|ctx| {
             assert_eq!(
@@ -236,7 +223,6 @@ fn test_toggleable_setting() -> Result<()> {
 
 #[test]
 fn test_explicit_value_tracking_with_none() {
-    // Test that settings created with None are not marked as explicitly set
     let setting = SimpleSetting::new(None);
     assert!(!setting.is_value_explicitly_set());
     assert_eq!(*setting.value(), SimpleSetting::default_value());
@@ -244,7 +230,6 @@ fn test_explicit_value_tracking_with_none() {
 
 #[test]
 fn test_explicit_value_tracking_with_some() {
-    // Test that settings created with Some(value) are marked as explicitly set
     let setting = SimpleSetting::new(Some(true));
     assert!(setting.is_value_explicitly_set());
     assert!(*setting.value());
@@ -256,7 +241,6 @@ fn test_explicit_value_tracking_after_set_value() {
         app.update(init_and_register_preferences);
         app.add_singleton_model(|_| SettingsManager::default());
 
-        // Register our TestSettings settings group with the app.
         TestSettings::register(&mut app);
 
         // Initially, the setting should not be explicitly set (default value)
@@ -286,23 +270,19 @@ fn test_explicit_value_tracking_after_clear_value() {
         app.update(init_and_register_preferences);
         app.add_singleton_model(|_| SettingsManager::default());
 
-        // Register our TestSettings settings group with the app.
         TestSettings::register(&mut app);
 
-        // Set a value first
         app.update(|ctx| {
             TestSettings::handle(ctx).update(ctx, |test_settings, ctx| {
                 let _ = test_settings.simple_setting.set_value(true, ctx);
             });
         });
 
-        // Verify it's marked as explicitly set
         app.read(|ctx| {
             let settings = TestSettings::as_ref(ctx);
             assert!(settings.simple_setting.is_value_explicitly_set());
         });
 
-        // Clear the value
         app.update(|ctx| {
             TestSettings::handle(ctx).update(ctx, |test_settings, ctx| {
                 let _ = test_settings.simple_setting.clear_value(ctx);
@@ -726,7 +706,6 @@ fn test_clear_value_clears_from_correct_backend() {
         app.add_singleton_model(|_| SettingsManager::default());
         TestSettings::register(&mut app);
 
-        // Set both settings.
         app.update(|ctx| {
             TestSettings::handle(ctx).update(ctx, |test_settings, ctx| {
                 test_settings.simple_setting.set_value(true, ctx).unwrap();
@@ -737,7 +716,6 @@ fn test_clear_value_clears_from_correct_backend() {
             });
         });
 
-        // Clear both settings.
         app.update(|ctx| {
             TestSettings::handle(ctx).update(ctx, |test_settings, ctx| {
                 test_settings.simple_setting.clear_value(ctx).unwrap();

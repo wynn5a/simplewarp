@@ -300,7 +300,6 @@ impl FileSearchModel {
             return Some(FuzzyMatchResult::no_match());
         }
 
-        // Split query by spaces to support multi-term searches
         let query_parts: Vec<&str> = query.split_whitespace().collect();
 
         if query_parts.is_empty() {
@@ -321,12 +320,10 @@ impl FileSearchModel {
                 combined_score += part_result.score;
                 all_matched_indices.extend(part_result.matched_indices);
             } else {
-                // If any part doesn't match, the entire query fails
                 return None;
             }
         }
 
-        // Remove duplicates and sort indices
         all_matched_indices.sort_unstable();
         all_matched_indices.dedup();
 
@@ -342,19 +339,15 @@ impl FileSearchModel {
             return Some(FuzzyMatchResult::no_match());
         }
 
-        // Check if query contains wildcards
         if contains_wildcards(query) {
-            // Use wildcard matching for the entire path
             return match_wildcard_pattern_case_insensitive(path, query);
         }
 
         // Split the path into directory and filename
         let filename = path.split('/').next_back().unwrap_or("");
 
-        // Try to match the filename first
         let filename_match = match_indices_case_insensitive(filename, query);
 
-        // Try to match the full path
         let path_match = match_indices_case_insensitive(path, query).map(|mut result| {
             result.score =
                 Self::apply_path_proximity_ranking(path, &result.matched_indices, result.score);
@@ -370,7 +363,6 @@ impl FileSearchModel {
                 let filename_has_matches = !filename_result.matched_indices.is_empty();
                 let filename_score = filename_result.score;
 
-                // Check for exact filename match (without extension)
                 let filename_without_ext = filename.split('.').next().unwrap_or(filename);
                 let is_exact_filename_match = query.eq_ignore_ascii_case(filename_without_ext);
 
@@ -390,16 +382,14 @@ impl FileSearchModel {
                 }
                 combined_indices.sort_unstable();
 
-                // Calculate combined score with exact filename match boost
                 let mut combined_score = if filename_has_matches {
                     filename_score * 2 + path_result.score
                 } else {
                     path_result.score
                 };
 
-                // Apply extra boost for exact filename matches (without extension)
                 if is_exact_filename_match {
-                    combined_score += 5000; // Large boost to prioritize exact matches
+                    combined_score += 5000;
                 }
 
                 Some(FuzzyMatchResult {
@@ -416,16 +406,14 @@ impl FileSearchModel {
                     .map(|idx| idx + filename_start_offset)
                     .collect();
 
-                // Check for exact filename match (without extension)
                 let filename_without_ext = filename.split('.').next().unwrap_or(filename);
                 let is_exact_filename_match = query.eq_ignore_ascii_case(filename_without_ext);
 
                 // Apply 2x weight to filename-only matches
                 filename_result.score *= 2;
 
-                // Apply extra boost for exact filename matches (without extension)
                 if is_exact_filename_match {
-                    filename_result.score += 5000; // Large boost to prioritize exact matches
+                    filename_result.score += 5000;
                 }
 
                 Some(filename_result)
@@ -539,7 +527,6 @@ impl FileSearchModel {
             .output()?;
 
         if !output.status.success() {
-            // Not a git repository or git command failed
             return Ok(changed_files);
         }
 

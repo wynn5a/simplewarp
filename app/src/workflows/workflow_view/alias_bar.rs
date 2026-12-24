@@ -26,7 +26,6 @@ use crate::ui_components::buttons::icon_button;
 use crate::ui_components::icons::Icon;
 use crate::workflows::aliases::{WorkflowAlias, WorkflowAliases};
 
-/// Width of the alias name editor.
 const ALIAS_EDITOR_WIDTH: f32 = 100.;
 
 /// Minimum size of an alias pill.
@@ -204,7 +203,6 @@ impl AliasBar {
     pub fn save(&mut self, ctx: &mut ViewContext<Self>) -> Result<(), Error> {
         self.mark_dirty(false, ctx);
         WorkflowAliases::handle(ctx).update(ctx, |aliases, ctx| {
-            // Reset the deleted aliases.
             let deleted_aliases = std::mem::take(&mut self.deleted_aliases);
             aliases.remove_aliases(deleted_aliases, ctx)?;
 

@@ -77,9 +77,6 @@ pub trait CloudObject: Debug {
     /// Returns the CloudObjectPermissions struct associated with this object.
     fn permissions(&self) -> &CloudObjectPermissions;
 
-    /// Returnsa mutable reference to the CloudObjectPermissions struct associated with this object.
-    fn permissions_mut(&mut self) -> &mut CloudObjectPermissions;
-
     /// Returns the ObjectType i.e. 'Workflow' or 'Notebook'
     fn object_type(&self) -> ObjectType;
 
@@ -95,7 +92,6 @@ pub trait CloudObject: Debug {
     /// Returns the "upsert" event for inserting / updating this object in the SQLite DB.
     fn upsert_event(&self) -> ModelEvent;
 
-    // Returns the name of the object.
     fn display_name(&self) -> String;
 
     /// Returns whether this model type should show update toasts in the UI.
@@ -141,18 +137,15 @@ pub trait CloudObject: Debug {
         self.is_trashed_internal(cloud_model, &mut HashSet::new())
     }
 
-    /// Helper function for is_trashed.
     fn is_trashed_internal(
         &self,
         cloud_model: &CloudModel,
         ancestors: &mut HashSet<String>,
     ) -> bool {
-        // Base case: If the object is trashed, return true.
         if self.metadata().trashed_ts.is_some() {
             return true;
         }
 
-        // Else: return true if the object's parent is trashed. Return false if the object has no parent.
         match self.metadata().folder_id.map(|parent_id| parent_id.uid()) {
             Some(hashed_parent_id) => {
                 // We need to check for cycles to avoid causing a stack overflow. If a cycle is detected, return that the object is trashed.
@@ -371,10 +364,6 @@ where
 
     fn permissions(&self) -> &CloudObjectPermissions {
         &self.permissions
-    }
-
-    fn permissions_mut(&mut self) -> &mut CloudObjectPermissions {
-        &mut self.permissions
     }
 
     fn object_type(&self) -> ObjectType {

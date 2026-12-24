@@ -121,13 +121,11 @@ impl Component for Lightbox {
         let image_count = params.images.len();
         let current_index = params.current_index;
 
-        // Extract current image data via direct indexing.
         let current_image = params.images.get(current_index);
         let current_source = current_image.map(|img| &img.source);
         let current_description = current_image.and_then(|img| img.description.clone());
         let text_size = lightbox_text_size(appearance);
 
-        // Close button in the top-right corner.
         let close_button = self.close_button.render(
             appearance,
             button::Params {
@@ -205,7 +203,6 @@ impl Component for Lightbox {
         .with_uniform_padding(SCRIM_PADDING)
         .finish();
 
-        // Stack the scrim, close button, and optional navigation arrows.
         let mut content = Stack::new().with_child(scrim);
         content.add_positioned_child(
             close_button,
@@ -221,7 +218,6 @@ impl Component for Lightbox {
         if image_count > 1
             && let Some(on_navigate) = params.options.on_navigate
         {
-            // Previous button (hidden on first image).
             if current_index > 0 {
                 let on_nav = on_navigate.clone();
                 let prev_button = self.prev_button.render(
@@ -249,7 +245,6 @@ impl Component for Lightbox {
                 );
             }
 
-            // Next button (hidden on last image).
             if current_index < image_count - 1 {
                 let on_nav = on_navigate;
                 let next_button = self.next_button.render(

@@ -346,7 +346,6 @@ impl super::TerminalView {
         let Some(position) = position else {
             if self.highlighted_link.take(&mut self.model.lock()).is_some() {
                 ctx.reset_cursor();
-                // Clear last_hover_fragment_boundary when mouse is out of block bounds.
                 self.last_hover_fragment_boundary = None;
                 ctx.notify();
             }
@@ -559,10 +558,8 @@ impl super::TerminalView {
                     .and_then(|active_session_id| self.sessions.as_ref(ctx).get(active_session_id))
                     .and_then(|active_session| active_session.launch_data().cloned());
 
-                // Using the thread builder instead of ctx.spawn here so that the previous
-                // scanning job will be dropped once there is a new scanning job created.
                 let (tx, rx) = futures::channel::oneshot::channel();
-                self.file_link_scanning_join_handle = std::thread::Builder::new()
+                if let Err(e) = std::thread::Builder::new()
                     .name("Compute file paths".into())
                     .spawn(move || {
                         let paths = Self::compute_valid_paths(
@@ -573,10 +570,9 @@ impl super::TerminalView {
                         );
                         let _ = tx.send(paths);
                     })
-                    .map_err(|e| {
-                        report_error!(anyhow::Error::new(e).context("Unable to spawn thread"));
-                    })
-                    .ok();
+                {
+                    report_error!(anyhow::Error::new(e).context("Unable to spawn thread"));
+                }
 
                 let _ = ctx.spawn(
                     async move { rx.await.ok().flatten() },
@@ -664,7 +660,6 @@ impl super::TerminalView {
                         shell_launch_data.as_ref(),
                     );
 
-                    // check if new_possible_path is valid
                     if let Some(absolute_path) = absolute_path {
                         let new_start_point = possible_path
                             .range
@@ -678,7 +673,6 @@ impl super::TerminalView {
                             &within_model_possible_path,
                         ));
 
-                        // break outer_loop
                         break 'path_loop;
                     }
                 }
@@ -696,7 +690,6 @@ impl super::TerminalView {
                         shell_launch_data.as_ref(),
                     );
 
-                    // check if new_possible_path is valid
                     if let Some(absolute_path) = absolute_path {
                         let new_end_point = possible_path
                             .range
@@ -710,7 +703,6 @@ impl super::TerminalView {
                             &within_model_possible_path,
                         ));
 
-                        // break outer_loop
                         break 'path_loop;
                     }
                 }

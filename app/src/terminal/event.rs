@@ -99,7 +99,7 @@ pub enum Event {
         is_tagged_in: bool,
     },
     Handler(HandlerEvent),
-    /// Carries non-UGC lifecycle diagnostics to the model dispatcher for telemetry.
+    /// Carries non-UGC lifecycle diagnostics to the model dispatcher.
     LifecycleRecovery(LifecycleRecoveryRecord),
     TextSelectionChanged,
     ShellSpawned(ShellType),
@@ -151,11 +151,6 @@ pub enum SshLoginStatus {
     RecheckBeforeWarpifying,
     /// We have high confidence login is complete.
     ReadyToWarpify,
-}
-
-#[derive(Clone, Debug)]
-pub struct InitShellEvent {
-    pub pending_session_info: SessionInfo,
 }
 
 #[derive(Clone, Debug)]

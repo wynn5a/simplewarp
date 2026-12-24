@@ -445,7 +445,6 @@ impl Processor {
         }
     }
 
-    /// Parses an individual byte.
     fn parse_byte<H, W>(&mut self, handler: &mut H, writer: &mut W, byte: u8)
     where
         H: Handler,
@@ -502,7 +501,6 @@ impl Processor {
             return;
         };
 
-        // Process all synchronized bytes.
         self.parse_bytes_internal(
             handler,
             ProcessorInput {
@@ -543,7 +541,6 @@ struct Performer<'a, H: Handler, W: io::Write> {
 }
 
 impl<'a, H: Handler + 'a, W: io::Write> Performer<'a, H, W> {
-    /// Create a performer.
     #[inline]
     pub fn new<'b>(
         state: &'b mut ProcessorState,

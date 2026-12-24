@@ -11,7 +11,6 @@ fn test_contains_wildcards() {
 
 #[test]
 fn test_debug_ui_pattern() {
-    // Debug the ui/* pattern step by step
     let text = "/src/ui/button.rs";
     let pattern = "ui/*";
 
@@ -82,7 +81,6 @@ fn test_wildcard_pattern_exact_match() {
 
 #[test]
 fn test_wildcard_escape_special_chars() {
-    // Test that regex special characters are properly escaped
     let result = match_wildcard_pattern("test.file", "test.file");
     assert!(result.is_some());
 
@@ -92,7 +90,6 @@ fn test_wildcard_escape_special_chars() {
 
 #[test]
 fn test_fuzzy_match_still_works() {
-    // Ensure regular fuzzy matching still works
     let result = match_indices_case_insensitive("button.rs", "btn");
     assert!(result.is_some());
     let match_result = result.unwrap();
@@ -102,7 +99,6 @@ fn test_fuzzy_match_still_works() {
 
 #[test]
 fn test_ui_star_pattern() {
-    // Test the specific ui/* pattern that's not working
     let result = match_wildcard_pattern_case_insensitive("/src/ui/button.rs", "ui/*");
     assert!(result.is_some());
     let match_result = result.unwrap();
@@ -112,7 +108,6 @@ fn test_ui_star_pattern() {
 
 #[test]
 fn test_prefix_star_patterns() {
-    // Test various prefix/* patterns
     let result1 = match_wildcard_pattern("src/ui/button.rs", "src/*");
     assert!(result1.is_some());
 
@@ -126,7 +121,6 @@ fn test_prefix_star_patterns() {
 
 #[test]
 fn test_partial_suffix_patterns() {
-    // Test partial suffix patterns for progressive typing
     let result1 = match_wildcard_pattern("button.rs", "*.r");
     assert!(result1.is_some());
 
@@ -143,7 +137,6 @@ fn test_partial_suffix_patterns() {
 
 #[test]
 fn test_ui_star_partial_patterns() {
-    // Test the specific cases mentioned in the issue
     let path = "/src/ui/button.rs";
 
     let result1 = match_wildcard_pattern_case_insensitive(path, "ui/*.rs");
@@ -283,7 +276,6 @@ fn test_ignore_spaces_only_spaces_query() {
     let query = "   "; // Only spaces
 
     let result = match_indices_case_insensitive_ignore_spaces(text, query);
-    // Should return None because query becomes empty after removing spaces
     assert!(result.is_none());
 }
 
@@ -293,7 +285,6 @@ fn test_ignore_spaces_empty_query() {
     let query = "";
 
     let result = match_indices_case_insensitive_ignore_spaces(text, query);
-    // Should return None because query is empty
     assert!(result.is_none());
 }
 

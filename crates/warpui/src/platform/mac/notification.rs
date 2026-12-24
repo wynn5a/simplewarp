@@ -20,7 +20,6 @@ pub unsafe fn response_from_native(
     unsafe {
         let data = nsstring_as_str(data)?;
 
-        // Only set the data if it's not an empty string.
         let data = (!data.is_empty()).then_some(data);
 
         let timestamp = DateTime::from_timestamp(seconds_from_epoch as i64, 0)

@@ -45,7 +45,6 @@ impl EmbeddedCommentSpace {
         }
     }
 
-    // Fetch the underlying comment editor view
     fn get_comment_editor(&self, app: &AppContext) -> Option<ViewHandle<CommentEditor>> {
         app.view_with_id::<CommentEditor>(self.window_id, self.editor_entity_id)
     }

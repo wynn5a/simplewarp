@@ -252,8 +252,7 @@ impl DiffStateModel {
                     return;
                 }
                 // Repo detection completed but found no repository.
-                // Emit so subscribers (e.g. the server model) can drain
-                // pending responses with the NotInRepository state.
+                // Emit so subscribers see the NotInRepository state.
                 me.state = InternalDiffState::NotInRepository;
                 ctx.emit(DiffStateModelEvent::NewDiffsComputed { diffs: None });
             });
@@ -651,7 +650,6 @@ impl DiffStateModel {
                             .unwrap_or(info.path.as_str())
                             .to_string();
 
-                        // Remove the new file
                         log::debug!(
                             "[GIT OPERATION] local.rs discard_files_impl git rm -f -- {relative_new_path}"
                         );
@@ -773,12 +771,8 @@ impl DiffStateModel {
             handle.abort();
         }
 
-        // Always include base branch metadata since only code review uses this model now.
-        let include_base_branch = true;
         let abort_handle = ctx.spawn(
-            async move {
-                Self::load_metadata_for_repo(current_repository_path, include_base_branch).await
-            },
+            async move { Self::load_metadata_for_repo(current_repository_path).await },
             move |me, res, ctx| me.handle_updated_metadata_for_repo(res, should_reload_diffs, ctx),
         );
         self.computing_metadata_abort_handle = Some(abort_handle);
@@ -803,12 +797,8 @@ impl DiffStateModel {
         // diffs), so nothing is lost — just deferred.
         if self.metadata_refresh_enabled {
             let new_repository_root = new_repository.as_ref(ctx).root_dir().to_local_path_lossy();
-            // Always include base branch metadata since only code review uses this model now.
-            let include_base_branch = true;
             let abort_handle = ctx.spawn(
-                async move {
-                    Self::load_metadata_for_repo(new_repository_root, include_base_branch).await
-                },
+                async move { Self::load_metadata_for_repo(new_repository_root).await },
                 move |me, res, ctx| me.handle_updated_metadata_for_repo(res, true, ctx),
             );
             self.computing_metadata_abort_handle = Some(abort_handle);
@@ -1122,8 +1112,6 @@ impl DiffStateModel {
             ));
             return;
         };
-        // AI title/body generation is gone; the chain always creates the PR
-        // with `gh pr create --fill`.
         let path_future = Self::interactive_path_future(ctx);
         ctx.spawn(
             async move {
@@ -1306,11 +1294,7 @@ impl DiffStateModel {
         Self::get_merge_base(repo_path, &origin_branch).await
     }
 
-    async fn load_metadata_for_repo(
-        repo_path: PathBuf,
-        include_base_branch: bool,
-    ) -> Result<DiffMetadata> {
-        // Detect the main branch name first
+    async fn load_metadata_for_repo(repo_path: PathBuf) -> Result<DiffMetadata> {
         let main_branch_name = detect_main_branch(&repo_path).await?;
         let current_branch_name = detect_current_branch(&repo_path).await?;
 
@@ -1320,11 +1304,8 @@ impl DiffStateModel {
             .is_ok();
 
         let diff_against_head = diff_metadata_against_head(&repo_path).await?;
-        let diff_against_base_branch = if include_base_branch {
-            Some(Self::diff_metadata_against_specific_branch(&repo_path, &main_branch_name).await?)
-        } else {
-            None
-        };
+        let diff_against_base_branch =
+            Some(Self::diff_metadata_against_specific_branch(&repo_path, &main_branch_name).await?);
 
         let upstream_ref = run_git_command(
             &repo_path,
@@ -1490,7 +1471,6 @@ impl DiffStateModel {
     }
 
     async fn file_statuses_against_head(repo_path: &Path) -> Result<Vec<(String, GitFileStatus)>> {
-        // First, get the list of changed files with their status
         log::debug!(
             "[GIT OPERATION] local.rs file_statuses_against_head git --no-optional-locks status --untracked-files=all --branch --porcelain=2 -z"
         );
@@ -1513,10 +1493,8 @@ impl DiffStateModel {
     async fn diff_state_against_head(repo_path: &Path) -> Result<GitDiffWithBaseContent> {
         let changed_files = Self::file_statuses_against_head(repo_path).await?;
 
-        // Get binary file information using git diff --numstat
         let binary_files = Self::get_binary_files(repo_path).await?;
 
-        // Then get the diff for each file
         let mut files = Vec::new();
         let mut total_additions = 0;
         let mut total_deletions = 0;
@@ -1557,7 +1535,6 @@ impl DiffStateModel {
         repo_path: &Path,
         should_fetch_base: bool,
     ) -> Result<GitDiffWithBaseContent> {
-        // First detect the main branch
         let main_branch = detect_main_branch(repo_path).await?;
 
         Self::diff_state_against_specific_branch(repo_path, main_branch, should_fetch_base).await
@@ -1770,7 +1747,6 @@ impl DiffStateModel {
 
         let status_files = Self::parse_git_status(&status_output)?;
 
-        // Add untracked files to the changed files list
         for (file_path, status) in status_files {
             if matches!(status, GitFileStatus::Untracked) {
                 changed_files.push((file_path, status));
@@ -1786,7 +1762,6 @@ impl DiffStateModel {
         branch: String,
         should_fetch_base: bool,
     ) -> Result<GitDiffWithBaseContent> {
-        // Get the merge base between HEAD and the specified branch.
         let merge_base_result = if should_fetch_base {
             Self::get_or_fetch_merge_base(repo_path, &branch).await
         } else {
@@ -1807,7 +1782,6 @@ impl DiffStateModel {
 
         let changed_files = Self::file_statuses_against_base(repo_path, &merge_base).await?;
 
-        // If we have no changes at all (tracked or untracked), return empty result
         if changed_files.is_empty() {
             return Ok(GitDiffWithBaseContent {
                 files_changed: 0,
@@ -1817,10 +1791,8 @@ impl DiffStateModel {
             });
         }
 
-        // Get binary file information using git diff --numstat against merge base
         let binary_files = Self::get_binary_files_vs_commit(repo_path, &merge_base).await?;
 
-        // Get the diff for each file
         let mut files = Vec::new();
         let mut total_additions = 0;
         let mut total_deletions = 0;
@@ -1857,9 +1829,7 @@ impl DiffStateModel {
         repo_path: &Path,
         branch: &str,
     ) -> Result<DiffMetadataAgainstBase> {
-        // Get the merge base between HEAD and the main branch
         let Ok(merge_base) = Self::get_merge_base(repo_path, branch).await else {
-            // If we can't get the merge base, return empty metadata
             log::warn!("Could not determine merge base against branch {branch}",);
             return Ok(DiffMetadataAgainstBase::default());
         };
@@ -1890,14 +1860,12 @@ impl DiffStateModel {
 
         let status_files = Self::parse_git_status(&status_output)?;
 
-        // Add untracked files to the changed files list
         for (file_path, status) in status_files {
             if matches!(status, GitFileStatus::Untracked) {
                 changed_files.push((file_path, status));
             }
         }
 
-        // If we have no changes at all (tracked or untracked), return empty result
         if changed_files.is_empty() {
             return Ok(DiffMetadataAgainstBase::default());
         }
@@ -1997,7 +1965,6 @@ impl DiffStateModel {
                         let status_code = parts[1];
                         let path = parts[9];
 
-                        // Get the old path from the next token
                         let old_path = if i + 1 < tokens.len() {
                             tokens[i + 1].to_string()
                         } else {
@@ -2205,7 +2172,6 @@ impl DiffStateModel {
                 }
             }
         } else {
-            // Handle different statuses when no specific commit is provided
             match status {
                 GitFileStatus::New | GitFileStatus::Untracked => {
                     // For new/untracked files - compare against empty file
@@ -2313,7 +2279,6 @@ impl DiffStateModel {
             });
         }
 
-        // Parse the diff output for text files
         let parsed_hunks = Self::parse_diff_hunks(&diff_output)?;
         for hunk in &parsed_hunks {
             for line in &hunk.lines {
@@ -2327,7 +2292,6 @@ impl DiffStateModel {
         }
         hunks = parsed_hunks;
 
-        // Check for hidden bidi characters
         let has_hidden_bidi_chars = Self::check_for_hidden_bidi_chars(&diff_output);
 
         let size = compute_diff_size(&hunks, diff_output.len());
@@ -2363,7 +2327,6 @@ impl DiffStateModel {
                 let new_start = header.new_start_line;
                 let new_count = header.new_line_count;
 
-                // Collect hunk lines
                 let mut hunk_lines = Vec::new();
                 i += 1;
 
@@ -2604,7 +2567,6 @@ impl DiffStateModel {
 pub(crate) async fn diff_metadata_against_head(
     repo_path: &Path,
 ) -> Result<DiffMetadataAgainstBase> {
-    // First, get the list of changed files with their status
     let status_output = run_git_command(
         repo_path,
         &[

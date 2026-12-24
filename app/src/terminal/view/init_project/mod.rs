@@ -147,7 +147,6 @@ impl InitStepBlock {
         model: ModelHandle<InitProjectModel>,
         ctx: &mut ViewContext<Self>,
     ) -> Self {
-        // Subscribe to model for rerenders
         ctx.subscribe_to_model(&model, move |_, _, event, ctx| match event {
             InitProjectModelEvent::StepCompleted(kind) if *kind == step_kind => {
                 ctx.notify();
@@ -167,7 +166,6 @@ impl InitStepBlock {
         let state = match step_kind {
             InitStepKind::Welcome => StepState::Welcome,
             InitStepKind::LanguageServers => {
-                // Determine single vs multiple from model data
                 let is_multiple = model
                     .as_ref(ctx)
                     .get_step(InitStepKind::LanguageServers)
@@ -205,7 +203,6 @@ impl InitStepBlock {
 
         let mut new_block = Self { model, state };
 
-        // Create keyboard nav buttons or LSP selector based on step kind and status
         new_block.create_interactive_views(ctx);
 
         new_block
@@ -410,7 +407,6 @@ impl InitStepBlock {
     ) -> Result<PathBuf, std::io::Error> {
         let agents_md_path = project_root.join("AGENTS.md");
 
-        // Check if AGENTS.md already exists
         if agents_md_path.exists() {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::AlreadyExists,
@@ -418,7 +414,6 @@ impl InitStepBlock {
             ));
         }
 
-        // Create relative path from AGENTS.md location to source file
         let relative_path = source_path.file_name().ok_or_else(|| {
             std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
@@ -426,7 +421,6 @@ impl InitStepBlock {
             )
         })?;
 
-        // Create the symlink
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink(relative_path, &agents_md_path)?;
@@ -759,7 +753,6 @@ impl TypedActionView for InitStepBlock {
                 let mut enabled_servers = Vec::new();
                 let mut servers_to_install = Vec::new();
 
-                // Separate installed servers from those needing installation
                 for info in server_info {
                     if info.is_installed {
                         PersistedWorkspace::handle(ctx).update(ctx, |workspace, _| {
@@ -771,10 +764,6 @@ impl TypedActionView for InitStepBlock {
                     }
                 }
 
-                // Send telemetry for each enabled server
-                for _server_type in enabled_servers.iter().chain(servers_to_install.iter()) {}
-
-                // Spawn installation tasks for uninstalled servers
                 let model = self.model.clone();
                 let path_env_var = self.model.as_ref(ctx).path_env_var().cloned();
                 for server_type in &servers_to_install {
@@ -787,7 +776,6 @@ impl TypedActionView for InitStepBlock {
                     );
                 }
 
-                // Show toast for servers being installed in background
                 if !servers_to_install.is_empty() {
                     let window_id = ctx.window_id();
                     let server_names: Vec<_> =
@@ -831,7 +819,6 @@ impl TypedActionView for InitStepBlock {
                 });
             }
             InitProjectBlockAction::LinkFromExisting(path) => {
-                // Create symlink in background
                 {
                     let path_clone = path.clone();
                     let root_path = self.model.as_ref(ctx).root_path().to_path_buf();

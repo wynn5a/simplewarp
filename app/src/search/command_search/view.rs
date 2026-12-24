@@ -256,7 +256,6 @@ impl CommandSearchView {
     }
 
     /// Resets view state when the search panel is shown.
-    #[allow(clippy::too_many_arguments)]
     pub fn reset_state(
         &mut self,
         session_id: SessionId,
@@ -318,7 +317,6 @@ impl CommandSearchView {
         ctx.emit(CommandSearchEvent::Blur);
     }
 
-    /// Handles events emitted by the search bar.
     fn handle_search_bar_event(
         &mut self,
         event: &SearchBarEvent<CommandSearchItemAction>,
@@ -469,7 +467,6 @@ impl CommandSearchView {
         .finish()
     }
 
-    /// Renders the results pane.
     fn render_results(&self, appearance: &Appearance, app: &AppContext) -> Box<dyn Element> {
         let query_result_renderers = self.search_bar_state.as_ref(app).query_result_renderers();
         let selected_index = self.search_bar_state.as_ref(app).selected_index();
@@ -569,7 +566,7 @@ impl CommandSearchView {
                     styles::SCROLLBAR_WIDTH,
                     appearance.theme().nonactive_ui_detail().into(),
                     appearance.theme().active_ui_detail().into(),
-                    Fill::None, // Leave the background transparent
+                    Fill::None,
                 )
                 .finish();
 

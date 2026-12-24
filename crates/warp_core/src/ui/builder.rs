@@ -3,11 +3,10 @@ use std::rc::Rc;
 
 use warpui_core::color::ColorU;
 use warpui_core::elements::{
-    ChildAnchor, Container, CornerRadius, CrossAxisAlignment, Flex, Hoverable, Icon,
-    MouseStateHandle, OffsetPositioning, ParentAnchor, ParentElement, ParentOffsetBounds, Radius,
-    Stack, Text,
+    ChildAnchor, CornerRadius, Hoverable, Icon, MouseStateHandle, OffsetPositioning, ParentAnchor,
+    ParentElement, ParentOffsetBounds, Radius, Stack,
 };
-use warpui_core::fonts::{FamilyId, Properties, Weight};
+use warpui_core::fonts::FamilyId;
 use warpui_core::geometry::vector::Vector2F;
 use warpui_core::keymap::Keystroke;
 use warpui_core::ui_components::button::{Button, ButtonVariant};
@@ -33,7 +32,7 @@ use warpui_core::{Element, View, ViewHandle};
 use super::color::ContrastingColor;
 use super::color::blend::Blend;
 use super::color::contrast::MinimumAllowedContrast;
-use super::theme::color::internal_colors::{self, text_main};
+use super::theme::color::internal_colors;
 use super::theme::{Fill, WarpTheme};
 
 const CLOSE_SVG_PATH: &str = "bundled/svg/close.svg";
@@ -447,53 +446,6 @@ impl UiBuilder {
         tooltip_anchor: ChildAnchor,
         offset_from_element: Vector2F,
     ) -> Box<dyn Element> {
-        self.styled_tool_tip_on_element_internal(
-            label,
-            styles,
-            mouse_state_handle,
-            element,
-            element_anchor,
-            tooltip_anchor,
-            offset_from_element,
-            false,
-        )
-    }
-
-    /// Like `tool_tip_on_element`, but renders the tooltip as an overlay so it
-    /// is not clipped by parent `Clipped` elements.
-    pub fn overlay_tool_tip_on_element(
-        &self,
-        label: String,
-        mouse_state_handle: MouseStateHandle,
-        element: Box<dyn Element>,
-        element_anchor: ParentAnchor,
-        tooltip_anchor: ChildAnchor,
-        offset_from_element: Vector2F,
-    ) -> Box<dyn Element> {
-        self.styled_tool_tip_on_element_internal(
-            label,
-            None,
-            mouse_state_handle,
-            element,
-            element_anchor,
-            tooltip_anchor,
-            offset_from_element,
-            true,
-        )
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn styled_tool_tip_on_element_internal(
-        &self,
-        label: String,
-        styles: Option<UiComponentStyles>,
-        mouse_state_handle: MouseStateHandle,
-        element: Box<dyn Element>,
-        element_anchor: ParentAnchor,
-        tooltip_anchor: ChildAnchor,
-        offset_from_element: Vector2F,
-        overlay: bool,
-    ) -> Box<dyn Element> {
         Hoverable::new(mouse_state_handle, |state| {
             let mut stack = Stack::new().with_child(element);
             if state.is_hovered() {
@@ -504,19 +456,11 @@ impl UiBuilder {
                 let tool_tip = tool_tip.build().finish();
                 let offset = OffsetPositioning::offset_from_parent(
                     offset_from_element,
-                    if overlay {
-                        ParentOffsetBounds::WindowByPosition
-                    } else {
-                        ParentOffsetBounds::Unbounded
-                    },
+                    ParentOffsetBounds::Unbounded,
                     element_anchor,
                     tooltip_anchor,
                 );
-                if overlay {
-                    stack.add_positioned_overlay_child(tool_tip, offset);
-                } else {
-                    stack.add_positioned_child(tool_tip, offset);
-                }
+                stack.add_positioned_child(tool_tip, offset);
             }
             stack.finish()
         })
@@ -965,63 +909,6 @@ impl UiBuilder {
     pub fn keyboard_shortcut(&self, keystroke: &Keystroke) -> KeyboardShortcut {
         KeyboardShortcut::new(keystroke, self.default_keyboard_shortcut_styles())
             .with_icon_for_keystroke(crate::ui::Icon::icon_for_key)
-    }
-
-    pub fn keyboard_shortcut_button(
-        &self,
-        text: String,
-        keystroke: &Keystroke,
-        mouse_state: MouseStateHandle,
-    ) -> Button {
-        let default_styles = UiComponentStyles {
-            border_radius: Some(CornerRadius::with_all(Radius::Pixels(4.))),
-            border_color: Some(self.warp_theme.surface_3().into()),
-            border_width: Some(1.),
-            padding: Some(Coords {
-                top: 8.,
-                bottom: 8.,
-                left: 12.,
-                right: 12.,
-            }),
-            ..Default::default()
-        };
-        let hovered_styles = UiComponentStyles {
-            background: Some(self.warp_theme().surface_3().into()),
-            border_color: Some(self.warp_theme().accent().into()),
-            ..default_styles
-        };
-
-        let text = Text::new_inline(text, self.ui_font_family(), self.ui_font_size() + 2.)
-            .with_color(text_main(&self.warp_theme, self.warp_theme.background()))
-            .with_style(Properties {
-                weight: Weight::Bold,
-                ..Default::default()
-            });
-
-        let keystroke_styles = self
-            .default_keyboard_shortcut_styles()
-            .set_font_color(text_main(&self.warp_theme, self.warp_theme.background()));
-        let keystrokes = KeyboardShortcut::new(keystroke, keystroke_styles);
-
-        self.button_with_custom_styles(
-            ButtonVariant::Text,
-            mouse_state,
-            default_styles,
-            Some(hovered_styles),
-            Some(hovered_styles),
-            None,
-        )
-        .with_custom_label(
-            Flex::row()
-                .with_cross_axis_alignment(CrossAxisAlignment::Center)
-                .with_children([
-                    Container::new(text.finish())
-                        .with_margin_right(12.)
-                        .finish(),
-                    keystrokes.build().finish(),
-                ])
-                .finish(),
-        )
     }
 
     pub fn ui_font_size(&self) -> f32 {

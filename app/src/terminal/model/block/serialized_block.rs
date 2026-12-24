@@ -2,7 +2,6 @@ use std::collections::HashSet;
 
 use chrono::{DateTime, Local, TimeZone as _};
 use serde::{Deserialize, Serialize};
-use serde_bytes_repr::{ByteFmtDeserializer, ByteFmtSerializer};
 use warp_core::command::ExitCode;
 
 use super::AgentInteractionMetadata;
@@ -229,32 +228,6 @@ impl SerializedBlock {
         SerializedBlock::default()
     }
 
-    /// Serialize this block to JSON bytes.
-    ///
-    /// The command and output contents are base64-encoded. This is *not* the default serde behavior,
-    /// and blocks encoded this way must be deserialized with [`Self::from_json`].
-    pub fn to_json(&self) -> anyhow::Result<Vec<u8>> {
-        let mut buf = Vec::new();
-        let mut ser = serde_json::Serializer::new(&mut buf);
-        let base64_config = base64::engine::GeneralPurposeConfig::new();
-        let base64_ser =
-            ByteFmtSerializer::base64(&mut ser, base64::alphabet::STANDARD, base64_config);
-        self.serialize(base64_ser)
-            .map_err(|e| anyhow::anyhow!("Failed to serialize block to JSON: {e}"))?;
-        Ok(buf)
-    }
-
-    /// Deserialize a block from JSON bytes produced by [`Self::to_json`]
-    /// or [`serde_json`].
-    pub fn from_json(json: &[u8]) -> anyhow::Result<Self> {
-        let mut de = serde_json::Deserializer::from_slice(json);
-        let base64_config = base64::engine::GeneralPurposeConfig::new();
-        let base64_de =
-            ByteFmtDeserializer::new_base64(&mut de, base64::alphabet::STANDARD, base64_config);
-        Self::deserialize(base64_de)
-            .map_err(|e| anyhow::anyhow!("Failed to deserialize block from JSON: {e}"))
-    }
-
     pub fn has_failed(&self) -> bool {
         let block_state = match self.did_execute {
             true => BlockState::DoneWithExecution,
@@ -377,7 +350,3 @@ impl From<crate::persistence::model::Block> for SerializedBlock {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "serialized_block_tests.rs"]
-mod tests;

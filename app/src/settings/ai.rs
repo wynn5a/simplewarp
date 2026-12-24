@@ -545,8 +545,7 @@ define_settings_group!(AISettings, settings: [
     }
     // Whether or not the profile-level command autoexecution speedbump has been shown.
     //
-    // Not a user-visible setting - we model it as a setting so we can track how often
-    // it's shown across devices.
+    // Not a user-visible setting.
     has_shown_agent_mode_profile_command_autoexecution_speedbump: HasShownAgentModeProfileCommandAutoexecutionSpeedbump {
         type: bool,
         default: false,
@@ -556,8 +555,7 @@ define_settings_group!(AISettings, settings: [
     }
     // Whether or not we should show the speedbump for auto-executing readonly cmds.
     //
-    // Not a user-visible settings - we model it as a setting so we can track how often
-    // it's shown across devices.
+    // Not a user-visible setting.
     should_show_agent_mode_autoexecute_readonly_commands_speedbump: ShouldShowAgentModeModelExecuteReadonlyCommandsSpeedbump {
         type: bool,
         default: true,
@@ -567,8 +565,7 @@ define_settings_group!(AISettings, settings: [
     }
     // Whether or not we should show the speedbump for auto-writing to the PTY.
     //
-    // Not a user-visible settings - we model it as a setting so we can track how often
-    // it's shown across devices.
+    // Not a user-visible setting.
     should_show_agent_mode_write_to_pty_speedbump: ShouldShowAgentModeWriteToPtySpeedbump {
         type: bool,
         default: true,
@@ -578,8 +575,7 @@ define_settings_group!(AISettings, settings: [
     }
     // Whether or not we should show the speedbump for auto-reading files.
     //
-    // Not a user-visible settings - we model it as a setting so we can track how often
-    // it's shown across devices.
+    // Not a user-visible setting.
     should_show_agent_mode_autoread_files_speedbump: ShouldShowAgentModeCodingReadPermissionsNudge {
         type: bool,
         default: true,
@@ -648,7 +644,6 @@ define_settings_group!(AISettings, settings: [
         toml_path: "agents.third_party.should_render_cli_agent_toolbar",
         description: "Whether to show the CLI agent footer for coding agent commands.",
     }
-    // When enabled and a CLI agent session has a pl
     // Maps custom toolbar command regex patterns to specific CLI agents.
     // Keys are regex patterns matched against the full command string.
     // Values are serialized CLIAgent names (empty string = any agent).
@@ -670,7 +665,7 @@ define_settings_group!(AISettings, settings: [
 
     // The file path of the tab config used when default_session_mode_internal is TabConfig.
     // Only read when mode is TabConfig; ignored for all other modes.
-    // Machine-local (tab config paths vary per machine), so never synced to cloud.
+    // Machine-local (tab config paths vary per machine).
     default_tab_config_path: DefaultTabConfigPath {
         type: String,
         default: String::new(),
@@ -913,14 +908,9 @@ impl AISettings {
         if !self.is_any_ai_enabled() {
             return false;
         }
-        // NOTE: we intentionally do not force-enable this in Cloud Mode. Previously
-        // we auto-spawned file-based MCPs in autonomous execution, but that bypassed
-        // the user's explicit opt-in and let any MCP config checked into a repo run
-        // arbitrary commands as part of a cloud agent run. Respecting the toggle
-        // closes that attack surface; cloud agents that need project-scoped MCP
-        // servers should surface an explicit, auditable opt-in. A more robust
-        // solution (e.g. per-environment allowlisting, signed configs) should be
-        // explored in the future.
+        // Respect the toggle everywhere, autonomous execution included: spawning file-based MCPs
+        // without the user's explicit opt-in would let any MCP config checked into a repo run
+        // arbitrary commands.
         *self.file_based_mcp_enabled
     }
 

@@ -10,7 +10,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::model::grid::cell::{Cell, ResetDiscriminant};
 
-/// A row in the grid.
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
 pub struct Row {
     inner: Vec<Cell>,
@@ -31,7 +30,6 @@ impl PartialEq for Row {
 }
 
 impl Row {
-    /// Create a new terminal row.
     pub fn new(usizes: usize) -> Row {
         debug_assert!(usizes >= 1);
 

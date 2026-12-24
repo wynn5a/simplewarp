@@ -233,10 +233,9 @@ impl SettingsSection {
     /// the process: the SQLite session-restore key.
     ///
     /// These strings are a compatibility contract — changing one breaks
-    /// session restore for existing users and a public CLI argument. They were
-    /// seeded from the [`Display`] labels that previously did this job, so no
-    /// migration is needed. [`Display`] is now purely the user-facing sidebar
-    /// label and is free to change without touching anything here.
+    /// session restore for existing users. [`Display`] is purely the
+    /// user-facing sidebar label and is free to change without touching
+    /// anything here.
     ///
     /// Deeplinks are deliberately *not* on this vocabulary: `warp://settings`
     /// uses its own snake_cased allowlist (see
@@ -986,13 +985,11 @@ impl SettingsView {
 
         let global_resource_handles = GlobalResourceHandlesProvider::as_ref(ctx).get().clone();
 
-        // Appearance & themes page
         let appearance_page_handle = ctx.add_typed_action_view(AppearanceSettingsPageView::new);
         ctx.subscribe_to_view(&appearance_page_handle, |me, _, event, ctx| {
             me.handle_appearance_page_event(event, ctx);
         });
 
-        // Features page
         let features_page_handle = ctx.add_typed_action_view(|ctx| {
             FeaturesPageView::new(global_resource_handles.clone(), ctx)
         });
@@ -1001,37 +998,30 @@ impl SettingsView {
             me.handle_features_page_event(event, ctx);
         });
 
-        // About page
         let about_page_handle = ctx.add_view(AboutPageView::new);
 
-        // Warp Agent page
         let warp_agent_page_handle = ctx.add_typed_action_view(WarpAgentPageView::new);
         ctx.subscribe_to_view(&warp_agent_page_handle, |me, _, event, ctx| {
             me.handle_warp_agent_page_event(event, ctx);
         });
 
-        // Agent profiles page, under the Agents umbrella
         let agent_profiles_page_handle = ctx.add_typed_action_view(AgentProfilesPageView::new);
         ctx.subscribe_to_view(&agent_profiles_page_handle, |me, _, event, ctx| {
             me.handle_agent_profiles_page_event(event, ctx);
         });
 
-        // Knowledge page, under the Agents umbrella
         let knowledge_page_handle = ctx.add_typed_action_view(KnowledgePageView::new);
         ctx.subscribe_to_view(&knowledge_page_handle, |me, _, event, ctx| {
             me.handle_knowledge_page_event(event, ctx);
         });
 
-        // Third party CLI agents page, under the Agents umbrella
         let cli_agents_page_handle = ctx.add_typed_action_view(CLIAgentsPageView::new);
         ctx.subscribe_to_view(&cli_agents_page_handle, |me, _, event, ctx| {
             me.handle_cli_agents_page_event(event, ctx);
         });
 
-        // Keybindings page
         let keybindings_handle = ctx.add_typed_action_view(KeybindingsView::new);
 
-        // Code umbrella pages
         let editor_review_page_handle = ctx.add_typed_action_view(EditorAndCodeReviewPageView::new);
         ctx.subscribe_to_view(&editor_review_page_handle, |_, _, event, ctx| match event {
             EditorAndCodeReviewPageEvent::OpenLspLogs { log_path } => {
@@ -1051,7 +1041,6 @@ impl SettingsView {
             me.handle_privacy_page_event(event, ctx);
         });
 
-        // MCP Servers page
         let mcp_servers_page_handle = ctx.add_typed_action_view(MCPServersSettingsPageView::new);
         ctx.subscribe_to_view(&mcp_servers_page_handle, |me, _, event, ctx| {
             me.handle_mcp_servers_page_event(event, ctx);

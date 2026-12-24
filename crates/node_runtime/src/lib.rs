@@ -22,7 +22,6 @@ const NODE_VERSION: &str = "v22.12.0";
 /// Minimum supported Node.js version for system-installed Node.
 const MIN_NODE_VERSION: Version = Version::new(20, 0, 0);
 
-// Platform-specific paths for Node.js binaries
 cfg_if::cfg_if! {
     if #[cfg(windows)] {
         const NODE_BINARY_PATH: &str = "node.exe";
@@ -166,7 +165,6 @@ pub async fn install_npm(client: &http_client::Client) -> Result<PathBuf> {
     let node_dir = node_containing_dir.join(&folder_name);
     let node_binary = node_dir.join(NODE_BINARY_PATH);
 
-    // Check if we already have a valid installation
     if is_valid_installation(&node_binary).await {
         log::info!(
             "Using existing Node.js installation at {}",
@@ -183,12 +181,10 @@ pub async fn install_npm(client: &http_client::Client) -> Result<PathBuf> {
             .context("Failed to remove existing Node.js directory")?;
     }
 
-    // Create the containing directory
     async_fs::create_dir_all(&node_containing_dir)
         .await
         .context("Failed to create Node.js containing directory")?;
 
-    // Download Node.js
     let url = dist.download_url(version);
     log::info!("Downloading Node.js from {}", url);
 
@@ -213,7 +209,6 @@ pub async fn install_npm(client: &http_client::Client) -> Result<PathBuf> {
 
     log::info!("Download complete, extracting...");
 
-    // Extract the archive
     match dist.archive_type {
         ArchiveType::TarGz => {
             extract_tar_gz(&bytes, &node_containing_dir)?;
@@ -230,7 +225,6 @@ pub async fn install_npm(client: &http_client::Client) -> Result<PathBuf> {
 
 /// Checks if an existing Node.js installation is valid.
 async fn is_valid_installation(node_binary: &Path) -> bool {
-    // Check if the binary exists
     if async_fs::metadata(node_binary).await.is_err() {
         return false;
     }
@@ -345,12 +339,10 @@ where
         result
     }; // archive is dropped here
 
-    // If a filter was provided but no files matched, return an error
     if file_filter.is_some() && files_to_write.is_empty() {
         bail!("No files matched the filter in the zip archive");
     }
 
-    // Now do async file I/O
     for (outpath, data) in files_to_write {
         if let Some(parent) = outpath.parent() {
             async_fs::create_dir_all(parent).await.ok();
@@ -386,7 +378,6 @@ where
 /// Returns the path to a working node binary, or `None` if no working node is found.
 /// For system node, returns `PathBuf::from("node")` to let PATH resolution handle it.
 pub async fn find_working_node_binary(path_env_var: Option<&str>) -> Option<PathBuf> {
-    // First, try our custom node installation
     if let Ok(custom_node) = node_binary_path()
         && custom_node.is_file()
     {
@@ -403,7 +394,6 @@ pub async fn find_working_node_binary(path_env_var: Option<&str>) -> Option<Path
         }
     }
 
-    // Fall back to system node if available
     if let Some(path_env_var) = path_env_var
         && detect_system_node(path_env_var).await.is_ok()
     {

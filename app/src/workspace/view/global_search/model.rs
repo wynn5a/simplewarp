@@ -273,9 +273,8 @@ impl GlobalSearch {
         let mut last_batch_flush_at = Instant::now();
 
         while let Some(raw_match) = stream.next().await {
-            // Expand each submatch into its own result row (matching
-            // the old per-submatch behavior). Each row gets the line
-            // text trimmed up to that particular submatch.
+            // Expand each submatch into its own result row, with the line text trimmed up
+            // to that particular submatch.
             for per_submatch in Self::expand_submatches(Self::local_match_to_global(raw_match)) {
                 total_match_count += 1;
 

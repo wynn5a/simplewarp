@@ -103,15 +103,6 @@ Each run gets a timestamped directory:
 
 This is the main directory to inspect for screenshots, logs, and the final `recording.mp4`.
 
-### `WARP_INTEGRATION_TEST_VIDEO_DIR`
-This env var exists in `crates/warpui_core/src/integration/video_recorder.rs` as the lower-level recorder output root helper, defaulting to:
-
-```text
-$TMPDIR/warp_integration_video_captures
-```
-
-On this branch, the normal integration driver flow writes the finalized video into the test artifacts directory instead, so `WARP_INTEGRATION_TEST_ARTIFACTS_DIR` is the one you usually care about when reviewing results.
-
 ## How to specify which tests to record
 
 There are two modes:

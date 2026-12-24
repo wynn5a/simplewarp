@@ -56,7 +56,6 @@ async fn run_find_task_loop(
     queue: FindWorkQueue,
     result_tx: async_channel::Sender<FindTaskMessage>,
 ) {
-    // Build RegexDFAs from config.
     let Ok(dfas) = RegexDFAs::new_with_config(
         config.query.as_str(),
         FindConfig {
@@ -235,7 +234,6 @@ async fn scan_grid_chunked(
         // find_in_range returns matches in descending order; reverse to ascending.
         matches.reverse();
 
-        // Send chunk results based on mode.
         match &mode {
             ScanResultMode::FullBlock => {
                 if !matches.is_empty() {

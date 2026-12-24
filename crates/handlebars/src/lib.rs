@@ -60,7 +60,6 @@ pub fn render_template(template: &str, context: &HashMap<String, String>) -> Str
                 let name_end_byte = char_to_byte[name_range.end];
                 let end_byte = char_to_byte[placeholder_end_char];
 
-                // Append unchanged prefix
                 if cursor_byte < start_byte {
                     out.push_str(&template[cursor_byte..start_byte]);
                 }
@@ -78,7 +77,6 @@ pub fn render_template(template: &str, context: &HashMap<String, String>) -> Str
         }
     }
 
-    // Append suffix
     if cursor_byte < template.len() {
         out.push_str(&template[cursor_byte..]);
     }

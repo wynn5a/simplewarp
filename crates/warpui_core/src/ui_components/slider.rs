@@ -442,7 +442,6 @@ impl UiComponent for Slider {
                 PositioningAxis::relative_to_stack_child(
                     &slider_track_position_id,
                     PositionedElementOffsetBounds::AnchoredElement,
-                    // Set the position of the thumb based on the slider's current value.
                     offset,
                     AnchorPair::new(XAxisAnchor::Left, XAxisAnchor::Left),
                 ),

@@ -341,7 +341,6 @@ pub fn init_actions_from_parent_view<T: Action + Clone>(
         ),
     );
 
-    // Add bindings for each visibility option.
     app.register_fixed_bindings([
         FixedBinding::empty(
             "Always show tab bar".to_string(),
@@ -952,7 +951,6 @@ impl AppearanceSettingsPageView {
         ctx.subscribe_to_model(&WindowSettings::handle(ctx), |me, _, evt, ctx| {
             match evt {
                 WindowSettingsChangedEvent::NewWindowsNumColumns => {
-                    // Update the value of the columns input to match the new setting
                     me.new_window_columns_editor.update(ctx, |editor, ctx| {
                         editor.set_buffer_text(
                             &format!(
@@ -967,7 +965,6 @@ impl AppearanceSettingsPageView {
                     });
                 }
                 WindowSettingsChangedEvent::NewWindowsNumRows => {
-                    // Update the value of the rows input to match the new setting
                     me.new_window_rows_editor.update(ctx, |editor, ctx| {
                         editor.set_buffer_text(
                             &format!(
@@ -1260,7 +1257,6 @@ impl AppearanceSettingsPageView {
                     *TerminalSettings::as_ref(ctx).alt_screen_padding
                 {
                     let val = format!("{:.1}", uniform_padding.as_f32());
-                    // Do a system edit to avoid counting this update as part of telemetry.
                     editor.system_reset_buffer_text(val.trim_end_matches(".0"), ctx);
                 }
                 editor
@@ -1270,7 +1266,6 @@ impl AppearanceSettingsPageView {
             me.handle_alt_screen_padding_editor_event(event, ctx);
         });
 
-        // Initialize the input type radio state
         let input_type = InputSettings::as_ref(ctx).input_type(ctx);
         let input_type_radio_state = RadioButtonStateHandle::default();
         input_type_radio_state.set_selected_idx(input_type as usize);
@@ -1383,7 +1378,6 @@ impl AppearanceSettingsPageView {
         ];
         categories.push(Category::new("Tools panel", tools_panel_widgets));
 
-        // Create the Input category with all widgets
         // The PromptWidget and InputModeWidget will handle their own visibility
 
         let category_widgets: Vec<Box<dyn SettingsWidget<View = Self>>> = vec![
@@ -1737,7 +1731,6 @@ impl AppearanceSettingsPageView {
             self.valid_new_window_columns = false;
             if blurred {
                 let window_settings: &WindowSettings = WindowSettings::as_ref(ctx);
-                // Revert to the saved value
                 self.set_new_windows_num_columns(
                     *window_settings.new_windows_num_columns.value(),
                     ctx,
@@ -1761,7 +1754,6 @@ impl AppearanceSettingsPageView {
             self.valid_new_window_rows = false;
             if blurred {
                 let window_settings: &WindowSettings = WindowSettings::as_ref(ctx);
-                // Revert to the saved value
                 self.set_new_windows_num_columns(
                     *window_settings.new_windows_num_columns.value(),
                     ctx,
@@ -1983,9 +1975,7 @@ impl AppearanceSettingsPageView {
                 })
                 .collect::<Vec<_>>();
 
-            // Sort the font names by alphabetical order.
             items.sort_by(|a, b| a.display_text.cmp(&b.display_text));
-            // Prepend the default item
             items.insert(0, Self::default_font_item(ctx, false));
             dropdown.set_items(items, ctx);
 
@@ -2041,9 +2031,7 @@ impl AppearanceSettingsPageView {
                 })
                 .collect::<Vec<_>>();
 
-            // Sort the font names by alphabetical order.
             items.sort_by(|a, b| a.display_text.cmp(&b.display_text));
-            // Prepend the default item
             items.insert(0, Self::default_font_item(ctx, true));
             dropdown.set_items(items, ctx);
 
@@ -2549,16 +2537,13 @@ impl AppearanceSettingsPageView {
     }
 
     pub fn toggle_input_mode(&mut self, ctx: &mut ViewContext<Self>) {
-        // Get the current input type
         let current_type = InputSettings::as_ref(ctx).input_type(ctx);
 
-        // Toggle between Universal and Classic
         let new_type = match current_type {
             InputBoxType::Universal => InputBoxType::Classic,
             InputBoxType::Classic => InputBoxType::Universal,
         };
 
-        // Update the setting
         self.set_input_type(new_type, ctx);
     }
 
@@ -2803,7 +2788,6 @@ impl SettingsWidget for CustomAppIconWidget {
         appearance: &Appearance,
         app: &AppContext,
     ) -> Box<dyn Element> {
-        #[allow(unused_mut)]
         let show_bundle_warning = {
             #[cfg(target_os = "macos")]
             {
@@ -3938,7 +3922,6 @@ impl SettingsWidget for TerminalFontWidget {
     ) -> Box<dyn Element> {
         let mut terminal_font_row = Flex::row();
 
-        // Terminal Font
         let mut terminal_font = Flex::column();
         terminal_font.add_child(render_body_item_label::<AppearancePageAction>(
             "Terminal font".to_string(),
@@ -3994,7 +3977,6 @@ impl SettingsWidget for TerminalFontWidget {
 
         terminal_font_row.add_child(Shrinkable::new(1., terminal_font.finish()).finish());
 
-        // Font Weight
         let mut font_weight = Flex::column();
         font_weight.add_child(
             appearance
@@ -4017,7 +3999,6 @@ impl SettingsWidget for TerminalFontWidget {
 
         terminal_font_row.add_child(Container::new(font_weight.finish()).finish());
 
-        // Font Size
         let mut font_size = Flex::column();
         font_size.add_child(
             appearance

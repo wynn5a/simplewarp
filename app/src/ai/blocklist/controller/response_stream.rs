@@ -381,7 +381,6 @@ impl ResponseStream {
                     match event_type {
                         warp_multi_agent_api::response_event::Type::Init(_) => {}
                         warp_multi_agent_api::response_event::Type::ClientActions(_) => {
-                            // Mark that we've received client actions
                             self.has_received_client_actions = true;
                         }
                         warp_multi_agent_api::response_event::Type::Finished(_) => {

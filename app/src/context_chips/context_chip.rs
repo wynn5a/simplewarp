@@ -182,7 +182,6 @@ pub enum ChipAvailability {
     #[default]
     Enabled,
     Disabled(ChipDisabledReason),
-    Hidden,
 }
 
 impl ChipAvailability {
@@ -193,7 +192,7 @@ impl ChipAvailability {
     pub fn tooltip_override_text(&self) -> Option<String> {
         match self {
             Self::Disabled(reason) => Some(reason.tooltip_text()),
-            Self::Enabled | Self::Hidden => None,
+            Self::Enabled => None,
         }
     }
 }
@@ -203,16 +202,12 @@ impl ChipAvailability {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ChipFingerprintInput {
     SessionId,
-    SessionIsLocal,
     WorkingDirectory,
     GitBranch,
     PythonVirtualenv,
     CondaEnvironment,
     NodeVersion,
-    SessionUser,
-    SessionHostname,
     ExternalCommandsState,
-    RequiredExecutablesPresence,
     /// A per-chip monotonic counter that increments each time a user command matching
     /// the chip's `invalidate_on_commands` list completes, causing the fingerprint to change.
     InvalidatingCommandCount,
@@ -326,7 +321,6 @@ pub struct Environment {
     python_virtualenv: Option<String>,
     /// The Anaconda environment name.
     conda_environment: Option<String>,
-    /// The Node.js version.
     node_version: Option<String>,
 }
 

@@ -115,7 +115,6 @@ impl FileTreeView {
         };
         self.select_id(&new_id, ctx);
 
-        // Ensure the editor is focused.
         ctx.focus(&self.editor_view);
         self.pending_edit = Some(PendingEdit {
             id: new_id,
@@ -227,13 +226,11 @@ impl FileTreeView {
                     root_dir.entry.rename_path(&old_std_path, &new_std_path);
                 }
 
-                // Emit event to notify workspace that a file was renamed
                 ctx.emit(FileTreeEvent::FileRenamed {
                     old_path: old_path.clone(),
                     new_path: new_path.clone(),
                 });
 
-                // Rebuild and select the renamed item using its FileTreeIdentifier
                 self.rebuild_flatten_items_impl(Some(&file_tree_id), None, None);
                 ctx.notify();
             }

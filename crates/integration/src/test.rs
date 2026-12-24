@@ -2311,7 +2311,6 @@ pub fn test_zshrc_keypress() -> Builder {
 
     new_builder()
         .set_should_run_test(|| {
-            // Only run this one on zsh
             let (starter, _) = current_shell_starter_and_version();
             matches!(starter.shell_type(), shell::ShellType::Zsh)
         })
@@ -2347,7 +2346,6 @@ pub fn test_detect_powerlevel10k() -> Builder {
 
     new_builder()
         .set_should_run_test(|| {
-            // Powerlevel10k only supports zsh
             let (starter, _) = current_shell_starter_and_version();
             starter.shell_type() == ShellType::Zsh
         })
@@ -2437,7 +2435,6 @@ pub fn test_exit_multiple_tabs() -> Builder {
 pub fn test_block_navigation() -> Builder {
     new_builder()
         .with_step(wait_until_bootstrapped_single_pane_for_tab(0))
-        // Create two blocks.
         .with_step(execute_echo(0))
         .with_step(execute_echo(0))
         .with_step(
@@ -3170,7 +3167,6 @@ pub fn test_multi_block_selections() -> Builder {
 pub fn test_alias_guards_on_ps1_set() -> Builder {
     new_builder()
         .set_should_run_test(|| {
-            // Only run this one on bash and zsh
             let (starter, _) = current_shell_starter_and_version();
             matches!(
                 starter.shell_type(),
@@ -3286,7 +3282,6 @@ pub fn test_custom_ps1_expansion_bash() -> Builder {
 pub fn test_auto_title() -> Builder {
     new_builder()
         .set_should_run_test(|| {
-            // Only run this one on zsh
             let (starter, _) = current_shell_starter_and_version();
             matches!(starter.shell_type(), shell::ShellType::Zsh)
         })
@@ -3307,7 +3302,6 @@ pub fn test_auto_title() -> Builder {
 pub fn test_warp_auto_title_disabled() -> Builder {
     new_builder()
         .set_should_run_test(|| {
-            // Only run this one on bash and zsh
             let (starter, _) = current_shell_starter_and_version();
             matches!(
                 starter.shell_type(),
@@ -3349,7 +3343,6 @@ WARP_DISABLE_AUTO_TITLE="true"
 pub fn test_warp_honors_user_title_bash() -> Builder {
     new_builder()
         .set_should_run_test(|| {
-            // Only run this one on bash
             let (starter, _) = current_shell_starter_and_version();
             matches!(starter.shell_type(), shell::ShellType::Bash)
         })
@@ -3381,7 +3374,6 @@ PROMPT_COMMAND='echo -en "\033]0;TEST_TAB_TITLE\a"'
 pub fn test_warp_honors_user_title_zsh() -> Builder {
     new_builder()
         .set_should_run_test(|| {
-            // Only run this one on bash
             let (starter, _) = current_shell_starter_and_version();
             matches!(starter.shell_type(), shell::ShellType::Zsh)
         })
@@ -5668,7 +5660,6 @@ pub fn test_custom_open_completions_menu_binding() -> Builder {
 pub fn test_color_overrides_in_prompt_dont_crash() -> Builder {
     new_builder()
         .set_should_run_test(|| {
-            // Only run this one on zsh
             let (starter, _) = current_shell_starter_and_version();
             matches!(starter.shell_type(), shell::ShellType::Zsh)
         })
@@ -5989,7 +5980,6 @@ pub fn test_copy_rprompt_from_input_honor_ps1_enabled() -> Builder {
     let rprompt_text = "right prompt";
     new_builder()
         .set_should_run_test(|| {
-            // Only run this one on zsh and fish
             let (starter, _) = current_shell_starter_and_version();
             matches!(
                 starter.shell_type(),
@@ -6059,7 +6049,6 @@ pub fn test_rprompt_doesnt_show_when_not_enough_space() -> Builder {
             true.to_string(),
         )]))
         .set_should_run_test(|| {
-            // Only run this one on zsh and fish
             let (starter, _) = current_shell_starter_and_version();
             matches!(
                 starter.shell_type(),

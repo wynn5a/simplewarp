@@ -11,5 +11,4 @@ pub struct CloudFolderModel {
     pub is_warp_pack: bool,
 }
 
-/// `CloudFolder` is a folder retrieved from the server.
 pub type CloudFolder = GenericCloudObject<FolderId, CloudFolderModel>;
