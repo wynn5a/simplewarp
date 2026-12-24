@@ -468,23 +468,15 @@ impl Emitter {
                 "summarization.conversation_summary.summary",
             ));
         }
-        let summary_chars = self.summary_chars
-            + file_lists.chars().count() as u64
-            + inputs::summary_turn("").chars().count() as u64;
-        let tokens_after = outcome
-            .tokens_before
-            .saturating_sub(outcome.summarized_tokens)
-            + estimate_tokens_for_chars(summary_chars);
+        let tokens_after =
+            outcome.tokens_after(self.summary_chars + file_lists.chars().count() as u64);
 
-        if let Some(api::message::summarization::SummaryType::ConversationSummary(summary)) =
-            finished.summary_type.as_mut()
-        {
-            summary.first_kept_message_id = outcome.first_kept_message_id.clone();
-            summary.read_files = outcome.read_files.clone();
-            summary.modified_files = outcome.modified_files.clone();
-            summary.tokens_before = outcome.tokens_before;
-            summary.tokens_after = tokens_after;
-        }
+        // The text is already in the message, and the mask leaves it alone.
+        finished.summary_type = Some(
+            api::message::summarization::SummaryType::ConversationSummary(
+                outcome.recorded_summary(String::new(), tokens_after),
+            ),
+        );
         paths.extend(
             [
                 "first_kept_message_id",

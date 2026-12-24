@@ -6,10 +6,10 @@
 //! [`crate::convert`] replays it, so the cut always falls on a turn the replay knows. The rules are
 //! [`agent_harness::compaction`]'s; this module maps the proto conversation onto them.
 
-use agent_harness::budget::estimate_tokens;
+use agent_harness::budget::{estimate_tokens, estimate_tokens_for_chars};
 use agent_harness::compaction::{
-    Entry, EntryKind, FileOps, TranscriptItem, estimate_item_tokens, find_cut_point, serialize,
-    strip_file_lists, summary_request_text,
+    Entry, EntryKind, FileOps, TranscriptItem, estimate_item_tokens, find_cut_point,
+    format_file_lists, serialize, strip_file_lists, summary_request_text,
 };
 use serde_json::Value;
 use warp_multi_agent_api as api;
@@ -19,7 +19,7 @@ use crate::inputs;
 
 /// A summary request, ready to send.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Plan {
+pub struct Plan {
     /// The one user turn the summarizing model is shown.
     pub prompt_text: String,
     /// The output cap the client asked for.
@@ -29,7 +29,7 @@ pub(crate) struct Plan {
 
 /// What the finished summary records besides its text.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Outcome {
+pub struct Outcome {
     /// The first message kept verbatim, or empty when the summary replaces everything.
     pub first_kept_message_id: String,
     pub read_files: Vec<String>,
@@ -40,8 +40,57 @@ pub(crate) struct Outcome {
     pub summarized_tokens: u64,
 }
 
+impl Plan {
+    /// The stored message that `summary` becomes, as a finished summary stream leaves it.
+    pub fn finished_message(&self, id: &str, summary: &str) -> api::Message {
+        let file_lists = format_file_lists(&self.outcome.read_files, &self.outcome.modified_files);
+        let text = format!("{summary}{file_lists}");
+        let tokens_after = self.outcome.tokens_after(text.chars().count() as u64);
+        api::Message {
+            id: id.to_string(),
+            message: Some(api::message::Message::Summarization(
+                api::message::Summarization {
+                    finished_duration: Some(prost_types::Duration::default()),
+                    summary_type: Some(
+                        api::message::summarization::SummaryType::ConversationSummary(
+                            self.outcome.recorded_summary(text, tokens_after),
+                        ),
+                    ),
+                },
+            )),
+            ..Default::default()
+        }
+    }
+}
+
+impl Outcome {
+    /// The estimated context after a summary of `summary_chars` characters, file lists included,
+    /// takes the place of what it covers.
+    pub(crate) fn tokens_after(&self, summary_chars: u64) -> u64 {
+        let wrapper_chars = inputs::summary_turn("").chars().count() as u64;
+        self.tokens_before.saturating_sub(self.summarized_tokens)
+            + estimate_tokens_for_chars(summary_chars + wrapper_chars)
+    }
+
+    pub(crate) fn recorded_summary(
+        &self,
+        summary: String,
+        tokens_after: u64,
+    ) -> api::message::summarization::ConversationSummary {
+        api::message::summarization::ConversationSummary {
+            summary,
+            first_kept_message_id: self.first_kept_message_id.clone(),
+            read_files: self.read_files.clone(),
+            modified_files: self.modified_files.clone(),
+            tokens_before: self.tokens_before,
+            tokens_after,
+            ..Default::default()
+        }
+    }
+}
+
 /// The plan for a summary request, or `None` when the request asks for something else.
-pub(crate) fn plan(request: &api::Request) -> Option<Plan> {
+pub fn plan(request: &api::Request) -> Option<Plan> {
     let Some(api::request::input::Type::SummarizeConversation(summarize)) = request
         .input
         .as_ref()

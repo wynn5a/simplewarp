@@ -20,7 +20,7 @@ Layers, top to bottom (spec'd boundaries link by id):
 | Product shell | `app` | [`app`](../../app/SPEC.md) |
 | UI framework (MIT) | `warpui`, `warpui_core`, `warpui_extras`, `ui_components` | [`ui-framework`](../../crates/warpui/SPEC.md) |
 | Terminal core | `warp_terminal` | [`terminal-core`](../../crates/warp_terminal/SPEC.md) |
-| AI domain | `ai`, `local_inference`, `agent_harness`, `warp_multi_agent_api` | [`ai-core`](../../crates/ai/SPEC.md), [`local-inference`](../../crates/local_inference/SPEC.md), [`agent-harness`](../../crates/agent_harness/SPEC.md), [`multi-agent-api`](../../crates/warp_multi_agent_api/SPEC.md) |
+| AI domain | `ai`, `local_inference`, `agent_harness`, `compaction_eval`, `warp_multi_agent_api` | [`ai-core`](../../crates/ai/SPEC.md), [`local-inference`](../../crates/local_inference/SPEC.md), [`agent-harness`](../../crates/agent_harness/SPEC.md), [`compaction-eval`](../../crates/compaction_eval/SPEC.md), [`multi-agent-api`](../../crates/warp_multi_agent_api/SPEC.md) |
 | Local object store | `cloud_objects`, `cloud_object_models`, `cloud_object_persistence`, `persistence` | [`object-store`](../../crates/cloud_objects/SPEC.md) |
 | Settings | `settings`, `settings_value`, `settings_value_derive` | [`settings`](../../crates/settings/SPEC.md) |
 | Long-tail shared libs | `editor`, `command`, `sum_tree`, `languages`, `syntax_tree`, `markdown_parser`, `ipynb_parser`, `lsp`, `mcp`, `node_runtime`, `vim`, `fuzzy_match`, `warp_search_core`, `warp_ripgrep`, `warp_completer`, `input_classifier`, `virtual-fs`, `watcher`, `http_client`, `ipc`, `jsonrpc`, `isolation_platform`, `warp_core`, `warp_util`, `warp_files`, `warp_errors`, `warp_logging`, `repo_metadata`, … | none (one boundary each, stable, no spec needed) |

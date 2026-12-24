@@ -1,0 +1,24 @@
+[package]
+name = "compaction_eval"
+version = "0.1.0"
+edition = "2024"
+authors.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Measures how well agent-mode context compaction works, on synthetic and local conversations"
+
+[dependencies]
+agent_harness.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+diesel = { workspace = true, features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }
+dirs.workspace = true
+futures.workspace = true
+local_inference.workspace = true
+persistence.workspace = true
+prost.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tiktoken-rs = "0.9.1"
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
+warp_multi_agent_api.workspace = true

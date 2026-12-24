@@ -20,6 +20,7 @@ use agent_harness::retry;
 use futures::stream::BoxStream;
 use warp_multi_agent_api as api;
 
+pub mod compaction;
 pub mod config;
 pub mod context;
 pub mod convert;
@@ -30,7 +31,6 @@ pub mod prompt;
 pub mod provider;
 pub mod tools;
 
-mod compaction;
 mod emit;
 mod overflow;
 mod stream;

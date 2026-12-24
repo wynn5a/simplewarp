@@ -2234,6 +2234,25 @@ config errors 3 times. Status bar "Retrying (n/3)…" with Stop; Settings > AI >
 `agent_harness`/`local_inference`/`warp_multi_agent_api`/`persistence`/`ai` 505/505, `-p warp` lib
 3,788/3,788, `integration_tests` compiles. Not run against a live provider or in the GUI.
 
+### Round: compaction evaluation, phase 0 (2026-12-24)
+
+A new dev-only crate, `crates/compaction_eval`, measures context compaction before it is changed.
+Layer 1 replays seven synthetic conversations, and with `--local` the app's own, through the
+production rules offline; layer 2 asks a model for planted facts after 1, 3 and 5 compactions, and
+sends nothing without `--run`. No compaction behaviour changed: `local_inference::compaction` is
+now public and builds the finished summary message for both the stream and the evaluation. The
+baseline is `crates/compaction_eval/baseline.json`; layer 2 has not been run against a provider.
+
+What the baseline shows, to fix in the next phases:
+
+- `find_cut_point` returns `None` when the keep budget is reached at the first entry, and `plan`
+  then summarizes everything, a tool call still waiting for its result included. Seen once, on
+  `coding-long-zh` at 32k, where the result is replayed as orphaned text in 18 requests.
+- User messages are rarely kept word for word: 0-67% on average per synthetic case and window.
+- The estimate is 0.86-1.03 of an `o200k_base` count on the synthetic cases, and down to 0.68 on
+  the larger local ones.
+- At 32k the largest local conversation stays above the threshold after 3 of 7 compactions.
+
 ## Risks
 
 - **The agent loop lives on the client.** The system prompt, tool schemas, and loop control the

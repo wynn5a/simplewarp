@@ -1158,6 +1158,55 @@ fn a_finished_compaction_records_its_boundary_and_files() {
 }
 
 #[test]
+fn a_plans_finished_message_matches_the_stream() {
+    let outcome = Outcome {
+        first_kept_message_id: "kept-1".to_string(),
+        read_files: vec!["a.rs".to_string()],
+        modified_files: vec!["b.rs".to_string()],
+        tokens_before: 180_000,
+        summarized_tokens: 160_000,
+    };
+    let plan = crate::compaction::Plan {
+        prompt_text: String::new(),
+        max_output_tokens: None,
+        outcome,
+    };
+    let message = plan.finished_message("summary-1", "## Goal\nShip it.");
+    let Some(api::message::Message::Summarization(api::message::Summarization {
+        finished_duration: Some(_),
+        summary_type: Some(api::message::summarization::SummaryType::ConversationSummary(stored)),
+    })) = message.message
+    else {
+        panic!("expected a finished conversation summary");
+    };
+    assert_eq!(
+        stored.summary,
+        "## Goal\nShip it.\n\n<read-files>\na.rs\n</read-files>\n\n\
+         <modified-files>\nb.rs\n</modified-files>"
+    );
+
+    let mut emitter = compacting_emitter();
+    let _ = emitter.start();
+    let _ = emitter.on_delta(Delta::Text("## Goal\nShip it.".to_string()));
+    let streamed = actions_of(&emitter.finish(StopReason::EndTurn))
+        .into_iter()
+        .find_map(|action| match action {
+            Action::UpdateTaskMessage(update) => match update.message?.message? {
+                api::message::Message::Summarization(summarization) => summarization.summary_type,
+                _ => None,
+            },
+            _ => None,
+        });
+    let Some(api::message::summarization::SummaryType::ConversationSummary(mut streamed)) =
+        streamed
+    else {
+        panic!("expected the stream to finish the summary");
+    };
+    streamed.summary = stored.summary.clone();
+    assert_eq!(streamed, stored);
+}
+
+#[test]
 fn a_finished_compaction_reports_the_compacted_context() {
     let mut emitter = compacting_emitter();
     let _ = emitter.start();
