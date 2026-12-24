@@ -374,6 +374,21 @@ pub fn summary_request_budget(context_tokens: u64) -> Option<u64> {
     (context_tokens > 0).then_some(context_tokens / 4 * 3)
 }
 
+/// The most a summary request may hold for the summarizing model's `window`, which can be smaller
+/// than the conversation after a switch of models.
+///
+/// The summary's `max_output_tokens` are set aside, and a fifth of the rest covers the error of
+/// the token estimate.
+pub fn summary_request_limit(window: u32, max_output_tokens: u32) -> u64 {
+    u64::from(window.saturating_sub(max_output_tokens)) / 5 * 4
+}
+
+/// `text` with its middle cut out, down to `share` of its characters.
+pub fn cut_to_share(text: &str, share: f64) -> String {
+    let chars = text.chars().count() as f64 * share.clamp(0., 1.);
+    cut_middle(text, chars as usize, "characters cut")
+}
+
 /// The conversation as labelled text.
 ///
 /// The model is asked to summarize text rather than shown the messages themselves, so that it

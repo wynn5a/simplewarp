@@ -257,6 +257,8 @@ fn stop_reason(reason: &str) -> StopReason {
         "stop" => StopReason::EndTurn,
         "tool_calls" | "function_call" => StopReason::ToolUse,
         "length" => StopReason::MaxTokens,
+        // Zhipu / z.ai.
+        "model_context_window_exceeded" => StopReason::ContextWindowExceeded,
         _ => StopReason::Other,
     }
 }

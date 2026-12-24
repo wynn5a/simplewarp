@@ -377,7 +377,7 @@ struct ExecutionProfileFile {
     #[schemars(description = "Optional full-terminal-use model override.")]
     cli_agent_model: Option<String>,
     #[schemars(
-        description = "Optional context window limit in tokens. Agent mode measures context usage against the smaller of this limit and the selected model's own window, which is model-dependent; use it to set the window of a custom-endpoint model, which otherwise counts as 128000 tokens."
+        description = "Optional context window limit in tokens. Agent mode measures context usage against the smaller of this limit and the selected model's own window, which is model-dependent; use it to compact earlier than the window requires. It never raises the window: a custom-endpoint model's own window is set in Settings."
     )]
     context_window_limit: Option<u32>,
     #[schemars(description = "Unused; kept so existing profile files still load.")]

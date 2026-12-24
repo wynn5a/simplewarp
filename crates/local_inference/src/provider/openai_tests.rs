@@ -145,6 +145,12 @@ fn the_finish_reason_ends_the_reply() {
         parse_event(r#"{"choices":[{"delta":{},"finish_reason":"stop"}]}"#),
         vec![Delta::Stop(StopReason::EndTurn)]
     );
+    assert_eq!(
+        parse_event(
+            r#"{"choices":[{"delta":{},"finish_reason":"model_context_window_exceeded"}]}"#
+        ),
+        vec![Delta::Stop(StopReason::ContextWindowExceeded)]
+    );
 }
 
 #[test]

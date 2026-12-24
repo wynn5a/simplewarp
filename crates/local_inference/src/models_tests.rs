@@ -157,3 +157,21 @@ fn an_unknown_slug_has_no_window() {
     assert_eq!(context_window("llama-3.1-70b"), None);
     assert_eq!(context_window(""), None);
 }
+
+#[test]
+fn a_custom_models_window_is_found_whatever_its_case_or_vendor_path() {
+    for (name, window) in [
+        ("glm-5.3", Some(1_000_000)),
+        ("glm-5.3-flash", Some(1_000_000)),
+        ("GLM-5.3", Some(1_000_000)),
+        ("z-ai/glm-5.2", Some(1_000_000)),
+        ("zai-org/GLM-5-FP8", Some(200_000)),
+        ("glm-5.1", Some(200_000)),
+        ("deepseek-ai/DeepSeek-V4-Pro", Some(1_000_000)),
+        ("anthropic/claude-haiku-4-5", Some(200_000)),
+        ("my-model", None),
+        ("", None),
+    ] {
+        assert_eq!(custom_model_window(name), window, "{name}");
+    }
+}

@@ -2280,6 +2280,19 @@ compactions, no compaction at all scores 63/63 (one conversation):
 
 The probes share words with the planted text, which suits a word search.
 
+### Round: compaction port review (2026-12-24)
+
+Spec: `specs/plans/native-agent-harness/p6-compaction-port-fixes.md`. A review of the pi port found
+four problems, all fixed: custom-endpoint models all counted as 128k (GLM-5.3 takes 1M, so it was
+compacted about nine times too early), overflow errors of GLM and most compatible servers were not
+recognized, a summary request could exceed the window of a smaller model taking over, and a reply cut
+at the output limit was reported as an overflowed input.
+
+Live (GLM-5.3): 900,020 input tokens are accepted; about 1.1M are refused with code 1261. Through the
+production path, that refusal is recognized, the conversation is compacted and it answers from
+what it was told before. For a declared 128k window the summary of a ~900k-token session took 37,550
+input tokens by the provider's count.
+
 ## Risks
 
 - **The agent loop lives on the client.** The system prompt, tool schemas, and loop control the

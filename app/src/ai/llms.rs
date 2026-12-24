@@ -1051,9 +1051,8 @@ fn provider_llm_info_from(model: &local_inference::ProviderModel) -> LLMInfo {
     }
 }
 
-/// The window assumed for a custom-endpoint model, whose real window this app cannot learn. Most
-/// current open and hosted models take at least this much; an execution profile's
-/// `context_window_limit` lowers it for one that takes less.
+/// The window assumed for a custom-endpoint model when the user gave none and its name is not a
+/// known one. Most current open and hosted models take at least this much.
 const CUSTOM_ENDPOINT_CONTEXT_WINDOW: u32 = 128_000;
 
 fn custom_llm_info_from(endpoint: &CustomEndpoint, model: &CustomEndpointModel) -> LLMInfo {
@@ -1069,7 +1068,12 @@ fn custom_llm_info_from(endpoint: &CustomEndpoint, model: &CustomEndpointModel) 
         spec: None,
         provider: LLMProvider::Unknown,
         host_configs: HashMap::new(),
-        context_window: Some(CUSTOM_ENDPOINT_CONTEXT_WINDOW),
+        context_window: Some(
+            model
+                .context_window
+                .or_else(|| local_inference::custom_model_window(&model.name))
+                .unwrap_or(CUSTOM_ENDPOINT_CONTEXT_WINDOW),
+        ),
     }
 }
 

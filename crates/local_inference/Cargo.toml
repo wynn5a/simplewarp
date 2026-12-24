@@ -22,4 +22,5 @@ uuid.workspace = true
 warp_multi_agent_api.workspace = true
 
 [dev-dependencies]
+rustls.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

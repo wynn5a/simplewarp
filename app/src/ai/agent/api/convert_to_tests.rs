@@ -211,6 +211,7 @@ fn a_summarize_input_carries_the_compaction_budget() {
             keep_recent_tokens: 8_192,
             context_tokens: 30_000,
             max_output_tokens: 8_192,
+            context_window: 32_768,
             context: Default::default(),
         },
     ])
@@ -223,4 +224,5 @@ fn a_summarize_input_carries_the_compaction_budget() {
     assert_eq!(summarize.keep_recent_tokens, 8_192);
     assert_eq!(summarize.context_tokens, 30_000);
     assert_eq!(summarize.max_output_tokens, 8_192);
+    assert_eq!(summarize.context_window, 32_768);
 }

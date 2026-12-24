@@ -85,6 +85,33 @@ pub struct CustomEndpointModel {
     /// as the `CustomModelProviders.providers[*].models[*].config_key` on the request wire.
     /// Generated as a UUIDv4 at model creation.
     pub config_key: String,
+    /// Input tokens the model accepts, when the user gave them. `None` infers them from the name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub context_window: Option<u32>,
+}
+
+/// A custom endpoint's model as the user entered it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CustomEndpointModelParams {
+    pub name: String,
+    pub alias: Option<String>,
+    /// The key of the model being edited; a new model gets one when it is saved.
+    pub config_key: Option<String>,
+    pub context_window: Option<u32>,
+}
+
+impl From<CustomEndpointModelParams> for CustomEndpointModel {
+    fn from(params: CustomEndpointModelParams) -> Self {
+        Self {
+            name: params.name,
+            alias: params.alias,
+            config_key: params
+                .config_key
+                .filter(|key| !key.is_empty())
+                .unwrap_or_else(|| Uuid::new_v4().to_string()),
+            context_window: params.context_window,
+        }
+    }
 }
 
 impl CustomEndpointModel {
@@ -108,7 +135,7 @@ pub struct CustomEndpointParams {
     pub name: String,
     pub url: String,
     pub api_key: String,
-    pub models: Vec<(String, Option<String>, Option<String>)>,
+    pub models: Vec<CustomEndpointModelParams>,
     pub schema: CustomEndpointSchema,
 }
 impl ApiKeyManager {
@@ -154,16 +181,7 @@ impl ApiKeyManager {
             url,
             api_key,
             schema,
-            models: models
-                .into_iter()
-                .map(|(name, alias, config_key)| CustomEndpointModel {
-                    name,
-                    alias,
-                    config_key: config_key
-                        .filter(|k| !k.is_empty())
-                        .unwrap_or_else(|| Uuid::new_v4().to_string()),
-                })
-                .collect(),
+            models: models.into_iter().map(Into::into).collect(),
         });
         ctx.emit(ApiKeyManagerEvent::KeysUpdated);
         self.write_keys_to_secure_storage(ctx);
@@ -190,16 +208,7 @@ impl ApiKeyManager {
             url,
             api_key,
             schema,
-            models: models
-                .into_iter()
-                .map(|(name, alias, config_key)| CustomEndpointModel {
-                    name,
-                    alias,
-                    config_key: config_key
-                        .filter(|k| !k.is_empty())
-                        .unwrap_or_else(|| Uuid::new_v4().to_string()),
-                })
-                .collect(),
+            models: models.into_iter().map(Into::into).collect(),
         };
         ctx.emit(ApiKeyManagerEvent::KeysUpdated);
         self.write_keys_to_secure_storage(ctx);

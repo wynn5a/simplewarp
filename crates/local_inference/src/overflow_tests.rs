@@ -52,9 +52,9 @@ fn other_bad_requests_do_not_overflow() {
 }
 
 #[test]
-fn only_a_400_overflows() {
+fn other_statuses_do_not_overflow() {
     let body = r#"{"type":"error","error":{"type":"invalid_request_error","message":"prompt is too long: 215032 tokens > 200000 maximum"}}"#;
-    for status in [401, 413, 429, 500, 529] {
+    for status in [401, 429, 500, 529] {
         assert!(!is_overflow_response(status, body), "{status}");
     }
 }
@@ -83,4 +83,66 @@ fn an_in_stream_error_overflows_by_code_or_wording() {
 fn an_older_anthropic_input_and_max_tokens_overflow_is_matched() {
     let body = r#"{"type":"error","error":{"type":"invalid_request_error","message":"input length and `max_tokens` exceed context limit: 188240 + 21333 > 200000, decrease input length or `max_tokens` and try again"}}"#;
     assert!(is_overflow_response(400, body));
+}
+
+#[test]
+fn an_overflow_is_matched_in_each_providers_wording() {
+    for message in [
+        "Prompt exceeds max length",
+        "Prompt 超长",
+        "Request 181818 input tokens exceeds the model's maximum context length 202752",
+        "This model's maximum prompt length is 131072 but the request contains 537812 tokens",
+        "Please reduce the length of the messages or completion.",
+        "the request exceeds the available context size, try increasing it",
+        "tokens to keep from the initial prompt is greater than the context length",
+        "prompt token count of 140000 exceeds the limit of 128000",
+        "invalid params, context window exceeds limit",
+        "Your request exceeded model token limit: 262144 (requested: 300000)",
+        "Prompt contains 140000 tokens, too large for model with 131072 maximum context length",
+        "prompt too long; exceeded max context length by 100 tokens",
+        "Input is too long for requested model.",
+    ] {
+        let nested = serde_json::json!({"error": {"message": message}}).to_string();
+        assert!(is_overflow_response(400, &nested), "{message}");
+        let bare = serde_json::json!({"error": message}).to_string();
+        assert!(is_overflow_response(400, &bare), "{message}");
+    }
+}
+
+#[test]
+fn a_zhipu_overflow_is_matched_by_its_code() {
+    assert!(is_overflow_response(
+        400,
+        r#"{"error":{"code":"1261","message":"reworded"}}"#
+    ));
+    assert!(!is_overflow_response(
+        400,
+        r#"{"error":{"code":"1210","message":"Invalid API parameter, please check the documentation."}}"#
+    ));
+}
+
+#[test]
+fn a_request_that_is_too_large_overflows_unless_it_was_throttled() {
+    assert!(is_overflow_response(
+        413,
+        r#"{"type":"error","error":{"type":"request_too_large","message":"Request exceeds the maximum size"}}"#
+    ));
+    assert!(is_overflow_response(413, ""));
+    assert!(!is_overflow_response(
+        413,
+        r#"{"error":{"message":"Request too large for model `m` on tokens per minute (TPM): Limit 6000, Requested 9000, please reduce your message size and try again.","type":"tokens","code":"rate_limit_exceeded"}}"#
+    ));
+}
+
+#[test]
+fn a_throttled_request_does_not_overflow() {
+    for message in [
+        "ThrottlingException: Too many tokens, please wait before trying again.",
+        "Rate limit reached: token limit exceeded",
+        "Too many tokens per day",
+    ] {
+        let body = serde_json::json!({"error": {"message": message}}).to_string();
+        assert!(!is_overflow_response(400, &body), "{message}");
+        assert!(!is_overflow_error("", message), "{message}");
+    }
 }

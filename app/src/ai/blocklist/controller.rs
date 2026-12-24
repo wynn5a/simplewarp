@@ -2128,10 +2128,16 @@ impl BlocklistAIController {
                 });
             }
             Some(warp_multi_agent_api::response_event::stream_finished::Reason::MaxTokenLimit(_)) => {
-                let error_message = "Input exceeded context window limit.";
+                let error_message =
+                    "The reply reached the model's output limit before it was finished.";
                 history_model.update(ctx, |history_model, ctx| {
                     history_model.mark_response_stream_completed_with_error(
-                        RenderableAIError::ContextWindowExceeded(error_message.to_owned()),
+                        RenderableAIError::Other {
+                            error_message: error_message.to_owned(),
+                            will_attempt_resume: false,
+                            waiting_for_network: false,
+                            is_user_error: true,
+                        },
                         /*recovery_pending*/ false,
                         stream_id,
                         conversation_id,

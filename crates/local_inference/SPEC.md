@@ -50,24 +50,29 @@ summary leaves no unfinished summary behind; otherwise the transaction is commit
 and the task keeps what the request sent. A request carrying tool results and a question (a steer) has the results
 replayed and stored first, right after the calls they answer, then the question.
 
-A request the provider rejects for exceeding the context window (Anthropic "prompt is too long",
-OpenAI `context_length_exceeded` before or inside the stream, the vLLM-style "maximum context length
-is" wording, Gemini's "input token count … exceeds the maximum") ends the stream with
-`StreamFinished` reason `ContextWindowExceeded` instead of an HTTP error; only a 400 whose code or
-wording is specific to that failure counts, and an overflowed `/compact` rolls its transaction back
+A request the provider rejects for exceeding the context window (`overflow`: OpenAI's
+`context_length_exceeded` and Zhipu's / z.ai's `1261` before or inside the stream, the wordings pi
+knows for the other providers and local servers, and any 413), or a reply that stops for it
+(`model_context_window_exceeded`), ends the stream with `StreamFinished` reason
+`ContextWindowExceeded` instead of an HTTP error; only a 400 or 422 whose code or wording is specific
+to that failure counts, never one that says the request was throttled, and an overflowed `/compact` rolls its transaction back
 so no unfinished summary is left in the task. Every finish that carries an input count also reports
 how full the context is, in `ConversationUsageMetadata`: `total_input_tokens` is the request's input
 and an `Other` context segment the part of the reply later requests carry (output less reasoning
 that is not sent back; `TokenUsage.output` stays the billed total). Model metadata includes each
 first-party model's input-token window (`context_window`: a prefix table, lowered by Anthropic's
-`/models` `max_input_tokens` when that is smaller), and `convert::input_text` gives the text an
+`/models` `max_input_tokens` when that is smaller); `custom_model_window` looks a custom endpoint's
+model up in the same table, whatever its case or vendor path. And `convert::input_text` gives the text an
 input adds to what the model sees, for estimates.
 
 A summary request (`SummarizeConversation`) does not show the model the conversation as turns: the
 history since the previous summary is cut by `agent-harness`'s rule at `keep_recent_tokens`
 (0 means summarize everything), the part before the cut is sent as one labelled transcript with the
 previous summary to update and the user's `/compact` focus, under a summarization system prompt and
-with no tools; the client's output cap is sent to Anthropic only (OpenAI reasoning models reject
+with no tools. The transcript takes the loosest set of limits that keeps the request within three
+quarters of the conversation's context and within the summarizing model's own window (which can be
+far smaller after a switch of models); one that exceeds the window even at the tightest limits
+has its middle cut out. The client's output cap is sent to Anthropic only (OpenAI reasoning models reject
 `max_tokens` and count reasoning in `max_completion_tokens`, and the Responses plan endpoint rejects
 `max_output_tokens`). A summary counts
 only when the model ends it normally with some text; otherwise it is rolled back like an

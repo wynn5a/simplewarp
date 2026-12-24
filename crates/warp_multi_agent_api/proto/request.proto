@@ -310,6 +310,10 @@ message Request {
 
       // SimpleWarp: the most output tokens the summary may take. 0 leaves the provider default.
       uint32 max_output_tokens = 4;
+
+      // SimpleWarp: the context window of the model that writes the summary, which the request must
+      // fit in. 0 means unknown.
+      uint32 context_window = 5;
     }
 
     // A special input type used to start an ambient agent run where the initial

@@ -422,6 +422,18 @@ fn finish_with_overflow(
     auto_compaction: bool,
     prepare: fn(&mut super::BlocklistAIController, ResponseStreamId),
 ) -> (crate::ai::agent::conversation::ConversationStatus, bool) {
+    finish_with(
+        response_event::stream_finished::Reason::ContextWindowExceeded(Default::default()),
+        auto_compaction,
+        prepare,
+    )
+}
+
+fn finish_with(
+    reason: response_event::stream_finished::Reason,
+    auto_compaction: bool,
+    prepare: fn(&mut super::BlocklistAIController, ResponseStreamId),
+) -> (crate::ai::agent::conversation::ConversationStatus, bool) {
     let result = Arc::new(Mutex::new(None));
     let result_ref = Arc::clone(&result);
     App::test((), move |mut app| async move {
@@ -495,11 +507,7 @@ fn finish_with_overflow(
                 warp_multi_agent_api::ResponseEvent {
                     r#type: Some(response_event::Type::Finished(
                         response_event::StreamFinished {
-                            reason: Some(
-                                response_event::stream_finished::Reason::ContextWindowExceeded(
-                                    Default::default(),
-                                ),
-                            ),
+                            reason: Some(reason),
                             ..Default::default()
                         },
                     )),
@@ -523,6 +531,20 @@ fn finish_with_overflow(
     });
     let result = result.lock().unwrap().take();
     result.unwrap()
+}
+
+#[test]
+fn a_reply_cut_at_the_output_limit_is_not_an_overflow() {
+    let (status, owes_compaction) = finish_with(
+        response_event::stream_finished::Reason::MaxTokenLimit(Default::default()),
+        true,
+        |_, _| {},
+    );
+    assert_eq!(
+        status,
+        crate::ai::agent::conversation::ConversationStatus::Error
+    );
+    assert!(!owes_compaction);
 }
 
 #[test]

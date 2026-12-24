@@ -69,6 +69,7 @@ fn endpoint_with_keys(
                 name: (*n).into(),
                 alias: a.map(|s| s.into()),
                 config_key: (*cfg).into(),
+                context_window: None,
             })
             .collect(),
     }
@@ -118,6 +119,21 @@ fn serde_round_trip_with_custom_endpoints() {
     let json = serde_json::to_string(&keys).unwrap();
     let deser: ApiKeys = serde_json::from_str(&json).unwrap();
     assert_eq!(keys, deser);
+}
+
+#[test]
+fn a_model_saved_before_context_windows_still_loads() {
+    let json = r#"{"name":"glm-5.3","alias":"GLM","config_key":"k"}"#;
+    let mut model: CustomEndpointModel = serde_json::from_str(json).unwrap();
+    assert_eq!(model.context_window, None);
+    assert_eq!(serde_json::to_string(&model).unwrap(), json);
+
+    model.context_window = Some(1_000_000);
+    let json = serde_json::to_string(&model).unwrap();
+    assert_eq!(
+        serde_json::from_str::<CustomEndpointModel>(&json).unwrap(),
+        model
+    );
 }
 
 #[test]
@@ -235,6 +251,7 @@ fn display_label_uses_alias_when_present() {
         name: "raw-name".into(),
         alias: Some("My Alias".into()),
         config_key: "k".into(),
+        context_window: None,
     };
     assert_eq!(m.display_label(), "My Alias");
 }
@@ -245,6 +262,7 @@ fn display_label_falls_back_to_name_when_alias_missing() {
         name: "raw-name".into(),
         alias: None,
         config_key: "k".into(),
+        context_window: None,
     };
     assert_eq!(m.display_label(), "raw-name");
 }
@@ -255,6 +273,7 @@ fn display_label_falls_back_to_name_when_alias_is_whitespace() {
         name: "raw-name".into(),
         alias: Some("   ".into()),
         config_key: "k".into(),
+        context_window: None,
     };
     assert_eq!(m.display_label(), "raw-name");
 }

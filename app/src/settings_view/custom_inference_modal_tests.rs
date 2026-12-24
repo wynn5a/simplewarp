@@ -19,6 +19,7 @@ fn endpoint_with_models(model_count: usize) -> CustomEndpoint {
                 name: format!("model-{index}"),
                 alias: None,
                 config_key: format!("config-{index}"),
+                context_window: (index == 0).then_some(200_000),
             })
             .collect(),
     }
@@ -130,7 +131,7 @@ fn modal_with_many_models_lays_out() {
 
 #[test]
 fn model_row_inputs_align_and_controls_fit_gutter() {
-    assert_eq!(MODEL_INPUT_WIDTH * 2. + MODEL_ROW_SPACING, INPUT_WIDTH);
+    assert!((MODEL_INPUT_WIDTH * 3. + MODEL_ROW_SPACING * 2. - INPUT_WIDTH).abs() < 0.01);
     // SCROLL_CONTENT_RIGHT_MARGIN already includes MODAL_SCROLLBAR_WIDTH, so the
     // right gutter (button spacing + remove-button column + content right margin)
     // is 56 without adding the scrollbar width again.
@@ -410,6 +411,64 @@ fn validate_url_rejects_localhost_and_private_ips() {
     assert_eq!(validate_url("https://[fc00::1]/v1"), error);
     assert_eq!(validate_url("https://[fe80::1]/v1"), error);
     assert_eq!(validate_url("https://[::ffff:192.168.0.1]/v1"), error);
+}
+
+#[test]
+fn context_window_is_read_with_or_without_a_unit() {
+    for (text, expected) in [
+        ("", None),
+        ("  ", None),
+        ("200000", Some(200_000)),
+        ("200,000", Some(200_000)),
+        ("200k", Some(200_000)),
+        ("1M", Some(1_000_000)),
+        ("1.5 m", Some(1_500_000)),
+    ] {
+        assert_eq!(parse_context_window(text), Ok(expected), "{text}");
+    }
+    for text in ["abc", "k", "0", "-5", "nan", "inf", "999", "11M"] {
+        assert!(parse_context_window(text).is_err(), "{text}");
+    }
+}
+
+#[test]
+fn a_models_context_window_is_prefilled_validated_and_saved() {
+    App::test((), |mut app| async move {
+        init_modal_test_models(&mut app);
+        let endpoint = endpoint_with_models(2);
+        let (_window_id, modal) = app.add_window(WindowStyle::NotStealFocus, move |ctx| {
+            CustomEndpointModal::new(Some(&endpoint), Some(0), ctx)
+        });
+        let saved = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let saved_ref = saved.clone();
+        app.update(|ctx| {
+            ctx.subscribe_to_view(&modal, move |_, event, _| {
+                if let CustomEndpointModalEvent::SaveEndpoint { models, .. } = event {
+                    saved_ref
+                        .borrow_mut()
+                        .push(models.iter().map(|m| m.context_window).collect::<Vec<_>>());
+                }
+            });
+        });
+
+        let set_second = |modal: &mut CustomEndpointModal,
+                          text: &str,
+                          ctx: &mut ViewContext<CustomEndpointModal>| {
+            modal.model_rows[1]
+                .context_window_editor
+                .update(ctx, |editor, ctx| editor.set_buffer_text(text, ctx));
+            modal.save(ctx);
+        };
+        modal.update(&mut app, |modal, ctx| {
+            assert_eq!(modal.model_rows[0].context_window(ctx), Ok(Some(200_000)));
+            assert_eq!(modal.model_rows[1].context_window(ctx), Ok(None));
+            set_second(modal, "lots", ctx);
+            assert!(!modal.is_valid(ctx));
+            set_second(modal, "1M", ctx);
+        });
+
+        assert_eq!(*saved.borrow(), [[Some(200_000), Some(1_000_000)]]);
+    })
 }
 
 #[test]

@@ -165,10 +165,26 @@ struct Reply {
     raw_tool_calls: Vec<api::message::ToolCall>,
     finish: Option<String>,
     token_usage: Vec<api::response_event::stream_finished::TokenUsage>,
+    /// The summary a compaction wrote, as the client stores it.
+    summary: api::message::summarization::ConversationSummary,
+}
+
+impl Reply {
+    fn input_tokens(&self) -> u32 {
+        self.token_usage.iter().map(|usage| usage.total_input).sum()
+    }
+
+    fn finished_with(&self, reason: &str) -> bool {
+        self.finish
+            .as_ref()
+            .is_some_and(|finish| finish.contains(reason))
+    }
 }
 
 /// Runs one request to the end and gathers what came back.
 async fn run(request: &api::Request) -> Reply {
+    // The app installs it at startup; reqwest is built without a default.
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let mut stream = local_inference::generate_local_output(request)
         .await
         .expect("the request should resolve to an endpoint");
@@ -208,11 +224,39 @@ fn collect_action(reply: &mut Reply, action: api::ClientAction) {
                 collect_message(reply, message);
             }
         }
+        // The mask leaves the summary's text, which was streamed before, alone.
+        Some(Action::UpdateTaskMessage(update)) => {
+            if let Some(finished) = update.message.and_then(conversation_summary) {
+                let text = std::mem::take(&mut reply.summary.summary);
+                reply.summary = finished;
+                reply.summary.summary = text;
+            }
+        }
         _ => {}
     }
 }
 
+fn conversation_summary(
+    message: api::Message,
+) -> Option<api::message::summarization::ConversationSummary> {
+    use api::message::summarization::SummaryType;
+
+    match message.message {
+        Some(api::message::Message::Summarization(summarization)) => {
+            match summarization.summary_type {
+                Some(SummaryType::ConversationSummary(summary)) => Some(summary),
+                Some(SummaryType::ToolCallResultSummary(_)) | None => None,
+            }
+        }
+        _ => None,
+    }
+}
+
 fn collect_message(reply: &mut Reply, message: api::Message) {
+    if let Some(summary) = conversation_summary(message.clone()) {
+        reply.summary.summary.push_str(&summary.summary);
+        return;
+    }
     match message.message {
         Some(api::message::Message::AgentOutput(output)) => reply.text.push_str(&output.text),
         Some(api::message::Message::AgentReasoning(reasoning)) => {
@@ -566,4 +610,154 @@ async fn fetched_review_comments_are_inserted() {
         }
     }
     panic!("the model did not insert the comments within three turns");
+}
+
+/// A long debugging session of about `tokens` tokens: one instruction that matters, then shell
+/// commands with logs, one of which holds the failure.
+fn long_session(tokens: usize) -> Vec<api::Message> {
+    const LINES_PER_LOG: usize = 100;
+    // Measured on GLM; other tokenizers differ by a fifth or so.
+    const TOKENS_PER_LINE: usize = 26;
+
+    let steps = tokens / (LINES_PER_LOG * TOKENS_PER_LINE);
+    let mut messages = vec![user_message(
+        "Find out why the nightly export of store SYD-03 fails, and fix it. Do not change the \
+         column order of the CSV: the finance script reads columns by position.",
+    )];
+    for step in 0..steps {
+        let id = format!("call-{step}");
+        let mut log = (0..LINES_PER_LOG)
+            .map(|line| {
+                let number = step * LINES_PER_LOG + line;
+                format!(
+                    "2026-11-03T{:02}:{:02}:{:02} worker-{} exported row {number} ok",
+                    number / 3600 % 24,
+                    number / 60 % 60,
+                    number % 60,
+                    number % 7,
+                )
+            })
+            .collect::<Vec<_>>();
+        if step == steps / 3 {
+            log[50] = "ERROR export aborted: tz offset mismatch, code EXP-7741".to_string();
+        }
+        messages.push(shell_call(
+            &id,
+            &format!("sed -n {step}p export/chunk-{step}.log"),
+        ));
+        messages.push(shell_result(&id, &log.join("\n")));
+    }
+    messages
+}
+
+/// `history`, compacted as the app does it for a model with `window`, and the summary request's
+/// reply.
+async fn compact(
+    endpoint: &Endpoint,
+    mut history: Vec<api::Message>,
+    context_tokens: u64,
+    window: u32,
+) -> (Vec<api::Message>, Reply) {
+    use agent_harness::compaction::CompactionSettings;
+
+    let settings = CompactionSettings::default();
+    let mut summarize = request(endpoint, history.clone());
+    summarize.input = Some(api::request::Input {
+        r#type: Some(api::request::input::Type::SummarizeConversation(
+            api::request::input::SummarizeConversation {
+                keep_recent_tokens: settings.keep_recent_for(window),
+                context_tokens,
+                max_output_tokens: settings.summary_max_output_tokens(Some(window)),
+                context_window: window,
+                ..Default::default()
+            },
+        )),
+        ..Default::default()
+    });
+    let reply = run(&summarize).await;
+    println!(
+        "summary: {} input tokens, finish {:?}, {} -> {} tokens\n{}",
+        reply.input_tokens(),
+        reply.finish,
+        reply.summary.tokens_before,
+        reply.summary.tokens_after,
+        reply.summary.summary
+    );
+    assert!(reply.finished_with("Done"), "{:?}", reply.finish);
+    history.push(message(api::message::Message::Summarization(
+        api::message::Summarization {
+            finished_duration: Some(Default::default()),
+            summary_type: Some(
+                api::message::summarization::SummaryType::ConversationSummary(
+                    reply.summary.clone(),
+                ),
+            ),
+        },
+    )));
+    (history, reply)
+}
+
+/// Asks about the two things a compaction of [`long_session`] must not lose.
+async fn assert_the_session_is_remembered(endpoint: &Endpoint, mut history: Vec<api::Message>) {
+    history.push(user_message(
+        "Pause. What is the code of the error that aborted the export, and what did I tell you \
+         not to change? Answer in one sentence, from our conversation only, and run nothing.",
+    ));
+    let reply = run(&request(endpoint, history)).await;
+    println!(
+        "answer ({} input tokens): {}",
+        reply.input_tokens(),
+        reply.text
+    );
+    assert!(reply.text.contains("EXP-7741"), "{}", reply.text);
+    assert!(
+        reply.text.contains("column") || reply.text.contains('列'),
+        "{}",
+        reply.text
+    );
+}
+
+/// A conversation that no longer fits the model: the provider's rejection is recognized, and the
+/// compacted conversation is accepted and still knows what it was about.
+///
+/// `LOCAL_INFERENCE_WINDOW` is the model's real window (default 1,000,000).
+#[tokio::test]
+#[ignore = "sends a real request to a provider"]
+async fn an_overflowed_conversation_goes_on_after_a_compaction() {
+    let endpoint = endpoint_or_skip!();
+    let window = std::env::var("LOCAL_INFERENCE_WINDOW")
+        .ok()
+        .and_then(|window| window.parse::<u32>().ok())
+        .unwrap_or(1_000_000);
+    let mut history = long_session(window as usize / 4 * 5);
+
+    history.push(user_message("Go on."));
+    let overflowed = run(&request(&endpoint, history.clone())).await;
+    println!("overflow: finish {:?}", overflowed.finish);
+    assert!(
+        overflowed.finished_with("ContextWindowExceeded"),
+        "{:?}",
+        overflowed.finish
+    );
+
+    let (history, summary) = compact(&endpoint, history, u64::from(window), window).await;
+    assert!(summary.input_tokens() < window);
+    assert_the_session_is_remembered(&endpoint, history).await;
+}
+
+/// A conversation taken over by a model whose window is far smaller: the summary request itself
+/// stays within that window, by the provider's own count.
+#[tokio::test]
+#[ignore = "sends a real request to a provider"]
+async fn a_summary_for_a_smaller_model_fits_its_window() {
+    const SMALL_WINDOW: u32 = 128_000;
+
+    let endpoint = endpoint_or_skip!();
+    let (history, summary) = compact(&endpoint, long_session(900_000), 900_000, SMALL_WINDOW).await;
+    assert!(
+        summary.input_tokens() < SMALL_WINDOW,
+        "{} input tokens",
+        summary.input_tokens()
+    );
+    assert_the_session_is_remembered(&endpoint, history).await;
 }

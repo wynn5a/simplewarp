@@ -37,7 +37,7 @@ mod recall;
 mod stream;
 
 pub use config::{ProviderTarget, Schema};
-pub use models::{Provider, ProviderModel, context_window, list_models};
+pub use models::{Provider, ProviderModel, context_window, custom_model_window, list_models};
 pub use stream::generate_local_output;
 
 /// A response event stream, in the shape that the client already consumes.

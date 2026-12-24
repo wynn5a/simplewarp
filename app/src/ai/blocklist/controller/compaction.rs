@@ -30,6 +30,7 @@ pub(super) struct CompactionBudget {
     keep_recent_tokens: u32,
     context_tokens: u64,
     max_output_tokens: u32,
+    context_window: u32,
 }
 
 impl CompactionBudget {
@@ -43,6 +44,7 @@ impl CompactionBudget {
             keep_recent_tokens: self.keep_recent_tokens,
             context_tokens: self.context_tokens,
             max_output_tokens: self.max_output_tokens,
+            context_window: self.context_window,
             context,
         }
     }
@@ -74,8 +76,8 @@ pub(super) enum StreamOutcome {
 }
 
 impl BlocklistAIController {
-    /// How much a summary of `conversation_id` keeps verbatim, how full its context is, and how
-    /// long the summary may be.
+    /// How much a summary of `conversation_id` keeps verbatim, how full its context is, how
+    /// long the summary may be, and the window that the request must fit in.
     ///
     /// When the reserve is as large as the window nothing is kept, and the summary replaces the
     /// whole conversation, as `/compact` did before compaction kept a tail.
@@ -99,6 +101,7 @@ impl BlocklistAIController {
             keep_recent_tokens,
             context_tokens,
             max_output_tokens: settings.summary_max_output_tokens(window),
+            context_window: window.unwrap_or_default(),
         }
     }
 

@@ -131,6 +131,7 @@ fn summarize_request(
                     keep_recent_tokens,
                     context_tokens,
                     max_output_tokens: 8_000,
+                    context_window: 0,
                 },
             )),
             ..Default::default()
@@ -398,4 +399,46 @@ fn a_summary_request_is_cut_down_to_fit_the_context_it_came_from() {
 
     assert!(estimate_tokens(&unbounded.prompt_text) > 24_000);
     assert!(estimate_tokens(&bounded.prompt_text) <= 18_000);
+}
+
+#[test]
+fn a_summary_request_fits_a_window_smaller_than_the_conversation() {
+    let output = "log line 12345 value=0x7f\n".repeat(80);
+    let mut messages = vec![user("q", "FIRST QUESTION: watch the logs")];
+    for step in 0..1_200 {
+        messages.push(read_call(
+            &format!("c{step}"),
+            &format!("call-{step}"),
+            &format!("src/module_{step}.rs"),
+        ));
+        messages.push(shell_result(
+            &format!("r{step}"),
+            &format!("call-{step}"),
+            &output,
+        ));
+    }
+    let request = |context_window: u32| {
+        let mut request = summarize_request(messages.clone(), 1_000, 900_000);
+        if let Some(api::request::input::Type::SummarizeConversation(summarize)) =
+            request.input.as_mut().unwrap().r#type.as_mut()
+        {
+            summarize.context_window = context_window;
+        }
+        plan(&request).unwrap()
+    };
+
+    let without_a_window = request(0);
+    for window in [200_000, 128_000, 32_000] {
+        let plan = request(window);
+        let tokens = estimate_tokens(&plan.prompt_text);
+        assert!(estimate_tokens(&without_a_window.prompt_text) > u64::from(window));
+        assert!(
+            tokens + 8_000 <= u64::from(window),
+            "{tokens} tokens in a window of {window}"
+        );
+        // The room there is gets used.
+        assert!(tokens > u64::from(window) / 8, "{tokens} of {window}");
+        assert!(plan.prompt_text.contains("FIRST QUESTION"));
+        assert!(plan.prompt_text.contains("## Next Steps"));
+    }
 }

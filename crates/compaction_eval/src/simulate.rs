@@ -390,6 +390,7 @@ impl Simulation<'_> {
                     keep_recent_tokens,
                     context_tokens: self.usage.used_tokens(),
                     max_output_tokens,
+                    context_window: self.window,
                     ..Default::default()
                 },
             )),

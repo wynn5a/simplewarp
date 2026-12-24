@@ -2037,6 +2037,8 @@ pub enum AIAgentInput {
         context_tokens: u64,
         /// The most output tokens the summary may take; 0 leaves the provider default.
         max_output_tokens: u32,
+        /// The context window of the model that writes the summary; 0 when unknown.
+        context_window: u32,
         context: Arc<[AIAgentContext]>,
     },
 

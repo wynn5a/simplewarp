@@ -387,3 +387,19 @@ fn the_summary_output_cap_fits_the_reserve_and_the_window() {
     assert_eq!(settings.summary_max_output_tokens(Some(32_768)), 8_192);
     assert_eq!(settings.summary_max_output_tokens(Some(2_000)), 1_024);
 }
+
+#[test]
+fn a_summary_request_leaves_room_in_the_window_for_the_summary() {
+    assert_eq!(summary_request_limit(200_000, 13_104), 149_516);
+    assert_eq!(summary_request_limit(32_000, 8_000), 19_200);
+    assert_eq!(summary_request_limit(4_000, 8_000), 0);
+}
+
+#[test]
+fn a_share_of_a_text_keeps_both_its_ends() {
+    let text = format!("start{}end", "x".repeat(1_000));
+    let cut = cut_to_share(&text, 0.1);
+    assert!(cut.starts_with("start") && cut.ends_with("end"));
+    assert!(cut.len() < 200, "{}", cut.len());
+    assert_eq!(cut_to_share(&text, 1.), text);
+}

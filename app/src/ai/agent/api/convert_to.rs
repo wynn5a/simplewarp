@@ -112,6 +112,7 @@ pub(super) fn convert_input(
                 keep_recent_tokens,
                 context_tokens,
                 max_output_tokens,
+                context_window,
                 context,
             } => {
                 return Ok(api::request::Input {
@@ -122,6 +123,7 @@ pub(super) fn convert_input(
                             keep_recent_tokens,
                             context_tokens,
                             max_output_tokens,
+                            context_window,
                         },
                     )),
                 });

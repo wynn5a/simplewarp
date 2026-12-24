@@ -188,6 +188,7 @@ fn model(name: &str, alias: Option<&str>, config_key: &str) -> CustomEndpointMod
         name: name.into(),
         alias: alias.map(|s| s.into()),
         config_key: config_key.into(),
+        context_window: None,
     }
 }
 
@@ -441,11 +442,12 @@ fn reconcile_preserves_custom_models_saved_on_execution_profile() {
                     name: "local".to_string(),
                     url: "https://example.com/v1".to_string(),
                     api_key: "test-key".to_string(),
-                    models: vec![(
-                        "custom-model".to_string(),
-                        Some("Custom Model".to_string()),
-                        Some(custom_model_id.to_string()),
-                    )],
+                    models: vec![ai::api_keys::CustomEndpointModelParams {
+                        name: "custom-model".to_string(),
+                        alias: Some("Custom Model".to_string()),
+                        config_key: Some(custom_model_id.to_string()),
+                        context_window: None,
+                    }],
                     schema: ai::api_keys::CustomEndpointSchema::default(),
                 },
                 ctx,
@@ -623,11 +625,12 @@ fn a_custom_endpoint_model_counts_as_128k_and_the_profile_limit_caps_it() {
                     name: "local".to_string(),
                     url: "https://example.com/v1".to_string(),
                     api_key: "test-key".to_string(),
-                    models: vec![(
-                        "custom-model".to_string(),
-                        None,
-                        Some(custom_model_id.to_string()),
-                    )],
+                    models: vec![ai::api_keys::CustomEndpointModelParams {
+                        name: "custom-model".to_string(),
+                        alias: None,
+                        config_key: Some(custom_model_id.to_string()),
+                        context_window: None,
+                    }],
                     schema: ai::api_keys::CustomEndpointSchema::default(),
                 },
                 ctx,
@@ -667,6 +670,22 @@ fn a_custom_endpoint_model_counts_as_128k_and_the_profile_limit_caps_it() {
             );
         });
     });
+}
+
+#[test]
+fn a_custom_models_window_is_the_users_then_the_known_then_the_default() {
+    let window = |name: &str, given: Option<u32>| {
+        let model = CustomEndpointModel {
+            context_window: given,
+            ..model(name, None, "k")
+        };
+        let endpoint = endpoint("e", "https://x.io", "k", vec![model.clone()]);
+        custom_llm_info_from(&endpoint, &model).context_window
+    };
+    assert_eq!(window("glm-5.3", None), Some(1_000_000));
+    assert_eq!(window("glm-5.3", Some(300_000)), Some(300_000));
+    assert_eq!(window("my-model", Some(32_000)), Some(32_000));
+    assert_eq!(window("my-model", None), Some(128_000));
 }
 
 #[test]

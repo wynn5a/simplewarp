@@ -21,7 +21,7 @@ fn context_window_limit_schema_has_description() {
     );
     assert!(
         description.contains("custom-endpoint"),
-        "description should say it sets a custom-endpoint model's window, got: {description}"
+        "description should say where a custom-endpoint model's window is set, got: {description}"
     );
 }
 

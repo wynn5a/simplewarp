@@ -8,15 +8,18 @@
 
 use agent_harness::budget::estimate_tokens;
 use agent_harness::compaction::{
-    Entry, EntryKind, FileOps, TRANSCRIPT_LIMITS, TranscriptItem, estimate_item_tokens,
-    find_cut_point, format_file_lists, format_user_messages, serialize, strip_appendix,
-    summary_request_budget, summary_request_text,
+    Entry, EntryKind, FileOps, TRANSCRIPT_LIMITS, TranscriptItem, cut_to_share,
+    estimate_item_tokens, find_cut_point, format_file_lists, format_user_messages, serialize,
+    strip_appendix, summary_request_budget, summary_request_limit, summary_request_text,
 };
 use serde_json::Value;
 use warp_multi_agent_api as api;
 
 use crate::convert::{self, Turn};
 use crate::inputs;
+
+/// How often a transcript that exceeds the window even at the tightest limits is cut shorter.
+const MAX_WINDOW_CUTS: usize = 8;
 
 /// A summary request, ready to send.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -162,23 +165,50 @@ pub fn plan(request: &api::Request) -> Option<Plan> {
     let history_items = flatten(0..history_end);
     let prefix_items = prefix.map(flatten);
     let previous_summary = history.summary.as_ref();
-    let request_text = |limits| {
+    let request_text = |history: &str, prefix: Option<&str>| {
         summary_request_text(
-            &serialize(&history_items, limits),
-            prefix_items
-                .as_ref()
-                .map(|items| serialize(items, limits))
-                .as_deref(),
+            history,
+            prefix,
             previous_summary.map(|previous| strip_appendix(&previous.text)),
             Some(summarize.prompt.as_str()),
         )
     };
-    let budget = summary_request_budget(summarize.context_tokens);
+    let window_limit = (summarize.context_window > 0)
+        .then(|| summary_request_limit(summarize.context_window, summarize.max_output_tokens));
+    let budget = summary_request_budget(summarize.context_tokens)
+        .into_iter()
+        .chain(window_limit)
+        .min();
     let mut prompt_text = String::new();
+    let mut history_text = String::new();
+    let mut prefix_text = None;
     for limits in &TRANSCRIPT_LIMITS {
-        prompt_text = request_text(limits);
+        history_text = serialize(&history_items, limits);
+        prefix_text = prefix_items.as_ref().map(|items| serialize(items, limits));
+        prompt_text = request_text(&history_text, prefix_text.as_deref());
         if budget.is_none_or(|budget| estimate_tokens(&prompt_text) <= budget) {
             break;
+        }
+    }
+    // The window is a hard limit, unlike the share of the context: past it there is no summary.
+    if let Some(limit) = window_limit.filter(|limit| estimate_tokens(&prompt_text) > *limit) {
+        let transcript =
+            estimate_tokens(&history_text) + prefix_text.as_deref().map_or(0, estimate_tokens);
+        let fixed = estimate_tokens(&prompt_text).saturating_sub(transcript);
+        let mut share = limit.saturating_sub(fixed) as f64 / transcript.max(1) as f64;
+        // The parts that are kept can be denser than the whole, so one cut may not be enough.
+        for _ in 0..MAX_WINDOW_CUTS {
+            prompt_text = request_text(
+                &cut_to_share(&history_text, share),
+                prefix_text
+                    .as_deref()
+                    .map(|prefix| cut_to_share(prefix, share))
+                    .as_deref(),
+            );
+            if estimate_tokens(&prompt_text) <= limit {
+                break;
+            }
+            share *= 0.8;
         }
     }
 

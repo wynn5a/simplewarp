@@ -150,7 +150,15 @@ fn normalize_id(provider: Provider, raw_id: &str) -> String {
     }
 }
 
-/// The input-token window of a first-party model, by slug. `None` for a slug this table does not
+/// The input-token window of a model behind a custom endpoint, by the name the user gave it.
+///
+/// Such names vary in case and may carry a vendor path (`z-ai/glm-5.3`, `zai-org/GLM-5-FP8`).
+pub fn custom_model_window(name: &str) -> Option<u32> {
+    let name = name.trim().to_ascii_lowercase();
+    context_window(name.rsplit('/').next().unwrap_or_default())
+}
+
+/// The input-token window of a model, by slug. `None` for a slug this table does not
 /// know.
 ///
 /// Families are matched by prefix, first match wins, so a dated snapshot
@@ -194,6 +202,26 @@ pub fn context_window(model_id: &str) -> Option<u32> {
         ("gemini-1.5-pro", GOOGLE_MILLION),
         ("gemini-2", GOOGLE_MILLION),
         ("gemini-3", GOOGLE_MILLION),
+        // Models usually reached through a custom endpoint. Hosts differ, so each takes the lowest
+        // window that a major host gives it.
+        ("glm-5.2", ONE_MILLION_INPUT),
+        ("glm-5.3", ONE_MILLION_INPUT),
+        ("glm-5.4", ONE_MILLION_INPUT),
+        ("glm-5", 200 * K),
+        ("glm-4.7", 200 * K),
+        ("glm-4.6v", 128 * K),
+        ("glm-4.6", 200 * K),
+        ("deepseek-v4", ONE_MILLION_INPUT),
+        ("kimi-k2.", 256 * K),
+        ("kimi-k2-thinking", 256 * K),
+        ("kimi-for-coding", 256 * K),
+        ("minimax-m2", 196 * K),
+        ("mimo-v2.5", ONE_MILLION_INPUT),
+        ("mimo-v2-pro", ONE_MILLION_INPUT),
+        ("mimo-v2", 256 * K),
+        ("qwen3.5", 256 * K),
+        ("qwen3.6", 256 * K),
+        ("grok-4", 256 * K),
     ];
     if model_id.starts_with("gpt-5") && model_id.contains("-chat") {
         return Some(128 * K);

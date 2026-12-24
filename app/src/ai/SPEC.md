@@ -27,7 +27,8 @@ each conversation keeps the newest request's reported input and kept reply (from
 `ConversationUsageMetadata`) plus an estimate of the request in flight, taken from the text the
 model sees ([`agent-harness`](../../../crates/agent_harness/SPEC.md) owns the rule), persists the
 total, and the input footer shows it against the active model's window (capped by the execution
-profile's `context_window_limit`; custom-endpoint models count as 128k) as a `ctx` capsule with a
+profile's `context_window_limit`; a custom-endpoint model takes the window the user gave it, else
+the one `local-inference` knows for its name, else 128k) as a `ctx` capsule with a
 bar, percentage and `used/window` that turns the warning color at 80% and the error color past the
 auto-compaction threshold; its tooltip gives the token counts and that threshold, and clicking it on
 an idle conversation sends the same summary request as `/compact`. Beside it, two capsules show the

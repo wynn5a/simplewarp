@@ -19,7 +19,8 @@ window = the model's window capped by the execution profile's limit, and the com
 how much to keep verbatim, the cut that keeps about `keep_recent_tokens` at a user or assistant
 entry and never between a tool call and its results (and marks a turn split inside), the
 read/modified file lists, the block of the user's own summarized messages, the shortening of older tool results in the kept
-tail, the labelled transcript with every part cut to one of three sets of limits, and the
+tail, the labelled transcript with every part cut to one of three sets of limits (lines that report a
+failure are picked out of a cut tool output), the most a summary request may hold, and the
 fixed-structure summary prompts, initial and incremental), steering (`steering`, pi's `steer`: a
 prompt submitted while the agent works goes ahead of the queued prompts, merged into a steer
 already there unless the user is editing it, and a step whose tool results are all the root task's
