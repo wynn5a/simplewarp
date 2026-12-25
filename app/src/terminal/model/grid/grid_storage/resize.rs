@@ -126,6 +126,15 @@ impl GridStorage {
         let raw_total_rows_len = rows.len();
 
         for (i, mut row) in rows.drain(..).enumerate().rev() {
+            // A leading spacer is only meaningful in the last column, which this row's end no
+            // longer is.
+            if !reflow
+                && let Some(col) = row.len().checked_sub(1)
+                && row[col].flags().contains(Flags::LEADING_WIDE_CHAR_SPACER)
+            {
+                row[col].flags_mut().remove(Flags::LEADING_WIDE_CHAR_SPACER);
+            }
+
             // Check if reflowing should be performed.
             let last_row = match reversed.last_mut() {
                 Some(last_row) if should_reflow(last_row) => last_row,

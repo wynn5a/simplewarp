@@ -226,7 +226,15 @@ impl ansi::Handler for GridHandler {
             // Bash and Fish support emoji variation selectors, but Zsh does not in bracketed paste
             // mode. Specifically, this references sequences such as \0x2601\0xFE0F (☁️),
             // which are commonly used in prompts e.g. GCloud prompt chip in Starship.
+            //
+            // Only a narrow character directly before the cursor can widen: one that is already
+            // wide has its spacer, and one in the last column has no room for a spacer.
+            let cursor = self.grid.cursor();
+            let can_widen = !self.grid[row][col].flags.contains(Flags::WIDE_CHAR)
+                && !cursor.input_needs_wrap
+                && col + 1 == cursor.point.col;
             if cell_content_width == 2
+                && can_widen
                 && self.ansi_handler_state.supports_emoji_presentation_selector
             {
                 // Current cursor cell contains a wide character (double-width).
@@ -271,6 +279,12 @@ impl ansi::Handler for GridHandler {
 
             for col in (col..(num_cols - width)).rev() {
                 row.swap(col + width, col);
+            }
+
+            // The gap now holds the discarded cells. Half of a wide char left here would make
+            // write_at_cursor reset a neighbor that was never its partner.
+            for cell in &mut row[col..col + width] {
+                *cell = bg.into();
             }
         }
 
@@ -688,11 +702,10 @@ impl ansi::Handler for GridHandler {
         let cursor = &self.grid.cursor();
         let bg = cursor.template.bg;
 
-        // Ensure deleting within terminal bounds.
-        let count = min(count, cols);
-
         let start = cursor.point.col;
-        let end = min(start + count, cols - 1);
+        // Ensure deleting within terminal bounds.
+        let count = min(count, cols - start);
+        let end = start + count;
         let num_cells = cols - end;
 
         let cursor_point = self.grid.cursor_point();
@@ -704,6 +717,9 @@ impl ansi::Handler for GridHandler {
         }
 
         let row = &mut self.grid[cursor_point.row][..];
+
+        // This flag is only meaningful in the last column, which is about to move left.
+        row[cols - 1].flags.remove(Flags::LEADING_WIDE_CHAR_SPACER);
 
         for offset in 0..num_cells {
             row.swap(start + offset, end + offset);

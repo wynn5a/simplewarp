@@ -222,6 +222,13 @@ impl FlatStorage {
                         .flags()
                         .intersects(cell::Flags::LEADING_WIDE_CHAR_SPACER)
                     {
+                        // The row wraps, so blanks before the spacer are part of its content.
+                        for _ in last_cell..(idx - 1) {
+                            entry_builder.process_grapheme_info_unchecked(
+                                Grapheme::EMPTY_CELL.sizing_info(),
+                            );
+                            self.content.push_grapheme(&Grapheme::EMPTY_CELL);
+                        }
                         entry_builder.add_leading_wide_char_spacer();
                     }
                     last_cell = idx;

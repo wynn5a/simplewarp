@@ -1,13 +1,18 @@
 // The code in this file is adapted from the alacritty_terminal crate under the
 // Apache license; see: crates/warp_terminal/src/model/LICENSE-ALACRITTY.
 
+use std::io;
 use std::ops::BitOrAssign;
 
+use rand::rngs::StdRng;
+use rand::seq::SliceRandom as _;
+use rand::{Rng as _, SeedableRng as _};
 use warp_terminal::model::char_or_str::CharOrStr;
 use warp_util::path::LineAndColumnArg;
 use warpui::text::words::is_default_word_boundary;
 
 use super::*;
+use crate::terminal::model::ansi::Processor;
 use crate::terminal::model::blockgrid::BlockGrid;
 use crate::terminal::model::secrets::{IsObfuscated, ObfuscateSecrets};
 use crate::test_util::mock_blockgrid;
@@ -2215,6 +2220,191 @@ fn test_insert_blank_resets_wide_char_pushed_off_end() {
     grid.insert_blank(2);
 
     assert_no_orphaned_wide_chars(&grid, VisibleRow(0));
+}
+
+#[test]
+fn test_random_edits_keep_wide_chars_whole_in_scrollback() {
+    const PIECES: &[&str] = &[
+        "a",
+        "hello world",
+        "你",
+        "你好世界",
+        "\u{1F600}",
+        "e\u{301}",
+        "你\u{301}",
+        "\u{fe0f}",
+        "☁\u{fe0f}",
+        "\r",
+        "\n",
+        "\r\n",
+        "\x08",
+        "\t",
+        "\x1b[K",
+        "\x1b[1K",
+        "\x1b[J",
+        "\x1b[1J",
+        "\x1b[2J",
+        "\x1b[H",
+        "\x1b[3;7H",
+        "\x1b[D",
+        "\x1b[4C",
+        "\x1b[3b",
+        "\x1b[@",
+        "\x1b[2@",
+        "\x1b[P",
+        "\x1b[2P",
+        "\x1b[9P",
+        "\x1b[X",
+        "\x1b[3X",
+        "\x1b[L",
+        "\x1b[M",
+        "\x1b[2;4r",
+        "\x1b[r",
+        "\x1b[4h",
+        "\x1b[4l",
+        "\x1b[?7l",
+        "\x1b[?7h",
+        "\x1bM",
+        "\x1b[44m",
+        "\x1b[m",
+        "\x1b]8;;https://example.com\x07",
+        "\x1b]8;;\x07",
+    ];
+
+    for seed in 0..2000 {
+        let mut rng = StdRng::seed_from_u64(seed);
+        let mut columns = rng.gen_range(2..16);
+        let mut grid = GridHandler::new_for_test_with_scroll_limit(6, columns, MAX_SCROLL_LIMIT);
+        if rng.gen_ratio(1, 4) {
+            grid.enable_full_grid_clear_behavior();
+        }
+        let mut processor = Processor::new();
+        let mut history = String::new();
+
+        for _ in 0..rng.gen_range(1..150) {
+            if rng.gen_ratio(1, 20) {
+                columns = rng.gen_range(2..16);
+                let rows = rng.gen_range(1..8);
+                history.push_str(&format!("<resize {rows}x{columns}>"));
+                grid.resize(SizeInfo::new_without_font_metrics(rows, columns));
+            } else {
+                let piece = PIECES.choose(&mut rng).unwrap();
+                history.push_str(piece);
+                processor.parse_bytes(&mut grid, piece.as_bytes(), &mut io::sink());
+            }
+
+            let cursor = grid.grid_storage().cursor().point;
+            assert!(
+                cursor.col < columns && cursor.row.0 < grid.visible_rows(),
+                "seed {seed}, {columns} columns, cursor {cursor:?}, input {history:?}"
+            );
+            for row in 0..grid.visible_rows() {
+                let cells = &grid.grid_storage()[VisibleRow(row)];
+                for col in 0..columns {
+                    let flags = cells[col].flags;
+                    let next_is_spacer =
+                        col + 1 < columns && cells[col + 1].flags.contains(Flags::WIDE_CHAR_SPACER);
+                    assert_eq!(
+                        flags.contains(Flags::WIDE_CHAR),
+                        next_is_spacer,
+                        "seed {seed}, {columns} columns, row {row}, col {col}, input {history:?}"
+                    );
+                    assert!(
+                        col + 1 == columns || !flags.contains(Flags::LEADING_WIDE_CHAR_SPACER),
+                        "seed {seed}, {columns} columns, row {row}, col {col}, input {history:?}"
+                    );
+                }
+            }
+        }
+
+        for row in 0..grid.total_rows() {
+            assert!(grid.row(row).is_some(), "seed {seed}, input {history:?}");
+        }
+    }
+}
+
+fn parse_text(grid: &mut GridHandler, text: &str) {
+    Processor::new().parse_bytes(grid, text.as_bytes(), &mut io::sink());
+}
+
+#[test]
+fn test_insert_mode_does_not_reset_neighbor_of_discarded_wide_char() {
+    let mut grid = GridHandler::new_for_test(5, 7);
+    parse_text(&mut grid, "你abc你");
+    grid.goto(VisibleRow(0), 2);
+    grid.set_mode(ansi::Mode::Insert);
+    grid.input('好');
+
+    assert_no_orphaned_wide_chars(&grid, VisibleRow(0));
+    let row = &grid.grid_storage()[VisibleRow(0)];
+    assert_eq!(
+        [row[0].c, row[2].c, row[4].c, row[5].c],
+        ['你', '好', 'a', 'b']
+    );
+}
+
+#[test]
+fn test_delete_chars_past_row_end_keeps_cells_before_cursor() {
+    let mut grid = GridHandler::new_for_test(5, 10);
+    parse_text(&mut grid, "abcd你好gh");
+    grid.goto(VisibleRow(0), 8);
+    grid.delete_chars(9);
+
+    assert_no_orphaned_wide_chars(&grid, VisibleRow(0));
+    let row = &grid.grid_storage()[VisibleRow(0)];
+    assert_eq!(
+        [row[0].c, row[3].c, row[4].c, row[6].c],
+        ['a', 'd', '你', '好']
+    );
+    assert!(row[8].is_empty() && row[9].is_empty());
+}
+
+#[test]
+fn test_zero_width_char_does_not_add_second_spacer() {
+    let mut grid = GridHandler::new_for_test(5, 10);
+    parse_text(&mut grid, "你\u{301}a");
+
+    assert_no_orphaned_wide_chars(&grid, VisibleRow(0));
+    assert_eq!(grid.grid_storage()[VisibleRow(0)][2].c, 'a');
+}
+
+#[test]
+fn test_emoji_presentation_selector_in_last_column_keeps_char() {
+    let mut grid = GridHandler::new_for_test(5, 3);
+    parse_text(&mut grid, "ab☁\u{fe0f}");
+
+    assert_no_orphaned_wide_chars(&grid, VisibleRow(0));
+    assert_eq!(grid.grid_storage()[VisibleRow(0)][2].c, '☁');
+}
+
+#[test]
+fn test_resize_keeps_blanks_before_wrapped_wide_char() {
+    let mut grid = GridHandler::new_for_test_with_scroll_limit(5, 6, MAX_SCROLL_LIMIT);
+    grid.input('a');
+    grid.goto(VisibleRow(0), 5);
+    grid.input('你');
+    grid.goto(VisibleRow(0), 5);
+    grid.resize(SizeInfo::new_without_font_metrics(5, 10));
+
+    let row = &grid.grid_storage()[VisibleRow(0)];
+    assert_eq!([row[0].c, row[5].c], ['a', '你']);
+}
+
+#[test]
+fn test_resize_with_cursor_on_leading_spacer_keeps_cursor_in_bounds() {
+    let mut grid = GridHandler::new_for_test(2, 3);
+    parse_text(&mut grid, "ab你");
+    grid.goto(VisibleRow(0), 0);
+    grid.insert_blank_lines(1);
+    grid.goto(VisibleRow(1), 2);
+    assert!(
+        grid.grid_storage()[VisibleRow(1)][2]
+            .flags
+            .contains(Flags::LEADING_WIDE_CHAR_SPACER)
+    );
+    grid.resize(SizeInfo::new_without_font_metrics(2, 2));
+
+    assert!(grid.grid_storage().cursor().point.col < 2);
 }
 
 // ─── content_len / trailing blank row trimming ───────────────────────

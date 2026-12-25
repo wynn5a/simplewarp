@@ -250,6 +250,14 @@ impl InitialCursorState {
             // If the input needs wrapping, the target cell is the one
             // after the current cursor point.
             cell_after_point = true;
+        } else if point.col > 0
+            && row[point.col]
+                .flags()
+                .contains(cell::Flags::LEADING_WIDE_CHAR_SPACER)
+        {
+            // The spacer has no content of its own to track, so track the cell before it.
+            cell_after_point = true;
+            point.col -= 1;
         } else if row[point.col].c == cell::DEFAULT_CHAR
             && point.col >= row.line_length()
             && !cell_follows_newline(point)

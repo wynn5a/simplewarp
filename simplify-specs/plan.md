@@ -2345,11 +2345,25 @@ old (`6a8dff96f`) and new alternating, medians of 12 launches and 3 runs per wor
 - **`release-small` uses `codegen-units = 1`**: binary 156 → 146 MB, but a clean build now takes
   15 min of mostly single-threaded work.
 
-Found and left alone: `RowIterator::next` (`flat_storage/row_iterator.rs`) panics on a row in which
-insert or delete sequences cut a wide character in half before it scrolled into history. The old
-parsing path triggers it too.
+Found here and fixed in the next round: `RowIterator::next` panics on a row with half a wide character.
 
 Verification: format and three clippy runs clean, nextest 6,619/6,619, doc tests clean.
+
+### Round: wide characters cut in half (2026-12-25)
+
+Program output could leave half of a wide character in a row, and reading that row back from
+scrollback panicked. A randomized test of edits and resizes found these causes, all older than the
+speed round:
+
+- Insert mode reset cells next to the cursor when the shift discarded a wide character.
+- `CSI P` with a count past the end of the row also cleared cells before the cursor.
+- A zero-width character after a wide one wrote a second spacer; an emoji presentation selector
+  erased the character in the last column. That character now stays one cell wide.
+- The blank left where a wide character did not fit lost the blanks before it in scrollback, could
+  end up mid-row after a delete or an in-place resize, and panicked on resize or put the cursor
+  outside the row when the cursor was on it.
+
+`test_random_edits_keep_wide_chars_whole_in_scrollback` runs 2,000 seeds; 200,000 passed once.
 
 ## Follow-up — SSH host denylist, Blocks icon, Dock tile plugin
 

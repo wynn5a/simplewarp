@@ -1679,8 +1679,8 @@ fn printable_runs_match_parsing_byte_by_byte() {
         }
 
         let columns = rng.gen_range(2..30);
-        let mut expected = GridHandler::new_for_test(6, columns);
-        let mut actual = GridHandler::new_for_test(6, columns);
+        let mut expected = GridHandler::new_for_test_with_scroll_limit(6, columns, 1000);
+        let mut actual = GridHandler::new_for_test_with_scroll_limit(6, columns, 1000);
         let (mut byte_processor, mut run_processor) = (Processor::new(), Processor::new());
 
         let mut remaining = bytes.as_slice();
