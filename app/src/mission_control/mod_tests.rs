@@ -1,11 +1,12 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use warp_multi_agent_api::message::{Message, UserQuery};
+use warp_multi_agent_api::message::{AgentOutput, Message, UserQuery};
 use warpui::App;
 use warpui::windowing::state::ApplicationStage;
 
 use super::*;
+use crate::ai::blocklist::agent_view::AgentViewEntryOrigin;
 use crate::terminal::program_status::{ReportSource, protocol};
 use crate::test_util::ai_agent_tasks::{create_api_task, create_message};
 use crate::workspace::Workspace;
@@ -79,7 +80,11 @@ fn restore_conversation(
         query: query.to_owned(),
         ..Default::default()
     }));
-    let task = create_api_task("root", vec![message]);
+    let mut reply = create_message("reply", "root");
+    reply.message = Some(Message::AgentOutput(AgentOutput {
+        text: "Fixed".to_owned(),
+    }));
+    let task = create_api_task("root", vec![message, reply]);
     let conversation = AIConversation::new_restored(id, vec![task], None).unwrap();
     BlocklistAIHistoryModel::handle(app).update(app, |history, ctx| {
         history.restore_conversations(terminal_view_id, vec![conversation], ctx);
@@ -172,12 +177,28 @@ fn cleared_finish_returns_only_with_the_next_completion() {
 }
 
 #[test]
-fn restored_conversation_has_no_card() {
+fn restored_conversation_has_a_card_only_while_its_terminal_shows_it() {
     App::test((), |mut app| async move {
         let harness = setup(&mut app);
         let terminal = harness.terminals(&app)[0];
         let id = restore_conversation(&mut app, terminal, "Fix the bug");
         assert!(harness.states(&app).is_empty());
+
+        let view = app
+            .read(live_terminals)
+            .into_iter()
+            .map(|(_, view)| view)
+            .find(|view| view.id() == terminal)
+            .unwrap();
+        view.update(&mut app, |view, ctx| {
+            view.enter_agent_view_for_conversation(
+                None,
+                AgentViewEntryOrigin::RestoreExistingConversation,
+                id,
+                ctx,
+            );
+        });
+        assert!(harness.states(&app) == [(terminal, CardState::Finished)]);
 
         set_status(&mut app, terminal, id, ConversationStatus::InProgress);
         assert!(harness.states(&app) == [(terminal, CardState::Working)]);
@@ -223,7 +244,7 @@ fn changed_is_emitted_only_for_visible_changes() {
 }
 
 #[test]
-fn finish_is_seen_when_its_pane_gains_focus() {
+fn looking_at_a_finished_terminal_keeps_its_card() {
     App::test((), |mut app| async move {
         let harness = setup(&mut app);
         let terminals = harness.terminals(&app);
@@ -239,6 +260,10 @@ fn finish_is_seen_when_its_pane_gains_focus() {
         harness.workspace.update(&mut app, |workspace, ctx| {
             workspace.activate_tab(0, ctx);
         });
-        assert!(harness.states(&app).is_empty());
+        assert!(harness.states(&app) == [(terminals[0], CardState::Finished)]);
+
+        report(&mut app, terminals[0], "working");
+        report(&mut app, terminals[0], "done");
+        assert!(harness.states(&app) == [(terminals[0], CardState::Finished)]);
     })
 }

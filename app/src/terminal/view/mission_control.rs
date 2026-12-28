@@ -20,6 +20,18 @@ impl TerminalView {
             .pending_action_for_conversation(&conversation_id)
     }
 
+    /// Whether the next prompt in this terminal would go to `conversation_id`.
+    pub(crate) fn is_conversation_selected(
+        &self,
+        conversation_id: AIConversationId,
+        app: &AppContext,
+    ) -> bool {
+        self.ai_context_model
+            .as_ref(app)
+            .selected_conversation_id(app)
+            == Some(conversation_id)
+    }
+
     /// Accepts the action `approval` names. Does nothing if it is no longer the pending one.
     /// Returns false if the action is still pending and has to be reviewed in the terminal.
     pub(crate) fn approve_agent_action(

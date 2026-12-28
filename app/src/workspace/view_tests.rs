@@ -50,7 +50,7 @@ use crate::terminal::cli_agent_sessions::CLIAgentSessionsModel;
 use crate::terminal::history::History;
 use crate::terminal::keys::TerminalKeybindings;
 use crate::terminal::local_tty::spawner::PtySpawner;
-use crate::terminal::program_status::{ProgramStatusModel, ReportSource, protocol};
+use crate::terminal::program_status::ProgramStatusModel;
 use crate::test_util::settings::initialize_settings_for_tests;
 use crate::undo_close::UndoCloseSettings;
 use crate::user_config::tab_configs_dir;
@@ -3538,14 +3538,6 @@ fn test_pin_tab_on_grouped_tab_extracts_then_pins() {
     });
 }
 
-fn set_active_window_for_test(app: &mut App, window_id: WindowId) {
-    app.update(|ctx| {
-        WindowManager::handle(ctx).update(ctx, |windows, _| {
-            windows.overwrite_for_test(ApplicationStage::Active, Some(window_id));
-        });
-    });
-}
-
 fn workspace_with_two_tabs(app: &mut App) -> ViewHandle<Workspace> {
     initialize_app(app);
     let workspace = mock_workspace(app);
@@ -3684,37 +3676,30 @@ fn hidden_panes_cannot_take_focus_from_mission_control() {
 }
 
 #[test]
-fn passing_through_mission_control_does_not_mark_the_old_tab_seen() {
+fn focusing_a_terminal_shows_its_tab_over_mission_control() {
     App::test((), |mut app| async move {
         let workspace = workspace_with_two_tabs(&mut app);
-        let window_id = app.read(|ctx| workspace.window_id(ctx));
-        let terminal_id = workspace
-            .read(&app, |workspace, ctx| workspace.active_terminal_id(ctx))
-            .unwrap();
-        set_active_window_for_test(&mut app, window_id);
-        let finished = |app: &App| {
-            app.read(|ctx| {
-                MissionControlModel::as_ref(ctx).cards().iter().any(|card| {
-                    card.terminal_view_id == terminal_id && card.state == CardState::Finished
-                })
+        let first_terminal = workspace
+            .read(&app, |workspace, ctx| {
+                workspace
+                    .tab_views()
+                    .next()?
+                    .as_ref(ctx)
+                    .terminal_views(ctx)
+                    .first()
+                    .map(|terminal| terminal.id())
             })
-        };
-
+            .unwrap();
         open_mission_control(&mut app, &workspace);
-        let report = protocol::parse(b"state=done").unwrap();
-        ProgramStatusModel::handle(&app).update(&mut app, |model, ctx| {
-            model.apply_report(terminal_id, report, ReportSource::Osc7501, ctx);
-        });
-        assert!(finished(&app));
 
         workspace.update(&mut app, |workspace, ctx| {
-            workspace.handle_action(&WorkspaceAction::ActivateTab(0), ctx);
+            assert_eq!(workspace.active_tab_index, 1);
+            workspace.focus_terminal_view(first_terminal, ctx);
+            assert!(!workspace.is_mission_control_open);
+            assert_eq!(workspace.active_tab_index, 0);
         });
-        assert!(finished(&app));
-
-        workspace.update(&mut app, |workspace, ctx| {
-            workspace.handle_action(&WorkspaceAction::ActivateTab(1), ctx);
+        workspace.read(&app, |workspace, ctx| {
+            assert_eq!(workspace.active_terminal_id(ctx), Some(first_terminal));
         });
-        assert!(!finished(&app));
     });
 }

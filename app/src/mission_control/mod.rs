@@ -12,6 +12,7 @@ use std::path::Path;
 
 pub(crate) use button::render_mission_control_button;
 pub use card::{Card, CardSource, CardState, PendingApproval};
+use chrono::Local;
 use instant::Instant;
 pub use view::{MissionControlView, init};
 use warpui::windowing::WindowManager;
@@ -20,7 +21,8 @@ use warpui::{
 };
 
 use self::merge::{
-    CliInput, ConversationCandidate, NativeInput, Origin, PendingAction, TerminalInput, Tracker,
+    CliInput, ConversationCandidate, NativeInput, Origin, PendingAction, RestoredStatus,
+    TerminalInput, Tracker,
 };
 use crate::ai::active_agent_views_model::ActiveAgentViewsModel;
 use crate::ai::agent::conversation::{AIConversation, AIConversationId, ConversationStatus};
@@ -84,8 +86,12 @@ impl MissionControlModel {
             let ProgramStatusModelEvent::Changed { .. } = event;
             me.refresh(ctx);
         });
-        // Notifies when a terminal opens, closes or gains focus.
+        // Notifies when a terminal opens, closes or gains focus, and emits when one enters or leaves
+        // a conversation.
         ctx.observe(&ActiveAgentViewsModel::handle(ctx), |me, _, ctx| {
+            me.refresh(ctx);
+        });
+        ctx.subscribe_to_model(&ActiveAgentViewsModel::handle(ctx), |me, _, _, ctx| {
             me.refresh(ctx);
         });
         ctx.subscribe_to_model(&WindowManager::handle(ctx), |me, _, _, ctx| {
@@ -277,8 +283,6 @@ impl MissionControlModel {
         Some(TerminalInput {
             terminal_view_id,
             window_id,
-            is_focused: app.windows().active_window() == Some(window_id)
-                && app.check_view_or_child_focused(window_id, &terminal_view_id),
             directory: view
                 .pwd()
                 .and_then(|pwd| Some(Path::new(&pwd).file_name()?.to_string_lossy().into_owned())),
@@ -339,7 +343,13 @@ impl MissionControlModel {
         Some(NativeInput {
             conversation_id,
             status,
-            is_restored: self.restored_conversations.contains(&conversation_id),
+            restored: self
+                .restored_conversations
+                .contains(&conversation_id)
+                .then(|| RestoredStatus {
+                    since: last_modified(conversation),
+                    is_selected: view.is_conversation_selected(conversation_id, app),
+                }),
             title: conversation
                 .latest_user_query()
                 .or_else(|| conversation.title()),
@@ -362,6 +372,15 @@ fn live_terminals(app: &AppContext) -> Vec<(WindowId, ViewHandle<TerminalView>)>
                 .map(move |terminal| (window_id, terminal))
         })
         .collect()
+}
+
+fn last_modified(conversation: &AIConversation) -> Instant {
+    let now = Instant::now();
+    conversation
+        .last_modified_at()
+        .and_then(|at| (Local::now() - at).to_std().ok())
+        .and_then(|age| now.checked_sub(age))
+        .unwrap_or(now)
 }
 
 fn last_reply(conversation: &AIConversation) -> Option<String> {

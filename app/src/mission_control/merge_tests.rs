@@ -6,7 +6,6 @@ fn input<'a>(terminal: usize) -> TerminalInput<'a> {
     TerminalInput {
         terminal_view_id: EntityId::from_usize(terminal),
         window_id: WindowId::from_usize(1),
-        is_focused: false,
         directory: Some("repo".to_owned()),
         native: None,
         cli: None,
@@ -18,7 +17,7 @@ fn native(conversation_id: AIConversationId, status: ConversationStatus) -> Nati
     NativeInput {
         conversation_id,
         status,
-        is_restored: false,
+        restored: None,
         title: Some("Fix the bug".to_owned()),
         outcome: None,
         pending_action: None,
@@ -138,12 +137,19 @@ fn native_statuses_map_to_states() {
 }
 
 #[test]
-fn restored_outcomes_have_no_card() {
-    for status in [ConversationStatus::Success, ConversationStatus::Error] {
+fn restored_outcome_has_a_card_only_if_finished_and_selected() {
+    let since = Instant::now();
+    let card = |status, is_selected| {
         let mut terminal = native_terminal(1, status);
-        terminal.native.as_mut().unwrap().is_restored = true;
-        assert!(merge_one(&mut Tracker::default(), terminal).is_none());
-    }
+        terminal.native.as_mut().unwrap().restored = Some(RestoredStatus { since, is_selected });
+        let mut cards = Tracker::default().merge(&[terminal], since + Duration::from_secs(60));
+        cards.pop()
+    };
+    let finished = card(ConversationStatus::Success, true).unwrap();
+    assert!(finished.state == CardState::Finished);
+    assert_eq!(finished.since, since);
+    assert!(card(ConversationStatus::Success, false).is_none());
+    assert!(card(ConversationStatus::Error, true).is_none());
 }
 
 #[test]
@@ -197,20 +203,6 @@ fn acknowledged_finish_stays_hidden_until_the_next_one() {
     // The whole next run fits between two rebuilds.
     tracker.note_running(terminal_view_id, Origin::Native(id));
     assert!(merge_one(&mut tracker, terminal(ConversationStatus::Success)).is_some());
-}
-
-#[test]
-fn finishing_in_the_focused_terminal_counts_as_seen_but_failing_does_not() {
-    let mut tracker = Tracker::default();
-    let id = AIConversationId::new();
-    let terminal = |status, is_focused| TerminalInput {
-        native: Some(native(id, status)),
-        is_focused,
-        ..input(1)
-    };
-    assert!(merge_one(&mut tracker, terminal(ConversationStatus::Success, true)).is_none());
-    assert!(merge_one(&mut tracker, terminal(ConversationStatus::Success, false)).is_none());
-    assert!(merge_one(&mut tracker, terminal(ConversationStatus::Error, true)).is_some());
 }
 
 #[test]

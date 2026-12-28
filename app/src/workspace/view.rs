@@ -162,8 +162,7 @@ use crate::menu::{
     MenuVariant,
 };
 use crate::mission_control::{
-    CardState, MissionControlModel, MissionControlView, PendingApproval,
-    render_mission_control_button,
+    MissionControlModel, MissionControlView, PendingApproval, render_mission_control_button,
 };
 use crate::modal::{Modal, ModalEvent, ModalViewState};
 use crate::network::{NetworkStatus, NetworkStatusEvent};
@@ -3004,18 +3003,6 @@ impl Workspace {
         ActiveAgentViewsModel::handle(ctx).update(ctx, |model, ctx| {
             model.handle_pane_focus_change(window_id, focused_terminal_view_id, ctx);
         });
-        if let Some(terminal_view_id) = focused_terminal_view_id
-            && self.is_active_window(ctx)
-        {
-            MissionControlModel::handle(ctx).update(ctx, |model, ctx| {
-                model.dismiss_finished(terminal_view_id, ctx);
-            });
-        }
-    }
-
-    fn is_active_window(&self, app: &AppContext) -> bool {
-        let state = app.windows().state();
-        state.stage == ApplicationStage::Active && state.active_window == Some(self.window_id)
     }
 
     /// The terminal in the focused pane of the active tab, if the user can see it.
@@ -3436,6 +3423,17 @@ impl Workspace {
         }
     }
 
+    /// Focuses the given terminal view in whichever window it is. Does nothing if it is closed.
+    pub(crate) fn focus_terminal_view(
+        &mut self,
+        terminal_view_id: EntityId,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        if !self.focus_terminal_view_locally(terminal_view_id, ctx) {
+            self.focus_terminal_view_in_other_window(terminal_view_id, ctx);
+        }
+    }
+
     /// Searches this workspace's tabs for the given terminal view and focuses it.
     /// Returns true if the terminal view was found and focused.
     fn focus_terminal_view_locally(
@@ -3502,30 +3500,14 @@ impl Workspace {
     }
 
     fn build_mission_control_view(ctx: &mut ViewContext<Self>) -> ViewHandle<MissionControlView> {
-        ctx.subscribe_to_model(&MissionControlModel::handle(ctx), |me, model, _, ctx| {
-            // A turn that ends in front of the user needs no card.
-            if me.is_active_window(ctx)
-                && let Some(terminal_view_id) = me.focused_terminal_view_id(ctx)
-                && model.as_ref(ctx).cards().iter().any(|card| {
-                    card.terminal_view_id == terminal_view_id && card.state == CardState::Finished
-                })
-            {
-                model.update(ctx, |model, ctx| {
-                    model.dismiss_finished(terminal_view_id, ctx);
-                });
-            }
+        ctx.subscribe_to_model(&MissionControlModel::handle(ctx), |_, _, _, ctx| {
             ctx.notify();
         });
         ctx.add_typed_action_view(MissionControlView::new)
     }
 
-    /// Shows Mission Control in place of the active tab, marking the card of `highlighted` if it
-    /// has one.
-    pub(crate) fn open_mission_control(
-        &mut self,
-        highlighted: Option<EntityId>,
-        ctx: &mut ViewContext<Self>,
-    ) {
+    /// Shows Mission Control in place of the active tab.
+    fn open_mission_control(&mut self, ctx: &mut ViewContext<Self>) {
         if self.is_palette_open() {
             self.close_palette(false, None, ctx);
         }
@@ -3533,7 +3515,7 @@ impl Workspace {
 
         self.is_mission_control_open = true;
         self.mission_control_view.update(ctx, |view, ctx| {
-            view.on_open(highlighted, ctx);
+            view.on_open(ctx);
         });
         ctx.focus(&self.mission_control_view);
         self.notify_terminal_focus_change(None, ctx);
@@ -16172,9 +16154,7 @@ impl TypedActionView for Workspace {
                 ctx.notify();
             }
             FocusTerminalViewInWorkspace { terminal_view_id } => {
-                if !self.focus_terminal_view_locally(*terminal_view_id, ctx) {
-                    self.focus_terminal_view_in_other_window(*terminal_view_id, ctx);
-                }
+                self.focus_terminal_view(*terminal_view_id, ctx);
             }
             FocusPane(locator) => {
                 self.focus_pane(*locator, ctx);
@@ -16183,10 +16163,9 @@ impl TypedActionView for Workspace {
                 if self.is_mission_control_open {
                     self.close_mission_control(ctx);
                 } else {
-                    self.open_mission_control(None, ctx);
+                    self.open_mission_control(ctx);
                 }
             }
-            OpenMissionControl { highlighted } => self.open_mission_control(*highlighted, ctx),
             CloseMissionControl => self.close_mission_control(ctx),
             ApproveAgentAction {
                 terminal_view_id,

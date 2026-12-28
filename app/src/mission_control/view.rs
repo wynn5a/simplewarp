@@ -103,8 +103,7 @@ impl ScrollState {
 
 /// The page that lists every card and lets the user act on them.
 pub struct MissionControlView {
-    /// The card marked with an accent border: the one the page was opened for, or the one the
-    /// arrow keys moved to.
+    /// The card marked with an accent border: the one the arrow keys moved to.
     selected: Option<EntityId>,
     card_uis: HashMap<EntityId, CardUi>,
     scroll: ScrollState,
@@ -174,13 +173,10 @@ impl MissionControlView {
         me
     }
 
-    /// Prepares the page for being shown, scrolling to and marking the card of `highlighted`.
-    pub fn on_open(&mut self, highlighted: Option<EntityId>, ctx: &mut ViewContext<Self>) {
+    /// Prepares the page for being shown.
+    pub fn on_open(&mut self, ctx: &mut ViewContext<Self>) {
         self.selected = None;
         self.scroll = Default::default();
-        if let Some(terminal_view_id) = highlighted {
-            self.select(terminal_view_id, ctx);
-        }
         self.schedule_age_refresh(ctx);
         ctx.focus_self();
         ctx.notify();

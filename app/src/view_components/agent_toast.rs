@@ -212,9 +212,7 @@ impl TypedActionView for AgentToastStack {
                         ctx.dispatch_typed_action_for_view(
                             window_id,
                             handle.id(),
-                            &WorkspaceAction::OpenMissionControl {
-                                highlighted: Some(terminal_view_id),
-                            },
+                            &WorkspaceAction::FocusTerminalViewInWorkspace { terminal_view_id },
                         );
                     }
                 }

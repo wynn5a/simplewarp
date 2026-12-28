@@ -1401,7 +1401,7 @@ pub(crate) fn app_callbacks(is_integration_test: bool) -> warpui::platform::AppC
                             ctx.dispatch_action(
                                 window_id,
                                 &[root_view_id],
-                                "root_view:open_mission_control",
+                                "root_view:focus_terminal_view",
                                 &terminal_view_id,
                                 log::Level::Info,
                             );

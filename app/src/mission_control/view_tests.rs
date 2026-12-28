@@ -204,7 +204,8 @@ fn page_lays_out_at_every_width_and_drops_cards_that_leave() {
         set_cards(&mut app, cards.clone());
 
         view.update(&mut app, |view, ctx| {
-            view.on_open(Some(last_working_id), ctx);
+            view.on_open(ctx);
+            view.select(last_working_id, ctx);
             assert_eq!(view.card_uis.len(), cards.len());
             assert_eq!(view.selected, Some(last_working_id));
         });

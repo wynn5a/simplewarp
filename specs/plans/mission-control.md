@@ -5,7 +5,7 @@
 同时跑几个 agent 时，用户在一个地方就能看到谁在等自己、谁失败了、谁做完了，并能就地处理。
 
 形态：窗口顶栏有一个常驻按钮，点击后在顶栏下方展开成一整页；再点一次、按 Esc 或切换标签页就收起。
-点 agent 通知也会展开这一页，并标出对应的卡片。
+点 agent 通知直接打开对应的标签页，不经过这一页。
 
 设计稿：<https://claude.ai/artifact/2woygPKeSkHsg7jtoVBvMY>（私有）。
 
@@ -14,7 +14,7 @@
 - 不派任务，不建 worktree。
 - 不主动给出收尾动作：完成的卡片上没有合并、清理、建 PR 之类的建议。
 - 不改 `ProgramStatusModel`、`CLIAgentSessionsModel` 的状态语义。
-- 不显示已关闭标签页里的会话，也不跨重启保留卡片。
+- 不显示已关闭标签页里的会话。卡片本身不持久化，重启后由恢复出来的会话重新得出。
 
 ## 产品规则
 
@@ -31,7 +31,7 @@
 |---|---|---|
 | Needs you | 等你、失败 | 等你在前，失败在后；同类中等得最久的在前 |
 | Working | 运行中、自动重试中 | 开始得最早的在前 |
-| Finished | 已完成且还没看过 | 最新的在前 |
+| Finished | 已完成、在等下一句输入（看过也保留） | 最新的在前 |
 
 - 一个终端最多一张卡片。
 - 页面盖住顶栏以下的全部区域，包括竖排标签栏和侧边面板。终端继续运行，尺寸不变。
@@ -55,15 +55,15 @@ CLI agent 在 v1 不能就地批准或回复。目前没有把批准结果送回
 
 ### 通知
 
-- 点 agent 通知（SimpleWarp agent、CLI agent、OSC 7501）：把发出通知的窗口带到前面，展开页面，
-  滚动到对应卡片并高亮。卡片已经不在时只展开页面。
+- 点 agent 通知（SimpleWarp agent、CLI agent、OSC 7501）：把窗口带到前面，打开对应终端所在的标签页。
+  终端已经关闭时只把窗口带到前面。
 - 应用内的 agent toast 点击后行为相同。
 - 命令跑完、等密码、程序自己发的 OSC 9/777 通知：仍然跳到原来的 pane。
 - 页面在当前活动窗口展开时，不再弹 agent toast。
 
 ### 卡片何时消失
 
-- 完成的卡片：用户聚焦过对应 pane，或点了 Clear。
+- 完成的卡片：重新开始运行，或点了 Clear。只是看过不会消失。
 - 失败的卡片：重新开始运行，或用户在那个 pane 里继续操作。
 - 任何卡片：对应终端关闭，或会话结束。
 
@@ -108,15 +108,16 @@ merge.rs      归并、排序、计数，纯函数，可单测
 view.rs       MissionControlView
 ```
 
-- 卡片以 terminal view id 为键。模型自己只存三样东西：进入当前状态的时间、已看过/已清除的标记、
+- 卡片以 terminal view id 为键。模型自己只存三样东西：进入当前状态的时间、已清除的标记、
   上次的状态。其他内容都从来源读取，不复制。
 - 归并优先级：SimpleWarp agent 会话正在运行、等你或失败时用它；否则用有插件的 CLI agent 会话；
   否则用程序状态；最后是只能识别出命令的 CLI agent。
 - 排除 `should_exclude_from_navigation()` 的会话。
 - `all_live_conversations()` 会带上已关闭的终端，所以要和 `WorkspaceRegistry` 里现存的终端求交集。
 - `Cancelled` 不产生卡片。`TransientError` 归入运行中。
-- 恢复会话时（`ConversationStatusUpdate` 不是 `Changed`）不产生 Finished 卡片。
-- "已看过/已清除"绑定到那一次状态变化；同一终端下次完成时重新出现。
+- 恢复出来的会话（`ConversationStatusUpdate::Restored`）已完成、且终端正停在这个会话里时，产生 Finished
+  卡片，时间取会话最后一次运行的时间。恢复出来的失败不产生卡片。
+- "已清除"绑定到那一次状态变化；同一终端下次完成时重新出现。
 - 只有卡片列表真的变了才发 `Changed` 事件。流式输出期间不触发重绘。
 
 归并时不锁 `TerminalModel`。
@@ -138,7 +139,7 @@ view.rs       MissionControlView
 
 `NotificationContext` 增加 `Agent { window_id, terminal_view_id }`。`Event::SendNotification` 要带上
 通知类别：由 `send_agent_desktop_notification_or_show_banner` 发出的是 agent 类，其余保持 `BlockOrigin`。
-`lib.rs` 里的点击处理改成穷尽匹配，新增 `root_view:open_mission_control` 动作。
+`lib.rs` 里的点击处理改成穷尽匹配，新增 `root_view:focus_terminal_view` 动作。
 
 何时发通知的现有条件不变。
 
@@ -166,7 +167,7 @@ view.rs       MissionControlView
 - 计数只含等你和失败。
 - 三列的排序。
 - 清除后同一次完成不再出现，下一次完成会出现。
-- 恢复会话不产生 Finished 卡片；关闭终端后卡片消失。
+- 恢复的已完成会话只在终端停在其中时有卡片；关闭终端后卡片消失。
 - 待批准动作的 id 变了，Approve 不执行任何动作。
 - 旧格式的 `BlockOrigin` 通知数据仍能解析。
 
@@ -214,3 +215,9 @@ Workspace 测试（`view_tests.rs`）：
 
 还没验证：点击真实的 macOS 通知、真实 agent 请求的 Approve 和 Retry、两个窗口、隐藏顶栏的全屏、
 quake 模式、真正关闭最后一个标签。
+
+### 调整（2026-12-28）
+
+- 完成的卡片以前看过一眼就消失，重启后恢复的会话也没有卡片，结果标签上打着勾、页面里却找不到。
+  现在一直保留到重新运行或点 Clear。重启后，清除过的已完成会话会再次出现。
+- agent 通知和应用内 toast 点击后直接打开标签页。`OpenMissionControl` 动作和打开时的高亮随之删除。

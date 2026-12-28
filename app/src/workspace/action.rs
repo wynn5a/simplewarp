@@ -407,10 +407,6 @@ pub enum WorkspaceAction {
         terminal_view_id: EntityId,
     },
     ToggleMissionControl,
-    /// Opens Mission Control, marking the card of `highlighted` if it has one.
-    OpenMissionControl {
-        highlighted: Option<EntityId>,
-    },
     CloseMissionControl,
     ApproveAgentAction {
         terminal_view_id: EntityId,
@@ -593,7 +589,6 @@ impl WorkspaceAction {
         matches!(
             self,
             ToggleMissionControl
-                | OpenMissionControl { .. }
                 | CloseMissionControl
                 | ApproveAgentAction { .. }
                 | DenyAgentAction { .. }
@@ -832,7 +827,6 @@ impl WorkspaceAction {
             | OpenMCPServerCollection
             | FocusTerminalViewInWorkspace { .. }
             | ToggleMissionControl
-            | OpenMissionControl { .. }
             | CloseMissionControl
             | ApproveAgentAction { .. }
             | DenyAgentAction { .. }

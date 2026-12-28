@@ -181,8 +181,8 @@ pub fn init(app: &mut AppContext) {
         RootView::handle_notification_click,
     );
     app.add_action(
-        "root_view:open_mission_control",
-        RootView::open_mission_control,
+        "root_view:focus_terminal_view",
+        RootView::focus_terminal_view,
     );
     app.add_action(
         "root_view:handle_pane_navigation_event",
@@ -1177,14 +1177,14 @@ impl RootView {
         true
     }
 
-    fn open_mission_control(
+    fn focus_terminal_view(
         &mut self,
-        highlighted_terminal_view_id: &EntityId,
+        terminal_view_id: &EntityId,
         ctx: &mut ViewContext<Self>,
     ) -> bool {
         Self::bring_window_forward(ctx);
         self.workspace.update(ctx, |view, ctx| {
-            view.open_mission_control(Some(*highlighted_terminal_view_id), ctx);
+            view.focus_terminal_view(*terminal_view_id, ctx);
         });
         true
     }

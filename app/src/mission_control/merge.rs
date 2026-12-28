@@ -20,8 +20,6 @@ const NATIVE_AGENT_NAME: &str = "SimpleWarp agent";
 pub(super) struct TerminalInput<'a> {
     pub terminal_view_id: EntityId,
     pub window_id: WindowId,
-    /// Whether the user is looking at this terminal right now.
-    pub is_focused: bool,
     pub directory: Option<String>,
     pub native: Option<NativeInput>,
     pub cli: Option<CliInput<'a>>,
@@ -31,12 +29,20 @@ pub(super) struct TerminalInput<'a> {
 pub(super) struct NativeInput {
     pub conversation_id: AIConversationId,
     pub status: ConversationStatus,
-    /// The status was loaded with the conversation instead of being reached while the app ran.
-    pub is_restored: bool,
+    /// Set if the status was loaded with the conversation instead of being reached while the app
+    /// ran.
+    pub restored: Option<RestoredStatus>,
     pub title: Option<String>,
     /// The error or the last reply, depending on `status`.
     pub outcome: Option<String>,
     pub pending_action: Option<PendingAction>,
+}
+
+pub(super) struct RestoredStatus {
+    /// When the conversation last ran.
+    pub since: Instant,
+    /// Whether the terminal shows this conversation, ready for the next prompt.
+    pub is_selected: bool,
 }
 
 pub(super) struct PendingAction {
@@ -155,24 +161,29 @@ impl Tracker {
     }
 
     fn observe(&mut self, input: &TerminalInput, origin: Origin, state: CardState, now: Instant) {
-        let tracked = self
+        let key = (input.terminal_view_id, origin);
+        if self
             .entries
-            .entry((input.terminal_view_id, origin))
-            .or_insert(Tracked {
-                state,
-                since: now,
-                is_acknowledged: false,
-            });
-        if tracked.state != state {
-            *tracked = Tracked {
-                state,
-                since: now,
-                is_acknowledged: false,
-            };
+            .get(&key)
+            .is_some_and(|tracked| tracked.state == state)
+        {
+            return;
         }
-        if state == CardState::Finished && input.is_focused {
-            tracked.is_acknowledged = true;
-        }
+        let restored = match origin {
+            Origin::Native(_) => input
+                .native
+                .as_ref()
+                .and_then(|native| native.restored.as_ref()),
+            Origin::CliPlugin | Origin::Program | Origin::CliCommand => None,
+        };
+        self.entries.insert(
+            key,
+            Tracked {
+                state,
+                since: restored.map_or(now, |restored| restored.since),
+                is_acknowledged: false,
+            },
+        );
     }
 
     fn card(&self, input: &TerminalInput, reports: &[(Origin, CardState)]) -> Option<Card> {
@@ -222,12 +233,12 @@ impl Tracker {
 fn reports(input: &TerminalInput) -> Vec<(Origin, CardState)> {
     let native = input.native.as_ref().and_then(|native| {
         let state = native_state(&native.status)?;
-        let is_outcome = match state {
-            CardState::Failed | CardState::Finished => true,
-            CardState::Blocked | CardState::Working => false,
+        let has_card = match (&native.restored, state) {
+            (Some(restored), CardState::Finished) => restored.is_selected,
+            (Some(_), CardState::Failed) => false,
+            (Some(_), CardState::Blocked | CardState::Working) | (None, _) => true,
         };
-        (!(native.is_restored && is_outcome))
-            .then_some((Origin::Native(native.conversation_id), state))
+        has_card.then_some((Origin::Native(native.conversation_id), state))
     });
     let (native_finished, native_ongoing) = match native {
         Some((origin, CardState::Finished)) => (Some((origin, CardState::Finished)), None),
